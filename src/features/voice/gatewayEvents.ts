@@ -2,7 +2,13 @@ import { t } from '../../i18n'
 import native from '../../native/IsocordVoice'
 import { channelsStore } from '../../stores/channels/channels'
 import { showToast } from '../toasts'
-import { callDetails, clearJoinTimer, leave, rejoinAfterReady } from './actions'
+import {
+    callDetails,
+    clearJoinTimer,
+    leave,
+    rejoinAfterReady,
+    syncAfterResume,
+} from './actions'
 import { isStageChannel } from './joinChecks'
 import { rtcStore } from './rtc'
 import { connectStream, streamCreated, streamDeleted } from './streamActions'
@@ -96,6 +102,8 @@ export function registerGatewayHandlers(session: Session): () => void {
     const offs = [
         // A fresh IDENTIFY: the old session's voice state is gone. The call stays, as in GatewayConnectionStore.
         dispatch.on('READY', () => rejoinAfterReady(session)),
+        // A resumed session keeps its old state, so only updates held while disconnected or resuming are sent.
+        dispatch.on('RESUMED', () => syncAfterResume(session)),
         dispatch.on('VOICE_STATE_UPDATE', update => {
             if (update.user_id === session.userId)
                 onOwnVoiceState(session, update)

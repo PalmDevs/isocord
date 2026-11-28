@@ -22,6 +22,11 @@ const log = logger('Voice')
 const JOIN_TIMEOUT_MS = 30_000
 
 const joinTimers = new WeakMap<Session, ReturnType<typeof setTimeout>>()
+/** Desired voice state waiting for an identified gateway (`LocalVoiceStateManager`). */
+const pendingVoiceStates = new WeakMap<
+    Session,
+    { guildId: string | null; channelId: string | null }
+>()
 
 type Flags = Pick<RtcState, 'selfMute' | 'selfDeaf' | 'selfVideo'>
 
@@ -43,20 +48,33 @@ export function armJoinTimer(session: Session): void {
     )
 }
 
-/** LocalVoiceState: our flags and channel, op 4. A deafened user is muted too. */
+/**
+ * LocalVoiceStateManager: sends our flags and channel (op 4), or holds them until READY or RESUMED when the
+ * gateway is not identified yet. Returns true when sent.
+ */
 export function sendVoiceState(
     session: Session,
     guildId: string | null,
     channelId: string | null,
-): void {
+): boolean {
+    if (session.gateway.state !== 'connected') {
+        pendingVoiceStates.set(session, { guildId, channelId })
+        return false
+    }
     const { selfMute, selfDeaf, selfVideo } = session.get(rtcStore).getState()
-    session.gateway.send(Opcode.VOICE_STATE_UPDATE, {
+    const sent = session.gateway.send(Opcode.VOICE_STATE_UPDATE, {
         guild_id: guildId,
         channel_id: channelId,
         self_mute: selfMute || selfDeaf,
         self_deaf: selfDeaf,
         self_video: channelId !== null && selfVideo,
     })
+    if (!sent) {
+        pendingVoiceStates.set(session, { guildId, channelId })
+        return false
+    }
+    pendingVoiceStates.delete(session)
+    return true
 }
 
 /** What the Telecom call and its notification show. */
@@ -103,7 +121,15 @@ export function leave(session: Session, notifyServer: boolean): void {
     clearJoinTimer(session)
     endStream(session, notifyServer)
     native?.endCall()
-    if (notifyServer) sendVoiceState(session, state.guildId, null)
+    if (notifyServer) {
+        const pending = pendingVoiceStates.get(session)
+        const unsentJoin = pending !== undefined && pending.channelId !== null
+        if (unsentJoin && state.voiceSessionId === null)
+            pendingVoiceStates.delete(session)
+        else sendVoiceState(session, state.guildId, null)
+    } else {
+        pendingVoiceStates.delete(session)
+    }
     rtc.setState(idleRtc(state))
     session.gateway.setInCall(false)
 }
@@ -114,6 +140,7 @@ export function leave(session: Session, notifyServer: boolean): void {
  * until the new VOICE_STATE_UPDATE and VOICE_SERVER_UPDATE connect native, which replaces its connection.
  */
 export function rejoinAfterReady(session: Session): void {
+    pendingVoiceStates.delete(session)
     const rtc = session.get(rtcStore)
     const { guildId, channelId } = rtc.getState()
     if (!channelId) return
@@ -127,6 +154,22 @@ export function rejoinAfterReady(session: Session): void {
     })
     sendVoiceState(session, guildId, channelId)
     armJoinTimer(session)
+}
+
+/**
+ * Sends a voice state queued while the gateway was reconnecting or resuming, once RESUMED restores the session.
+ * Re-arms the join timer when still waiting to enter a channel.
+ */
+export function syncAfterResume(session: Session): void {
+    const pending = pendingVoiceStates.get(session)
+    if (!pending) return
+    pendingVoiceStates.delete(session)
+    sendVoiceState(session, pending.guildId, pending.channelId)
+    if (
+        pending.channelId !== null &&
+        session.get(rtcStore).getState().connection === 'joining'
+    )
+        armJoinTimer(session)
 }
 
 /** Leaves the call (SelectedChannelActionCreators.disconnect). */
