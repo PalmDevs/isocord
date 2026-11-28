@@ -212,4 +212,101 @@ class GatewayInstanceTest {
     gw.destroy()
     scope.cancel()
   }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun sendDropsPayloadsUntilConnected() {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    val transport = FakeTransport()
+    val delays = FakeDelays()
+    val gw = GatewayInstance(1, { _, _, _ -> }, transport, StubParser, noOpDecompressor, scope, delayFn = delays::wait)
+
+    assertFalse(gw.send("""{"op":3}"""))
+    gw.connect("wss://gateway.discord.gg", "tok", true)
+    val (handle, listener) = transport.opened.single()
+
+    // Dropped in CONNECTING and IDENTIFYING.
+    assertFalse(gw.send("""{"op":3}"""))
+    listener.onMessage(handle, """{"op":10,"d":{"heartbeat_interval":41250}}""")
+    gw.sendIdentify("""{"op":2,"d":{}}""")
+    assertFalse(gw.send("""{"op":3}"""))
+
+    // Accepted once CONNECTED.
+    listener.onMessage(handle, """{"op":0,"s":1,"t":"READY","d":{"session_id":"sid-1"}}""")
+    assertTrue(gw.send("""{"op":3}"""))
+    assertTrue(handle.sent.any { it == """{"op":3}""" })
+
+    // Dropped again once paused.
+    gw.pause(4000)
+    assertFalse(gw.send("""{"op":3}"""))
+
+    gw.destroy()
+    scope.cancel()
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun overlappingNetworkChangedCancelsPriorExpeditedProbe() {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    val transport = FakeTransport()
+    val delays = FakeDelays()
+    val gw = GatewayInstance(1, { _, _, _ -> }, transport, StubParser, noOpDecompressor, scope, delayFn = delays::wait)
+
+    gw.connect("wss://gateway.discord.gg", "tok", true)
+    val (h1, l1) = transport.opened.single()
+    gw.prepareIdentify("""{"op":2}""")
+    l1.onMessage(h1, """{"op":10,"d":{"heartbeat_interval":41250}}""")
+    l1.onMessage(h1, """{"op":0,"s":1,"t":"READY","d":{"session_id":"sid-1"}}""")
+
+    // Second networkChanged supersedes the first expedited probe.
+    gw.networkChanged()
+    gw.networkChanged()
+    delays.triggerMatching { it == 5_000L }
+    // Only the live second expedited timer remains; completing it reconnects once (no premature drop before it).
+    assertEquals(2, transport.opened.size)
+
+    gw.destroy()
+    scope.cancel()
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun fatalCloseStopsReconnectAndNotAuthenticatedClearsSession() {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    val transport = FakeTransport()
+    val delays = FakeDelays()
+    val events = mutableListOf<Triple<Int, String, String>>()
+    val gw =
+      GatewayInstance(
+        1,
+        { id, kind, payload -> events.add(Triple(id, kind, payload)) },
+        transport,
+        StubParser,
+        noOpDecompressor,
+        scope,
+        delayFn = delays::wait,
+      )
+
+    gw.connect("wss://gateway.discord.gg", "tok", true)
+    val (h1, l1) = transport.opened[0]
+    gw.prepareIdentify("""{"op":2}""")
+    l1.onMessage(h1, """{"op":10,"d":{"heartbeat_interval":41250}}""")
+    l1.onMessage(h1, """{"op":0,"s":1,"t":"READY","d":{"session_id":"sid-1"}}""")
+
+    // Close 4003 clears the session so reconnects do not loop RESUME.
+    l1.onClosed(h1, 4003, "Not authenticated.")
+    assertTrue(events.any { it.second == GatewayEventKind.SESSION_CLEARED })
+    delays.triggerMatching { it <= 1_000L }
+    assertEquals(2, transport.opened.size)
+
+    // Close 4014 (FATAL) stops reconnecting without emitting AUTH_FAILED.
+    val (h2, l2) = transport.opened[1]
+    l2.onClosed(h2, 4014, "Disallowed intents.")
+    delays.triggerMatching { true }
+    assertEquals(2, transport.opened.size)
+    assertFalse(events.any { it.second == GatewayEventKind.AUTH_FAILED })
+
+    gw.destroy()
+    scope.cancel()
+  }
 }

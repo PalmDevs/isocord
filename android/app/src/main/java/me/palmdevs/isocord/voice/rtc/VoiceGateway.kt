@@ -92,12 +92,13 @@ class VoiceGateway(
    * within [timeout], which resumes it (RTCControlSocket.tsx `expeditedHeartbeat`).
    */
   fun expeditedHeartbeat(timeout: Duration) {
+    if (!_healthy.value) return
     val checked = socket ?: return
     val before = acks
     send(VoiceOp.HEARTBEAT, JSONObject().put("t", System.currentTimeMillis()).put("seq_ack", seqAck))
     scope.launch {
       delay(timeout)
-      if (acks == before && checked === socket) {
+      if (acks == before && checked === socket && _healthy.value) {
         Log.w(tag, "heartbeat not acknowledged after a network change")
         checked.cancel()
       }

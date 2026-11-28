@@ -139,10 +139,10 @@ class GatewayInstance(
   private var token: String = ""
   private var baseUrl: String = Discord.GATEWAY_URL
   private var active: Boolean = true
-  private var paused: Boolean = false
+  @Volatile private var paused: Boolean = false
   private val closed = AtomicBoolean(false)
 
-  private var state: String = GatewayStateWire.DISCONNECTED
+  @Volatile private var state: String = GatewayStateWire.DISCONNECTED
   @Volatile private var socket: GatewayTransport.Handle? = null
   private var decompressor: FrameDecompressor? = null
   private var sessionId: String? = null
@@ -218,9 +218,8 @@ class GatewayInstance(
   }
 
   fun send(payload: String): Boolean {
-    if (closed.get()) return false
-    val result = socket?.send(payload) ?: false
-    return result
+    if (closed.get() || paused || state != GatewayStateWire.CONNECTED) return false
+    return socket?.send(payload) ?: false
   }
 
   fun prepareIdentify(payload: String): Boolean {
@@ -273,16 +272,26 @@ class GatewayInstance(
       sendHeartbeat()
       scheduleHeartbeat(heartbeatIntervalMs)
       expeditedJob?.cancel()
-      expeditedJob =
+      lateinit var self: Job
+      self =
         scope.launch {
           delayFn(GatewayConfig.EXPEDITED_ACK_MS)
+          if (!isActive) return@launch
           inbox.trySend {
+            if (
+              expeditedJob !== self ||
+              closed.get() ||
+              paused ||
+              heartbeatAcked ||
+              state != GatewayStateWire.CONNECTED
+            )
+              return@trySend
             expeditedJob = null
-            if (closed.get() || paused || heartbeatAcked || state != GatewayStateWire.CONNECTED) return@trySend
             Log.w(TAG, "Expedited heartbeat not acknowledged, reconnecting")
             reconnect()
           }
         }
+      expeditedJob = self
     }
   }
 
@@ -501,21 +510,37 @@ class GatewayInstance(
       emit(id, GatewayEventKind.AUTH_FAILED, "")
       return
     }
-    if (code == GatewayClose.INVALID_SEQ || code == GatewayClose.SESSION_TIMED_OUT) {
+    if (code in GatewayClose.FATAL) {
+      Log.w(TAG, "Closed for good: $code")
+      closed.set(true)
+      setState(GatewayStateWire.DISCONNECTED)
+      return
+    }
+    if (
+      code == GatewayClose.INVALID_SEQ ||
+      code == GatewayClose.SESSION_TIMED_OUT ||
+      code == GatewayClose.NOT_AUTHENTICATED ||
+      code == GatewayClose.ALREADY_AUTHENTICATED
+    ) {
       clearSession()
     }
     setState(GatewayStateWire.DISCONNECTED)
     val delayMs = (backoffMs * (0.5 + Random.nextDouble() / 2.0)).toLong()
     backoffMs = minOf(backoffMs * 2L, GatewayConfig.MAX_BACKOFF_MS)
     emit(id, GatewayEventKind.RECONNECTING, delayMs.toString())
-    reconnectJob =
+    reconnectJob?.cancel()
+    lateinit var self: Job
+    self =
       scope.launch {
         delayFn(delayMs)
+        if (!isActive) return@launch
         inbox.trySend {
+          if (reconnectJob !== self) return@trySend
           reconnectJob = null
           if (!closed.get() && !paused) open()
         }
       }
+    reconnectJob = self
   }
 
   private fun reconnect() {

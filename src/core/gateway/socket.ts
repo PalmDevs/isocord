@@ -112,8 +112,11 @@ export class GatewaySocket {
     private head = 0
     private draining = false
     private drainTimer: ReturnType<typeof setTimeout> | null = null
+    private drainImmediate: ReturnType<typeof setImmediate> | null = null
     /** Native code accepted fast-connect IDENTIFY (`prepareIdentify`), so JS skips fallback. */
     private preIdentified = false
+    /** True only before the initial connect attempt fails, pauses, or enters reconnect backoff. */
+    private fastConnectAllowed = true
     /** In the background with `pauseInBackground` on: closed, the session kept to resume. */
     private paused = false
     /** Uncompressed byte length reported by native right before ISOCORD_READY_START. */
@@ -151,6 +154,7 @@ export class GatewaySocket {
         this.closed = false
         this.paused = false
         this.preIdentified = false
+        this.fastConnectAllowed = true
         this.queue = []
         this.head = 0
         if (this.nativeId === null) {
@@ -215,6 +219,7 @@ export class GatewaySocket {
      */
     prepareIdentify(): void {
         if (
+            !this.fastConnectAllowed ||
             this.preIdentified ||
             this.sessionId ||
             this.nativeId === null ||
@@ -223,6 +228,7 @@ export class GatewaySocket {
                 this.state !== gateway.stateDisconnected)
         )
             return
+        this.fastConnectAllowed = false
         this.preIdentified = nativeGateway.prepareIdentify(
             this.nativeId,
             JSON.stringify({
@@ -258,10 +264,12 @@ export class GatewaySocket {
             return
         }
         if (kind === gateway.eventClosed) {
+            this.fastConnectAllowed = false
             log.warn(`Closed: ${payload}`)
             return
         }
         if (kind === gateway.eventReconnecting) {
+            this.fastConnectAllowed = false
             log.info(`Reconnecting in ${payload} ms`)
             return
         }
@@ -273,20 +281,31 @@ export class GatewaySocket {
     private scheduleDrain(): void {
         if (this.draining) return
         this.draining = true
-        if (AppState.currentState === 'background') setImmediate(this.drain)
+        if (AppState.currentState === 'background')
+            this.drainImmediate = setImmediate(this.drain)
         else this.drainTimer = setTimeout(this.drain, DISPATCH_YIELD_MS)
     }
 
     private cancelDrainTimer(): void {
-        if (this.drainTimer === null) return
-        clearTimeout(this.drainTimer)
-        this.drainTimer = null
+        if (this.drainTimer !== null) {
+            clearTimeout(this.drainTimer)
+            this.drainTimer = null
+        }
+        if (this.drainImmediate !== null) {
+            clearImmediate(this.drainImmediate)
+            this.drainImmediate = null
+        }
         this.draining = false
     }
 
     /** Handles queued events in order. Yields after the slice reaches [DISPATCH_BUDGET_MS]. */
     private drain = (): void => {
         this.drainTimer = null
+        this.drainImmediate = null
+        if (this.closed) {
+            this.draining = false
+            return
+        }
         const started = performance.now()
         try {
             this.runSlice(() => {
@@ -299,7 +318,8 @@ export class GatewaySocket {
             })
         } finally {
             this.draining = false
-            if (this.head < this.queue.length) this.scheduleDrain()
+            if (!this.closed && this.head < this.queue.length)
+                this.scheduleDrain()
             else {
                 this.queue = []
                 this.head = 0
@@ -309,8 +329,12 @@ export class GatewaySocket {
 
     private handleQueued(item: QueuedEvent): void {
         if (item.kind === gateway.eventState) {
-            if (item.payload !== gateway.stateConnecting)
+            if (item.payload !== gateway.stateConnecting) {
                 this.preIdentified = false
+                this.fastConnectAllowed = false
+            }
+            if (this.paused && item.payload !== gateway.stateDisconnected)
+                return
             this.setState(item.payload as ConnectionState)
             return
         }
@@ -423,6 +447,7 @@ export class GatewaySocket {
             return
         }
         this.paused = true
+        this.fastConnectAllowed = false
         nativeGateway.pause(this.nativeId, CloseCode.RESUMABLE)
         this.setState(gateway.stateDisconnected as ConnectionState)
     }

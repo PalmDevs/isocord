@@ -248,4 +248,20 @@ describe('native gateway bridge', () => {
         expect(identified).toHaveLength(1)
         expect(parsed(identified)[0].op).toBe(Opcode.IDENTIFY)
     })
+
+    test('skips prepareIdentify after an initial failure so reconnect identifies cleanly', async () => {
+        // Initial socket closes before afterFirstCommit calls prepareIdentify.
+        listener?.(activeId, 'state', 'disconnected')
+        listener?.(activeId, 'reconnecting', '1000')
+        await drained()
+
+        socket.prepareIdentify()
+        expect(prepared).toHaveLength(0)
+
+        listener?.(activeId, 'state', 'connecting')
+        listener?.(activeId, 'needIdentify', '')
+        await drained()
+        expect(identified).toHaveLength(1)
+        expect(parsed(identified)[0].op).toBe(Opcode.IDENTIFY)
+    })
 })

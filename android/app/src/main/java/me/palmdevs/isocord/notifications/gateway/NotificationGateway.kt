@@ -125,9 +125,10 @@ class NotificationGateway(private val account: AccountConfig, private val listen
             {
               unpause = null
               paused = false
+              if (closed) return@schedule
               backoff = GatewayConfig.MIN_BACKOFF_MS
               handover.backgroundResumes(sessionId != null)
-              if (!closed) open()
+              open()
             },
             Handover.TAKEOVER_DELAY_MS,
             TimeUnit.MILLISECONDS,
@@ -383,8 +384,10 @@ class NotificationGateway(private val account: AccountConfig, private val listen
   private fun teardown(code: Int? = null) {
     heartbeat?.cancel(false)
     reconnect?.cancel(false)
+    unpause?.cancel(false)
     heartbeat = null
     reconnect = null
+    unpause = null
     val ws = socket
     socket = null
     if (ws != null && code != null) ws.close(code, null)

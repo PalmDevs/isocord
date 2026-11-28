@@ -29,7 +29,9 @@ object GatewayClose {
   const val ABNORMAL = 1006
   /** The client's own close of a connection it will resume. */
   const val RESUMABLE = 4000
+  const val NOT_AUTHENTICATED = 4003
   const val AUTHENTICATION_FAILED = 4004
+  const val ALREADY_AUTHENTICATED = 4005
   const val INVALID_SEQ = 4007
   const val SESSION_TIMED_OUT = 4009
   /** Shards, API version, intents. Reconnecting can't fix them. */
