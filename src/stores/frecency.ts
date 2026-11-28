@@ -106,6 +106,7 @@ export const frecencyStore = defineStore(
         // favoriteGifs was added.
         cacheVersion: 1,
         deferRestore: true,
+        mergeCache: (live, cached) => (live.loaded ? live : cached),
     },
 )
 

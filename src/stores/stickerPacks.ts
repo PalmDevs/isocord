@@ -21,7 +21,11 @@ interface StickerPacksState {
 export const stickerPacksStore = defineStore(
     'stickerPacks',
     () => createStore<StickerPacksState>(() => ({ packs: [], fetchedAt: 0 })),
-    { cache: ['packs', 'fetchedAt'], deferRestore: true },
+    {
+        cache: ['packs', 'fetchedAt'],
+        deferRestore: true,
+        mergeCache: (live, cached) => (live.fetchedAt > 0 ? live : cached),
+    },
 )
 
 const fetches = new WeakMap<Session, Promise<StickerPack[]>>()
