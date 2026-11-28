@@ -1,5 +1,7 @@
 package me.palmdevs.isocord.notifications
 
+import java.util.concurrent.ConcurrentHashMap
+
 /**
  * The app coming back after the background session took over. Owns when the app left and returned, and the replay
  * state of both sessions. [now] is the clock in ms.
@@ -67,6 +69,12 @@ class Handover(private val now: () -> Long = System::currentTimeMillis) {
     /** How long the app must stay out of front before the background session connects. */
     const val TAKEOVER_DELAY_MS = 3_000L
 
-    val shared = Handover()
+    private val byAccount = ConcurrentHashMap<String, Handover>()
+
+    fun forAccount(userId: String): Handover = byAccount.getOrPut(userId) { Handover() }
+
+    fun remove(userId: String) {
+      byAccount.remove(userId)
+    }
   }
 }

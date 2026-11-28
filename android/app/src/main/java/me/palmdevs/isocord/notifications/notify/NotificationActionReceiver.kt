@@ -36,14 +36,15 @@ class NotificationActionReceiver : BroadcastReceiver() {
     when (intent.action) {
       ACCEPT_FRIEND, IGNORE_FRIEND -> return onAlertAction(context, intent)
     }
+    val accountId = intent.getStringExtra(EXTRA_ACCOUNT) ?: return
     val channelId = intent.getStringExtra(EXTRA_CHANNEL) ?: return
     val messageId = intent.getStringExtra(EXTRA_MESSAGE) ?: return
     when (intent.action) {
-      DISMISS -> MessageNotifier.dismissed(context, channelId)
+      DISMISS -> MessageNotifier.dismissed(context, accountId, channelId)
       MARK_READ -> {
         // Gone at once, like the official app's MarkAsReadAction; the server's MESSAGE_ACK follows.
-        MessageNotifier.ack(context, channelId, messageId)
-        val account = NotificationPrefs.account(context) ?: return
+        MessageNotifier.ack(context, accountId, channelId, messageId)
+        val account = NotificationPrefs.account(context, accountId) ?: return
         val pending = goAsync()
         rest.launch {
           DiscordRest.post(account, ApiPath.messageAck(channelId, messageId), buildJsonObject { put("token", JsonNull) })
@@ -52,8 +53,8 @@ class NotificationActionReceiver : BroadcastReceiver() {
       }
       REPLY -> {
         val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(MessageNotifier.REPLY_KEY)?.toString()?.trim()
-        val account = NotificationPrefs.account(context)
-        if (text.isNullOrEmpty() || account == null) return MessageNotifier.refresh(context, channelId)
+        val account = NotificationPrefs.account(context, accountId)
+        if (text.isNullOrEmpty() || account == null) return MessageNotifier.refresh(context, accountId, channelId)
         val pending = goAsync()
         rest.launch {
           // The composer's body (send.ts): content, a nonce, no TTS.
@@ -68,7 +69,8 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 put("tts", false)
               },
             )
-          if (sent) MessageNotifier.addReply(context, channelId, nonce, text) else MessageNotifier.refresh(context, channelId)
+          if (sent) MessageNotifier.addReply(context, accountId, channelId, nonce, text)
+          else MessageNotifier.refresh(context, accountId, channelId)
           pending.finish()
         }
       }
@@ -80,9 +82,10 @@ class NotificationActionReceiver : BroadcastReceiver() {
    *   and Ignore (cancelFriendRequest). The alert goes at once. The gateway's RELATIONSHIP_* event follows.
    */
   private fun onAlertAction(context: Context, intent: Intent) {
+    val accountId = intent.getStringExtra(EXTRA_ACCOUNT) ?: return
     val tag = intent.getStringExtra(EXTRA_TAG) ?: return
-    val account = NotificationPrefs.account(context) ?: return
-    MessageNotifier.cancelAlert(context, tag)
+    val account = NotificationPrefs.account(context, accountId) ?: return
+    MessageNotifier.cancelAlert(context, accountId, tag)
     val pending = goAsync()
     rest.launch {
       val userId = intent.getStringExtra(EXTRA_USER)
@@ -98,6 +101,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
     const val REPLY = "me.palmdevs.isocord.notifications.REPLY"
     const val ACCEPT_FRIEND = "me.palmdevs.isocord.notifications.ACCEPT_FRIEND"
     const val IGNORE_FRIEND = "me.palmdevs.isocord.notifications.IGNORE_FRIEND"
+    private const val EXTRA_ACCOUNT = "accountId"
     private const val EXTRA_TAG = "tag"
     private const val EXTRA_USER = "userId"
     const val MARK_READ = "me.palmdevs.isocord.notifications.MARK_READ"
@@ -115,20 +119,29 @@ class NotificationActionReceiver : BroadcastReceiver() {
     fun alertIntent(context: Context, action: String, alert: Alert): PendingIntent {
       val intent =
         Intent(action, null, context, NotificationActionReceiver::class.java)
+          .putExtra(EXTRA_ACCOUNT, alert.accountId)
           .putExtra(EXTRA_TAG, alert.tag)
           .putExtra(EXTRA_USER, alert.userId)
       return PendingIntent.getBroadcast(
         context,
-        (action + alert.tag).hashCode(),
+        (action + alert.accountId + alert.tag).hashCode(),
         intent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
       )
     }
 
     /** `mutable` for Reply: the system writes the typed text into the intent. */
-    fun intent(context: Context, action: String, channelId: String, messageId: String, mutable: Boolean = false): PendingIntent {
+    fun intent(
+      context: Context,
+      action: String,
+      accountId: String,
+      channelId: String,
+      messageId: String,
+      mutable: Boolean = false,
+    ): PendingIntent {
       val intent =
         Intent(action, null, context, NotificationActionReceiver::class.java)
+          .putExtra(EXTRA_ACCOUNT, accountId)
           .putExtra(EXTRA_CHANNEL, channelId)
           .putExtra(EXTRA_MESSAGE, messageId)
       val flags =
@@ -136,7 +149,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
           if (mutable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE
           else if (mutable) 0
           else PendingIntent.FLAG_IMMUTABLE
-      return PendingIntent.getBroadcast(context, (action + channelId).hashCode(), intent, flags)
+      return PendingIntent.getBroadcast(context, (action + accountId + channelId).hashCode(), intent, flags)
     }
   }
 }

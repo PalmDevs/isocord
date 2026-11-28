@@ -27,6 +27,7 @@ class ImagePreview(val id: String, val url: String)
 
 /** One message to notify about, worked out from what a session knows ([describe]). */
 class Incoming(
+  val accountId: String,
   val channelId: String,
   val guildId: String?,
   val messageId: String,
@@ -84,6 +85,7 @@ fun describe(message: RawMessage, channel: ChannelInfo, state: NotificationState
   val guild = channel.guildId?.let { state.guilds[it] }
   val authorName = message.member?.nick ?: message.author.global_name ?: message.author.username ?: ""
   return Incoming(
+    accountId = account.userId,
     channelId = channel.id,
     guildId = channel.guildId,
     messageId = message.id,
@@ -213,6 +215,7 @@ class EventRef(val guildId: String, val eventId: String)
 
 /** A notification that isn't a message: a friend request, reaction, forum post, starting event. */
 class Alert(
+  val accountId: String,
   val kind: String,
   /** [AlertTag]. */
   val tag: String,
@@ -240,6 +243,7 @@ fun incomingRing(call: CallEvent, channel: ChannelInfo, state: NotificationState
   val caller = callerId?.let { state.users[it] }
   val group = title(channel, state, null, account)
   return IncomingRing(
+    accountId = account.userId,
     channelId = channel.id,
     name = caller?.name ?: group ?: "",
     group = group,
@@ -258,6 +262,7 @@ fun incomingRing(call: CallEvent, channel: ChannelInfo, state: NotificationState
 /** RELATIONSHIP_ADD: an incoming request, or an outgoing one that became a friend. */
 fun friendAlert(user: UserInfo, accepted: Boolean, account: AccountConfig) =
   Alert(
+    accountId = account.userId,
     kind = if (accepted) AlertKind.FRIEND_ACCEPTED else AlertKind.FRIEND_REQUEST,
     tag = AlertTag.friend(user.id),
     title = user.name,
@@ -276,13 +281,14 @@ fun reactionAlert(event: ReactionAdd, channel: ChannelInfo, state: NotificationS
   val emoji = if (event.emoji.id != null) ":${event.emoji.name}:" else event.emoji.name ?: ""
   val guild = channel.guildId?.let { state.guilds[it] }
   return Alert(
+    accountId = account.userId,
     kind = AlertKind.REACTION,
     tag = AlertTag.reaction(event.message_id),
     title = name,
     text = account.string("reacted").replace("{emoji}", emoji),
     subText = title(channel, state, guild, account),
     iconUrl = reactor?.let { avatarUrl(it.id, it.avatar, it.discriminator) },
-    link = Links.channel(channel.guildId, channel.id, event.message_id),
+    link = Links.channel(channel.guildId, channel.id, event.message_id, account.userId),
     previewOf = MessageRef(channel.id, event.message_id),
   )
 }
@@ -290,24 +296,26 @@ fun reactionAlert(event: ReactionAdd, channel: ChannelInfo, state: NotificationS
 /** THREAD_CREATE of a new post: its title, under "#forum, server". */
 fun forumAlert(thread: RawChannel, forum: ChannelInfo, state: NotificationState, account: AccountConfig) =
   Alert(
+    accountId = account.userId,
     kind = AlertKind.FORUM_POST,
     tag = AlertTag.forum(thread.id),
     title = thread.name ?: "",
     text = title(forum, state, forum.guildId?.let { state.guilds[it] }, account) ?: "",
     // getIconUrl for FORUM_THREAD_CREATED: the server icon.
     iconUrl = forum.guildId?.let { guildIconUrl(it, state.guilds[it]?.icon) },
-    link = Links.channel(forum.guildId, thread.id),
+    link = Links.channel(forum.guildId, thread.id, accountId = account.userId),
   )
 
 /** GUILD_SCHEDULED_EVENT_UPDATE to active: "Happening Now", for the events the account is interested in. */
 fun eventAlert(event: ScheduledEvent, state: NotificationState, account: AccountConfig) =
   Alert(
+    accountId = account.userId,
     kind = AlertKind.EVENT,
     tag = AlertTag.event(event.id),
     title = event.name,
     text = account.string("happeningNow"),
     subText = state.guilds[event.guild_id]?.name,
     iconUrl = guildIconUrl(event.guild_id, state.guilds[event.guild_id]?.icon),
-    link = event.channel_id?.let { Links.channel(event.guild_id, it) },
+    link = event.channel_id?.let { Links.channel(event.guild_id, it, accountId = account.userId) },
     interestIn = if (state.isInterestedInEvent(event.id)) null else EventRef(event.guild_id, event.id),
   )

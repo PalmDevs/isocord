@@ -19,6 +19,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
 import me.palmdevs.isocord.core.AppJson
+import me.palmdevs.isocord.notifications.Handover
+import me.palmdevs.isocord.notifications.gateway.AppVisibility
 import me.palmdevs.isocord.notifications.gateway.GatewayService
 import me.palmdevs.isocord.notifications.notify.AccountConfig
 import me.palmdevs.isocord.notifications.notify.AppSession
@@ -39,29 +41,47 @@ class HybridIsocordNotifications : HybridIsocordNotificationsSpec() {
   @OptIn(ExperimentalCoroutinesApi::class)
   private val dispatchScope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
 
-  /** The app's own session, for the account [configure] last set. */
+  /** The app's own foreground session, for the account [setActiveAccount] last set. */
   @Volatile private var app: AppSession? = null
 
   override fun configure(account: String) {
     val next = AppJson.decodeFromString<AccountConfig>(account)
-    val previous = NotificationPrefs.account(context)
-    if (previous != null && previous.userId != next.userId) MessageNotifier.cancelAll(context)
-    NotificationPrefs.setAccount(context, next)
-    app = app?.takeIf { it.account.userId == next.userId }?.also { it.account = next } ?: AppSession(context, next)
+    NotificationPrefs.upsertAccount(context, next)
+    app?.takeIf { it.account.userId == next.userId }?.let { it.account = next }
     MessageNotifier.ensureChannels(context, next)
-    // A running service reconnects only when the account or its token changed.
+    // A running service reconnects only if this account is enabled and its token changed.
+    GatewayService.sync(context)
+  }
+
+  override fun setActiveAccount(userId: String?) {
+    NotificationPrefs.setActiveUserId(context, userId)
+    AppVisibility.setActiveUser(userId)
+    app =
+      if (userId == null) null
+      else
+        app?.takeIf { it.account.userId == userId }
+          ?: NotificationPrefs.account(context, userId)?.let { AppSession(context, it) }
+    GatewayService.sync(context)
+  }
+
+  override fun removeAccount(userId: String) {
+    if (app?.account?.userId == userId) app = null
+    NotificationPrefs.removeAccount(context, userId)
+    Handover.remove(userId)
+    MessageNotifier.cancelAccount(context, userId)
     GatewayService.sync(context)
   }
 
   override fun clearAccount() {
     app = null
-    NotificationPrefs.setAccount(context, null)
+    AppVisibility.setActiveUser(null)
+    NotificationPrefs.clearAccounts(context)
     MessageNotifier.cancelAll(context)
     GatewayService.sync(context)
   }
 
-  override fun dispatch(type: String, event: String, dispatchContext: String): Promise<Boolean> {
-    val currentApp = app ?: return Promise.resolved(false)
+  override fun dispatch(userId: String, type: String, event: String, dispatchContext: String): Promise<Boolean> {
+    val currentApp = app?.takeIf { it.account.userId == userId } ?: return Promise.resolved(false)
     return Promise.async(dispatchScope) {
       try {
         currentApp.dispatch(type, event, AppJson.decodeFromString<DispatchContext>(dispatchContext))
@@ -72,22 +92,25 @@ class HybridIsocordNotifications : HybridIsocordNotificationsSpec() {
     }
   }
 
-  override fun ack(channelId: String, messageId: String) = MessageNotifier.ack(context, channelId, messageId)
+  override fun ack(userId: String, channelId: String, messageId: String) =
+    MessageNotifier.ack(context, userId, channelId, messageId)
 
-  override fun kindEnabled(kind: String) = NotificationPrefs.kindEnabled(context, kind)
+  override fun kindEnabled(userId: String, kind: String) = NotificationPrefs.kindEnabled(context, userId, kind)
 
-  override fun setKindEnabled(kind: String, enabled: Boolean) = NotificationPrefs.setKindEnabled(context, kind, enabled)
+  override fun setKindEnabled(userId: String, kind: String, enabled: Boolean) =
+    NotificationPrefs.setKindEnabled(context, userId, kind, enabled)
 
-  override fun isEnabled() = NotificationPrefs.enabled(context)
+  override fun isEnabled(userId: String) = NotificationPrefs.enabled(context, userId)
 
-  override fun setEnabled(enabled: Boolean) {
-    NotificationPrefs.setEnabled(context, enabled)
+  override fun setEnabled(userId: String, enabled: Boolean) {
+    NotificationPrefs.setEnabled(context, userId, enabled)
     GatewayService.sync(context)
   }
 
-  override fun notifyEveryMessage() = NotificationPrefs.everyMessage(context)
+  override fun notifyEveryMessage(userId: String) = NotificationPrefs.everyMessage(context, userId)
 
-  override fun setNotifyEveryMessage(enabled: Boolean) = NotificationPrefs.setEveryMessage(context, enabled)
+  override fun setNotifyEveryMessage(userId: String, enabled: Boolean) =
+    NotificationPrefs.setEveryMessage(context, userId, enabled)
 
   override fun isIgnoringBatteryOptimizations() =
     context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)

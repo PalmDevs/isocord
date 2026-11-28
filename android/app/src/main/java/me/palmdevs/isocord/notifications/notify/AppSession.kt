@@ -44,7 +44,8 @@ private class ReadyRelationships(val relationships: List<RawRelationship> = empt
  */
 class AppSession(context: Context, @Volatile var account: AccountConfig) {
   private val state = NotificationState(account.userId)
-  private val notifier = SessionNotifier(context, inApp = true)
+  private val notifier = SessionNotifier(context, account.userId, inApp = true)
+  private val handover = Handover.forAccount(account.userId)
 
   /** `event` is the dispatch's `d` as JSON. Returns whether a MESSAGE_CREATE notifies. */
   fun dispatch(type: String, event: String, context: DispatchContext): Boolean {
@@ -52,7 +53,7 @@ class AppSession(context: Context, @Volatile var account: AccountConfig) {
     // Every context is learned, READY and RESUMED included: JS sends a guild or settings object only once.
     state.learn(context)
     if (type == "READY" || type == "RESUMED") {
-      Handover.shared.appSettled()
+      handover.appSettled()
       if (type == "READY") state.onRelationships(dispatch.decode(ReadyRelationships.serializer()).relationships)
       return false
     }

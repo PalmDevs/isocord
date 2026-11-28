@@ -10,7 +10,11 @@ import { Linking, Pressable, View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import { useStore } from 'zustand'
 import { endMainWait } from '../../app/startupTrace'
-import { accountsStore, currentAccount } from '../../core/accounts'
+import {
+    accountsStore,
+    currentAccount,
+    switchAccount,
+} from '../../core/accounts'
 import { parseDiscordChannelUrl } from '../../core/discord/channelUrl'
 import { logger } from '../../core/log'
 import { useSession, useSessionStore } from '../../core/react'
@@ -253,6 +257,12 @@ const NOOP = () => {}
 // DIAG: stuck Servers chat panel. Remove once found.
 const diag = logger('PanelsDiag')
 
+let pendingNotificationChannel: {
+    userId: string
+    channelId: string
+    messageId?: string
+} | null = null
+
 function ChannelOpener() {
     const session = useSession()
     // Root stack navigation from beside the tab navigator.
@@ -323,6 +333,21 @@ function ChannelOpener() {
             return
         }
         if (link?.kind === 'channel') {
+            if (
+                link.accountId &&
+                link.accountId !== session.userId &&
+                accountsStore
+                    .getState()
+                    .accounts.some(account => account.id === link.accountId)
+            ) {
+                pendingNotificationChannel = {
+                    userId: link.accountId,
+                    channelId: link.channelId,
+                    messageId: link.messageId,
+                }
+                switchAccount(link.accountId)
+                return
+            }
             // Our own notification links open channels not held yet (a first DM, before READY).
             if (
                 !url.startsWith(linkScheme) &&
@@ -356,12 +381,18 @@ function ChannelOpener() {
         }
     })
     useEffect(() => {
-        void Linking.getInitialURL().then(open)
+        if (pendingNotificationChannel?.userId === session.userId) {
+            const { channelId, messageId } = pendingNotificationChannel
+            pendingNotificationChannel = null
+            openChannel(channelId, messageId)
+        } else {
+            void Linking.getInitialURL().then(open)
+        }
         const subscription = Linking.addEventListener('url', event => {
             void open(event.url)
         })
         return () => subscription.remove()
-    }, [])
+    }, [session.userId])
     return null
 }
 

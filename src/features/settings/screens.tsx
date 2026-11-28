@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import { useStore } from 'zustand'
+import { accountsStore } from '../../core/accounts'
+import { useSession } from '../../core/react'
 import { RipplePressable } from '../../design/components/buttons/RipplePressable'
 import { Text } from '../../design/components/Text'
 import { t } from '../../i18n'
@@ -8,6 +10,11 @@ import {
     fontScaleStore,
     saveFontScale,
 } from './fontScale'
+import {
+    NotificationAccountHeader,
+    setNotificationAccount,
+    useNotificationAccountId,
+} from './NotificationAccountPicker'
 import { SearchableSettingsScreen, SettingsScreen } from './SettingsList'
 
 // SettingsOverviewScreen's getOverviewSettings, with only the settings Isocord implements.
@@ -153,11 +160,24 @@ export function SettingsSwipeRightToLeftScreen() {
     )
 }
 
-// SettingsNotificationScreen's getNotificationSettings: the In-app and System notifications sections.
+function useNonActiveNotificationAccountLabel(): string | undefined {
+    const session = useSession()
+    const selectedId = useNotificationAccountId()
+    const username = useStore(
+        accountsStore,
+        state =>
+            state.accounts.find(account => account.id === selectedId)?.username,
+    )
+    return selectedId !== session.userId ? username : undefined
+}
+
+// SettingsNotificationScreen's getNotificationSettings: account picker, In-app and System notifications sections.
 export function SettingsNotificationsScreen() {
+    useEffect(() => () => setNotificationAccount(null), [])
     return (
         <SettingsScreen
             title={t('settings.notifications')}
+            header={<NotificationAccountHeader />}
             sections={[
                 {
                     label: t('settings.inAppNotifications.section'),
@@ -187,20 +207,23 @@ export function SettingsNotificationsScreen() {
 
 // RedesignSettingsRealtimeScreen and the Category Social, Server and Other screens.
 export function SettingsNotifRealtimeScreen() {
+    const label = useNonActiveNotificationAccountLabel()
     return (
         <SettingsScreen
             title={t('systemNotifications.groupRealtime')}
-            sections={[{ settings: ['NOTIF_CALLS'] }]}
+            sections={[{ label, settings: ['NOTIF_CALLS'] }]}
         />
     )
 }
 
 export function SettingsNotifSocialScreen() {
+    const label = useNonActiveNotificationAccountLabel()
     return (
         <SettingsScreen
             title={t('systemNotifications.groupSocial')}
             sections={[
                 {
+                    label,
                     settings: [
                         'NOTIF_DIRECT_MESSAGES',
                         'NOTIF_FRIEND_REQUESTS',
@@ -213,11 +236,13 @@ export function SettingsNotifSocialScreen() {
 }
 
 export function SettingsNotifServerScreen() {
+    const label = useNonActiveNotificationAccountLabel()
     return (
         <SettingsScreen
             title={t('systemNotifications.groupServer')}
             sections={[
                 {
+                    label,
                     settings: ['NOTIF_MESSAGES', 'NOTIF_FORUM', 'NOTIF_EVENTS'],
                 },
             ]}
@@ -226,10 +251,11 @@ export function SettingsNotifServerScreen() {
 }
 
 export function SettingsNotifOtherScreen() {
+    const label = useNonActiveNotificationAccountLabel()
     return (
         <SettingsScreen
             title={t('systemNotifications.groupOther')}
-            sections={[{ settings: ['NOTIF_SYSTEM_MESSAGES'] }]}
+            sections={[{ label, settings: ['NOTIF_SYSTEM_MESSAGES'] }]}
         />
     )
 }

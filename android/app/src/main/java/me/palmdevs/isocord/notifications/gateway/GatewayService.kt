@@ -15,11 +15,13 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.builtins.ListSerializer
 import me.palmdevs.isocord.MainActivity
 import me.palmdevs.isocord.R
 import me.palmdevs.isocord.network.ChannelType
 import me.palmdevs.isocord.network.ReadStateType
+import me.palmdevs.isocord.notifications.Handover
 import me.palmdevs.isocord.notifications.notify.AccountConfig
 import me.palmdevs.isocord.notifications.notify.MessageNotifier
 import me.palmdevs.isocord.notifications.notify.NotificationPrefs
@@ -29,15 +31,19 @@ import me.palmdevs.isocord.notifications.notify.SessionNotifier
 private const val TAG = "IsocordGatewayService"
 
 /**
- * Whether the app is in front (resumed, see [me.palmdevs.isocord.notifications.Handover] for returns). Then its own gateway connection is the only one: JS forwards its dispatches
- * ([me.palmdevs.isocord.notifications.notify.AppSession]) and [GatewayService] pauses its session.
+ * Whether the app is in front (resumed, see [me.palmdevs.isocord.notifications.Handover] for returns). Only the active
+ * account's foreground gateway runs in JS ([me.palmdevs.isocord.notifications.notify.AppSession]), so [GatewayService]
+ * pauses only that account's background session and keeps any other enabled accounts live.
  */
 object AppVisibility {
   /** The activity is resumed: the user sees the app. */
   @Volatile var visible = false
     private set
-  /** In front, or in a call: the app's own connection is the live one and serves the notifications. */
+  /** In front, or in a call: the active account's own connection is the live one and serves its notifications. */
   @Volatile var appSessionLive = false
+    private set
+  /** The account currently open in the foreground JS session. */
+  @Volatile var activeUserId: String? = null
     private set
   @Volatile var listener: ((appSessionLive: Boolean) -> Unit)? = null
   private var inCall = false
@@ -55,6 +61,19 @@ object AppVisibility {
     update()
   }
 
+  @Synchronized
+  fun setActiveUser(userId: String?) {
+    val previous = activeUserId
+    if (previous == userId) return
+    if (previous != null && appSessionLive) Handover.forAccount(previous).left()
+    activeUserId = userId
+    if (userId != null) Handover.forAccount(userId).appSettled()
+    listener?.invoke(appSessionLive)
+  }
+
+  /** Whether `userId`'s background gateway should pause because the app owns its active connection. */
+  fun isPausedFor(userId: String): Boolean = appSessionLive && activeUserId == userId
+
   private fun update() {
     appSessionLive = visible || inCall
     listener?.invoke(appSessionLive)
@@ -62,23 +81,25 @@ object AppVisibility {
 }
 
 /**
- * Keeps the background gateway session ([NotificationGateway]) open while system notifications are on and the app is not in front.
- * Discord's push only reaches the official app, so messages arrive over the gateway and are filtered ([NotificationState.shouldNotify]).
- * In front, the session pauses, resumable, so one connection is open at a time.
+ * Keeps background gateway sessions ([NotificationGateway]) open for every account with system notifications enabled.
+ * Discord's push only reaches the official app, so messages arrive over the gateway and are filtered
+ * ([NotificationState.shouldNotify]). Only the active account pauses in front so its foreground socket serves it.
  * A `remoteMessaging` foreground service: unlike `dataSync`, Android 15 sets no daily time limit.
  */
-class GatewayService : Service(), GatewayListener {
-  private var gateway: NotificationGateway? = null
-  // Read on the gateway thread.
-  @Volatile private var state = NotificationState()
-  @Volatile private var account: AccountConfig? = null
-  @Volatile private var notifier = SessionNotifier(this, inApp = false)
-  /** The last state the gateway reported, so a new start doesn't show a connected session as connecting. */
-  @Volatile private var connected = false
+class GatewayService : Service() {
+  private class AccountSession(
+    @Volatile var account: AccountConfig,
+    val state: NotificationState,
+    val notifier: SessionNotifier,
+    val gateway: NotificationGateway,
+    @Volatile var connected: Boolean = false,
+  )
+
+  private val sessions = ConcurrentHashMap<String, AccountSession>()
   private val network =
     object : ConnectivityManager.NetworkCallback() {
       override fun onAvailable(network: Network) {
-        gateway?.networkAvailable()
+        sessions.values.forEach { it.gateway.networkAvailable() }
       }
     }
 
@@ -87,22 +108,25 @@ class GatewayService : Service(), GatewayListener {
   override fun onCreate() {
     super.onCreate()
     getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
-    AppVisibility.listener = { appSessionLive ->
-      gateway?.setPaused(appSessionLive)
-      // Paused, the app's own connection serves the notifications.
-      onConnected(connected)
+    AppVisibility.listener = { _ ->
+      sessions.values.forEach { it.gateway.setPaused(AppVisibility.isPausedFor(it.account.userId)) }
+      updateStatusNotification()
     }
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    val next = NotificationPrefs.account(this)
+    if (AppVisibility.activeUserId == null) {
+      NotificationPrefs.activeUserId(this)?.let { AppVisibility.setActiveUser(it) }
+    }
+    val enabled = NotificationPrefs.enabledAccounts(this)
     // A service started with startForegroundService must go to the foreground even if it stops right away.
-    next?.let { MessageNotifier.ensureChannels(this, it) }
+    val channelSource = enabled.firstOrNull() ?: NotificationPrefs.accounts(this).firstOrNull()
+    channelSource?.let { MessageNotifier.ensureChannels(this, it) }
     try {
       ServiceCompat.startForeground(
         this,
         STATUS_ID,
-        statusNotification(next, connected),
+        statusNotification(enabled),
         // Before Android 14 there is no such type, and a service needs none.
         if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING else 0,
       )
@@ -113,36 +137,77 @@ class GatewayService : Service(), GatewayListener {
       stopSelf()
       return START_NOT_STICKY
     }
-    if (next == null || !NotificationPrefs.enabled(this)) {
+    if (enabled.isEmpty()) {
+      closeAll()
       stopSelf()
       return START_NOT_STICKY
     }
-    account = next
-    val current = gateway
-    if (current == null || current.userId != next.userId || current.token != next.token) {
-      if (current != null && current.userId != next.userId) MessageNotifier.cancelAll(this)
-      current?.close()
-      state = NotificationState()
-      notifier = SessionNotifier(this, inApp = false)
-      gateway = NotificationGateway(next, this).also { it.connect(paused = AppVisibility.appSessionLive) }
+
+    val enabledIds = enabled.mapTo(HashSet()) { it.userId }
+    for ((userId, session) in sessions.entries.toList()) {
+      if (userId !in enabledIds) {
+        sessions.remove(userId)
+        session.gateway.close()
+        MessageNotifier.cancelAccount(this, userId)
+      }
     }
+
+    for (next in enabled) {
+      val current = sessions[next.userId]
+      val paused = AppVisibility.isPausedFor(next.userId)
+      if (current == null || current.account.token != next.token) {
+        current?.gateway?.close()
+        val state = NotificationState(next.userId)
+        val notifier = SessionNotifier(this, next.userId, inApp = false)
+        lateinit var session: AccountSession
+        val listener =
+          object : GatewayListener {
+            override fun onConnected(connected: Boolean) {
+              session.connected = connected
+              updateStatusNotification()
+            }
+
+            override fun onDispatch(dispatch: GatewayDispatch) = onAccountDispatch(session, dispatch)
+
+            override fun onAuthenticationFailed() {
+              if (sessions.remove(next.userId, session)) {
+                session.gateway.close()
+                MessageNotifier.cancelAccount(this@GatewayService, next.userId)
+                updateStatusNotification()
+              }
+              if (sessions.isEmpty()) stopSelf()
+            }
+          }
+        val gateway = NotificationGateway(next, listener)
+        session = AccountSession(next, state, notifier, gateway)
+        sessions[next.userId] = session
+        gateway.connect(paused = paused)
+      } else {
+        current.account = next
+        current.gateway.setPaused(paused)
+      }
+    }
+    updateStatusNotification()
     // Restarted by the system after it kills the process for memory.
     return START_STICKY
   }
 
   override fun onDestroy() {
-    // The closing gateway still reports itself disconnected; that must not post the ongoing status again.
-    account = null
     AppVisibility.listener = null
     getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network)
-    gateway?.close()
-    gateway = null
+    closeAll()
     super.onDestroy()
   }
 
-  override fun onConnected(connected: Boolean) {
-    this.connected = connected
-    val notification = statusNotification(account ?: return, connected)
+  private fun closeAll() {
+    for (session in sessions.values.toList()) session.gateway.close()
+    sessions.clear()
+  }
+
+  private fun updateStatusNotification() {
+    val accounts = sessions.values.map { it.account }
+    if (accounts.isEmpty()) return
+    val notification = statusNotification(accounts)
     try {
       NotificationManagerCompat.from(this).notify(STATUS_ID, notification)
     } catch (e: SecurityException) {
@@ -150,32 +215,30 @@ class GatewayService : Service(), GatewayListener {
     }
   }
 
-  override fun onAuthenticationFailed() {
-    // The token is no longer valid; the app logs the account out when its own gateway hears the same.
-    stopSelf()
-  }
-
-  override fun onDispatch(dispatch: GatewayDispatch) {
+  private fun onAccountDispatch(session: AccountSession, dispatch: GatewayDispatch) {
+    val userId = session.account.userId
+    val state = session.state
     when (dispatch.type) {
       "READY" -> {
         val ready = dispatch.decode(Ready.serializer())
         state.onReady(ready)
-        state.self?.let { MessageNotifier.setSelf(it.id, it.name) }
+        state.self?.let { MessageNotifier.setSelf(userId, it.id, it.name) }
         // A new session missed the acks of the old one: what was read meanwhile goes now.
         MessageNotifier.reconcile(
           this,
+          userId,
           ready.read_state?.entries.orEmpty()
             .filter { it.read_state_type == ReadStateType.CHANNEL }
             .mapNotNull { entry -> entry.lastMessageId()?.let { entry.id to it } }
             .toMap(),
         )
-        subscribeForums()
+        subscribeForums(session)
       }
       "GUILD_CREATE" -> {
         val guild = dispatch.decode(RawGuild.serializer())
         state.onGuild(guild)
         if (guild.channels.orEmpty().any { it.type in ChannelType.FORUMS }) {
-          gateway?.subscribeThreads(listOf(guild.id))
+          session.gateway.subscribeThreads(listOf(guild.id))
         }
       }
       "GUILD_UPDATE" -> state.onGuild(dispatch.decode(RawGuild.serializer()))
@@ -184,7 +247,7 @@ class GatewayService : Service(), GatewayListener {
         val channel = dispatch.decode(RawChannel.serializer())
         state.onChannel(channel)
         if (channel.type in ChannelType.FORUMS && channel.guild_id != null) {
-          gateway?.subscribeThreads(listOf(channel.guild_id))
+          session.gateway.subscribeThreads(listOf(channel.guild_id))
         }
       }
       "CHANNEL_UPDATE", "THREAD_UPDATE" -> state.onChannel(dispatch.decode(RawChannel.serializer()))
@@ -197,8 +260,8 @@ class GatewayService : Service(), GatewayListener {
       "GUILD_SCHEDULED_EVENT_USER_ADD", "GUILD_SCHEDULED_EVENT_USER_REMOVE" ->
         state.onEventUser(dispatch.decode(ScheduledEventUser.serializer()), dispatch.type == "GUILD_SCHEDULED_EVENT_USER_ADD")
       // Read on another device or in the app: its notification goes (handleMessageAck).
-      "MESSAGE_ACK" -> dispatch.decode(MessageAck.serializer()).let { MessageNotifier.ack(this, it.channel_id, it.message_id) }
-      else -> account?.let { notifier.onDispatch(dispatch, state, it) }
+      "MESSAGE_ACK" -> dispatch.decode(MessageAck.serializer()).let { MessageNotifier.ack(this, userId, it.channel_id, it.message_id) }
+      else -> session.notifier.onDispatch(dispatch, state, session.account)
     }
   }
 
@@ -206,18 +269,30 @@ class GatewayService : Service(), GatewayListener {
    * Subscribes to `threads` for guilds with forum or media channels so THREAD_CREATE arrives.
    * Stands in for the reference's FORUM_THREAD_CREATED push (NotificationData).
    */
-  private fun subscribeForums() {
+  private fun subscribeForums(session: AccountSession) {
     val guildIds =
-      state.channels.values.mapNotNullTo(HashSet()) { channel ->
+      session.state.channels.values.mapNotNullTo(HashSet()) { channel ->
         channel.guildId?.takeIf { channel.type in ChannelType.FORUMS }
       }
-    gateway?.subscribeThreads(guildIds)
+    session.gateway.subscribeThreads(guildIds)
   }
 
-  private fun statusNotification(account: AccountConfig?, connected: Boolean) =
-    NotificationCompat.Builder(this, MessageNotifier.CHANNEL_CONNECTION)
+  private fun statusNotification(accounts: List<AccountConfig>): android.app.Notification {
+    val first = accounts.firstOrNull()
+    val liveCount =
+      accounts.count { account ->
+        sessions[account.userId]?.connected == true || AppVisibility.isPausedFor(account.userId)
+      }
+    val title =
+      when {
+        first == null -> ""
+        accounts.size == 1 -> first.string(if (liveCount == 1) "connected" else "connecting")
+        liveCount == accounts.size -> "${first.string("connected")} ($liveCount/${accounts.size})"
+        else -> "${first.string("connecting")} ($liveCount/${accounts.size})"
+      }
+    return NotificationCompat.Builder(this, MessageNotifier.CHANNEL_CONNECTION)
       .setSmallIcon(R.drawable.ic_notification)
-      .setContentTitle(account?.string(if (connected || AppVisibility.appSessionLive) "connected" else "connecting"))
+      .setContentTitle(title)
       .setPriority(NotificationCompat.PRIORITY_MIN)
       .setOngoing(true)
       .setShowWhen(false)
@@ -231,14 +306,15 @@ class GatewayService : Service(), GatewayListener {
         )
       )
       .build()
+  }
 
   companion object {
     private const val STATUS_ID = 1001
 
-    /** Starts or stops the service to match the settings and the account. */
+    /** Starts or stops the service to match the enabled accounts. */
     fun sync(context: Context) {
       val intent = Intent(context, GatewayService::class.java)
-      if (NotificationPrefs.enabled(context) && NotificationPrefs.account(context) != null)
+      if (NotificationPrefs.enabledAccounts(context).isNotEmpty())
         try {
           ContextCompat.startForegroundService(context, intent)
         } catch (e: IllegalStateException) {

@@ -36,6 +36,7 @@ class HybridIsocordConstants : HybridIsocordConstantsSpec() {
     splashContentNativeId = MainActivity.SPLASH_CONTENT_NATIVE_ID,
     linkScheme = Links.SCHEME,
     originParam = Links.ORIGIN_PARAM,
+    accountParam = Links.ACCOUNT_PARAM,
     thumbnailPart = Links.THUMBNAIL_PART,
     burstPart = Links.BURST_PART,
     linkKind = LinkKindConstants(

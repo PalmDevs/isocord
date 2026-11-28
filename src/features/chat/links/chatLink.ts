@@ -1,6 +1,7 @@
 import { parseDiscordChannelUrl } from '../../../core/discord/channelUrl'
 import { parseDiscordInviteUrl } from '../../../core/discord/inviteUrl'
 import {
+    accountParam,
     burstPart,
     dmGuild,
     embedTextPart,
@@ -70,8 +71,6 @@ const pollActions: string[] = Object.values(PollLinkAction)
 const isPollAction = (value: string | undefined): value is PollLinkAction =>
     value !== undefined && pollActions.includes(value)
 
-/** The query of a media link: the tile the viewer grows out of. */
-const ORIGIN_QUERY = `${originParam}=`
 /** The media viewer's own actions: a long press on the media, the alt text button, the speed picker. */
 const viewerActions = [
     viewerAction.options,
@@ -108,7 +107,12 @@ export type ChatLink =
     /** A message that failed to send, by its nonce. */
     | { kind: 'retry'; nonce: string }
     /** Channel mentions, message links, reply previews and forward footers. */
-    | { kind: 'channel'; channelId: string; messageId?: string }
+    | {
+          kind: 'channel'
+          channelId: string
+          messageId?: string
+          accountId?: string
+      }
     | { kind: 'emoji'; emoji: EmojiInfo }
     | { kind: 'timestamp'; text: string }
     /**
@@ -241,13 +245,23 @@ function emojiOf([type, first, name, animated]: string[]):
     return undefined
 }
 
+function queryParam(
+    query: string | undefined,
+    name: string,
+): string | undefined {
+    if (!query) return undefined
+    const prefix = `${name}=`
+    return query
+        .split('&')
+        .find(part => part.startsWith(prefix))
+        ?.slice(prefix.length)
+}
+
 /** Decodes the `origin=x,y,width,height` query of a media link, undefined when absent or empty. */
 function originOf(query: string | undefined): MediaOrigin | undefined {
-    if (!query?.startsWith(ORIGIN_QUERY)) return undefined
-    const [x, y, width, height] = query
-        .slice(ORIGIN_QUERY.length)
-        .split(',')
-        .map(Number)
+    const raw = queryParam(query, originParam)
+    if (!raw) return undefined
+    const [x, y, width, height] = raw.split(',').map(Number)
     if (x === undefined || y === undefined || !width || !height)
         return undefined
     return { x, y, width, height }
@@ -316,9 +330,14 @@ export function parseChatLink(url: string): ChatLink | undefined {
         case linkKind.retry:
             return first ? { kind: 'retry', nonce: first } : undefined
         case linkKind.channel:
-            // <guildId|@me>/<channelId>[/<messageId>]
+            // <guildId|@me>/<channelId>[/<messageId>][?account=<userId>]
             return second
-                ? { kind: 'channel', channelId: second, messageId: third }
+                ? {
+                      kind: 'channel',
+                      channelId: second,
+                      messageId: third,
+                      accountId: queryParam(query, accountParam),
+                  }
                 : undefined
         case jsKind.forward:
             return second && third

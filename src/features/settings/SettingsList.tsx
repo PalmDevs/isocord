@@ -109,10 +109,13 @@ export function SettingsScaffold({
 export function SettingsScreen({
     title,
     sections,
+    header,
     trailing,
 }: {
     title: string
     sections: SettingSection[]
+    /** Rendered above the setting sections. */
+    header?: ReactNode
     /** The header's trailing button. */
     trailing?: ReactNode
 }) {
@@ -121,6 +124,7 @@ export function SettingsScreen({
     useEffect(() => clearSelected, [])
     return (
         <SettingsScaffold title={title} trailing={trailing}>
+            {header}
             <SettingsList sections={sections} context={context} />
         </SettingsScaffold>
     )

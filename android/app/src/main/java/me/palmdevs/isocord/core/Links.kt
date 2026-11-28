@@ -7,6 +7,9 @@ object Links {
   /** The query of a media link, `origin=x,y,width,height`: the tile the viewer grows out of. */
   const val ORIGIN_PARAM = "origin"
 
+  /** The query of a notification link, `account=<userId>`: the receiving account to switch to. */
+  const val ACCOUNT_PARAM = "account"
+
   /** The last path part of an embed media link that names the embed's corner thumbnail. */
   const val THUMBNAIL_PART = "thumbnail"
 
@@ -16,12 +19,15 @@ object Links {
   /** The guild part of a channel link outside a server. */
   const val DM_GUILD = "@me"
 
-  /** `channel/<guild>/<channel>[/<message>]`: a channel, or a message in it. `guildId` is null outside a server. */
-  fun channel(guildId: String?, channelId: String, messageId: String? = null) =
-    "$SCHEME${LinkKind.CHANNEL}/${guildId ?: DM_GUILD}/$channelId" + (messageId?.let { "/$it" } ?: "")
+  /** `channel/<guild>/<channel>[/<message>][?account=<userId>]`: a channel, or a message in it. */
+  fun channel(guildId: String?, channelId: String, messageId: String? = null, accountId: String? = null) =
+    "$SCHEME${LinkKind.CHANNEL}/${guildId ?: DM_GUILD}/$channelId" +
+      (messageId?.let { "/$it" } ?: "") +
+      (accountId?.let { "?$ACCOUNT_PARAM=$it" } ?: "")
 
-  /** `call/<channel>`: the user answered this ringing DM or group call. The app joins it. */
-  fun call(channelId: String) = "$SCHEME${LinkKind.CALL}/$channelId"
+  /** `call/<channel>[?account=<userId>]`: the user answered this ringing DM or group call. The app joins it. */
+  fun call(channelId: String, accountId: String? = null) =
+    "$SCHEME${LinkKind.CALL}/$channelId" + (accountId?.let { "?$ACCOUNT_PARAM=$it" } ?: "")
 }
 
 /** The first part of the path of an in-app link built natively. */

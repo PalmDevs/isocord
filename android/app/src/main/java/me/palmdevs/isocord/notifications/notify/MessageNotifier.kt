@@ -84,8 +84,14 @@ object MessageNotifier {
   private const val IMAGE_DIR = "notifications"
   /** The newest message a notification holds, to tell after a restart whether it has been read. */
   private const val EXTRA_LAST_MESSAGE = "isocord.lastMessageId"
+  private const val EXTRA_ACCOUNT_ID = "isocord.accountId"
+  private const val EXTRA_CHANNEL_ID = "isocord.channelId"
 
   val executor = Executors.newSingleThreadExecutor { Thread(it, "isocord-notify") }
+
+  private fun conversationKey(accountId: String, channelId: String) = "$accountId:$channelId"
+
+  private fun alertTag(accountId: String, tag: String) = "$accountId:$tag"
 
   private class Entry(
     val messageId: String,
@@ -99,6 +105,7 @@ object MessageNotifier {
   )
 
   private class Conversation(
+    val accountId: String,
     val channelId: String,
     var guildId: String?,
     var title: String?,
@@ -113,12 +120,12 @@ object MessageNotifier {
 
   private val conversations = HashMap<String, Conversation>()
   private val avatars = LruCache<String, Bitmap>(64)
-  private var self: Person? = null
+  private val selves = HashMap<String, Person>()
   private val client by lazy { OkHttpClientProvider.getOkHttpClient() }
 
   /** The account's name for its own replies, from READY. */
-  fun setSelf(id: String, name: String) =
-    executor.execute { self = Person.Builder().setKey(id).setName(name).build() }
+  fun setSelf(accountId: String, id: String, name: String) =
+    executor.execute { selves[accountId] = Person.Builder().setKey(id).setName(name).build() }
 
   /**
    *   NotifSettingsUtils.buildChannelsAndMapping's groups and channels, for Isocord's notifications.
@@ -173,11 +180,12 @@ object MessageNotifier {
           incoming.isPrivate -> NotificationKind.DIRECT_MESSAGES to CHANNEL_DIRECT
           else -> NotificationKind.MESSAGES to CHANNEL_SERVER
         }
-      if (!NotificationPrefs.kindEnabled(context, kind)) return@work
+      if (!NotificationPrefs.kindEnabled(context, incoming.accountId, kind)) return@work
       val notificationChannel = if (inApp && AppVisibility.visible) CHANNEL_IN_APP else channel
+      val key = conversationKey(incoming.accountId, incoming.channelId)
       val conversation =
-        conversations.getOrPut(incoming.channelId) {
-          Conversation(incoming.channelId, incoming.guildId, incoming.title, incoming.isGroup, notificationChannel)
+        conversations.getOrPut(key) {
+          Conversation(incoming.accountId, incoming.channelId, incoming.guildId, incoming.title, incoming.isGroup, notificationChannel)
         }
       // The app and the background session can both hear a message around the hand-over.
       if (conversation.entries.any { it.messageId == incoming.messageId }) return@work
@@ -204,68 +212,95 @@ object MessageNotifier {
     }
 
   /** MESSAGE_ACK and Mark As Read: the messages up to `messageId` are read, and go. */
-  fun ack(context: Context, channelId: String, messageId: String) = work(context) { applyAck(context, channelId, messageId) }
+  fun ack(context: Context, accountId: String, channelId: String, messageId: String) =
+    work(context) { applyAck(context, accountId, channelId, messageId) }
 
   /**
    * After a READY: the session that heard the acks in between is gone, so every notification is checked against the
    * channels' read states (`read_state`), the ones shown before the process last started included.
    */
-  fun reconcile(context: Context, readUpTo: Map<String, String>) =
+  fun reconcile(context: Context, accountId: String, readUpTo: Map<String, String>) =
     work(context) {
-      for (channelId in conversations.keys.toList()) readUpTo[channelId]?.let { applyAck(context, channelId, it) }
+      for (conversation in conversations.values.filter { it.accountId == accountId }) {
+        readUpTo[conversation.channelId]?.let { applyAck(context, accountId, conversation.channelId, it) }
+      }
       val shown = context.getSystemService(NotificationManager::class.java).activeNotifications
       for (notification in shown) {
-        val channelId = notification.tag ?: continue
-        if (notification.id != NOTIFICATION_ID || conversations.containsKey(channelId)) continue
-        val last = notification.notification.extras.getString(EXTRA_LAST_MESSAGE) ?: continue
+        val tag = notification.tag ?: continue
+        val extras = notification.notification.extras
+        val owner = extras.getString(EXTRA_ACCOUNT_ID)
+        val channelId = extras.getString(EXTRA_CHANNEL_ID) ?: tag
+        if (notification.id != NOTIFICATION_ID || owner != accountId || conversations.containsKey(conversationKey(accountId, channelId))) continue
+        val last = extras.getString(EXTRA_LAST_MESSAGE) ?: continue
         val read = readUpTo[channelId] ?: continue
-        if (compareSnowflakes(last, read) <= 0) NotificationManagerCompat.from(context).cancel(channelId, NOTIFICATION_ID)
+        if (compareSnowflakes(last, read) <= 0) NotificationManagerCompat.from(context).cancel(tag, NOTIFICATION_ID)
       }
     }
 
-  private fun applyAck(context: Context, channelId: String, messageId: String) {
-    val conversation = conversations[channelId]
+  private fun applyAck(context: Context, accountId: String, channelId: String, messageId: String) {
+    val key = conversationKey(accountId, channelId)
+    val conversation = conversations[key]
     if (conversation == null) {
       // Shown before the process last started; nothing is known of it but that it is read now.
-      NotificationManagerCompat.from(context).cancel(channelId, NOTIFICATION_ID)
+      NotificationManagerCompat.from(context).cancel(key, NOTIFICATION_ID)
       return
     }
     val read = conversation.entries.filter { compareSnowflakes(it.messageId, messageId) <= 0 }
     if (read.isEmpty()) return
     conversation.entries.removeAll(read)
     read.forEach { it.image?.delete() }
-    if (conversation.entries.isEmpty()) clear(context, channelId) else show(context, conversation, alert = false)
+    if (conversation.entries.isEmpty()) clear(context, key) else show(context, conversation, alert = false)
   }
 
   /** A reply sent from the notification joins the conversation as the account's own, which also ends the reply spinner. */
-  fun addReply(context: Context, channelId: String, nonce: String, text: String) =
+  fun addReply(context: Context, accountId: String, channelId: String, nonce: String, text: String) =
     work(context) {
-      val conversation = conversations[channelId] ?: return@work
+      val conversation = conversations[conversationKey(accountId, channelId)] ?: return@work
       conversation.entries += Entry(nonce, null, "", null, text, System.currentTimeMillis(), null)
       show(context, conversation, alert = false)
     }
 
   /** Shows the conversation again unchanged: a reply that failed, so the reply spinner stops. */
-  fun refresh(context: Context, channelId: String) =
-    work(context) { conversations[channelId]?.let { show(context, it, alert = false) } }
+  fun refresh(context: Context, accountId: String, channelId: String) =
+    work(context) { conversations[conversationKey(accountId, channelId)]?.let { show(context, it, alert = false) } }
 
   /** Swiped away, read or replaced: the conversation is forgotten. */
-  fun dismissed(context: Context, channelId: String) = work(context) { clear(context, channelId) }
+  fun dismissed(context: Context, accountId: String, channelId: String) =
+    work(context) { clear(context, conversationKey(accountId, channelId)) }
 
-  /** Another account, or no account: every message notification and alert goes (an Accept must not reach the new account). */
-  fun cancelAll(context: Context) =
+  /** One account turned off or logged out: its message notifications, alerts and dynamic shortcuts go. */
+  fun cancelAccount(context: Context, accountId: String) =
     work(context) {
-      for (channelId in conversations.keys.toList()) clear(context, channelId)
+      val prefix = "$accountId:"
+      for (key in conversations.keys.filter { it.startsWith(prefix) }) clear(context, key)
       val manager = NotificationManagerCompat.from(context)
-      for (shown in context.getSystemService(NotificationManager::class.java).activeNotifications)
-        if (shown.id == ALERT_ID) manager.cancel(shown.tag, ALERT_ID)
-      File(context.cacheDir, IMAGE_DIR).deleteRecursively()
-      ShortcutManagerCompat.removeAllDynamicShortcuts(context)
+      val shortcutIds = mutableListOf<String>()
+      for (shown in context.getSystemService(NotificationManager::class.java).activeNotifications) {
+        val tag = shown.tag ?: continue
+        val matches = shown.notification.extras.getString(EXTRA_ACCOUNT_ID) == accountId || tag.startsWith(prefix)
+        if (!matches) continue
+        if (shown.id == NOTIFICATION_ID || shown.id == ALERT_ID) manager.cancel(tag, shown.id)
+        if (shown.id == NOTIFICATION_ID) shortcutIds += tag
+      }
+      if (shortcutIds.isNotEmpty()) ShortcutManagerCompat.removeDynamicShortcuts(context, shortcutIds)
+      selves.remove(accountId)
     }
 
-  private fun clear(context: Context, channelId: String) {
-    conversations.remove(channelId)?.entries?.forEach { it.image?.delete() }
-    NotificationManagerCompat.from(context).cancel(channelId, NOTIFICATION_ID)
+  /** No account logged in: every message notification and alert goes. */
+  fun cancelAll(context: Context) =
+    work(context) {
+      for (key in conversations.keys.toList()) clear(context, key)
+      val manager = NotificationManagerCompat.from(context)
+      for (shown in context.getSystemService(NotificationManager::class.java).activeNotifications)
+        if (shown.id == NOTIFICATION_ID || shown.id == ALERT_ID) manager.cancel(shown.tag, shown.id)
+      File(context.cacheDir, IMAGE_DIR).deleteRecursively()
+      ShortcutManagerCompat.removeAllDynamicShortcuts(context)
+      selves.clear()
+    }
+
+  private fun clear(context: Context, key: String) {
+    conversations.remove(key)?.entries?.forEach { it.image?.delete() }
+    NotificationManagerCompat.from(context).cancel(key, NOTIFICATION_ID)
   }
 
   /** Runs on [executor] with the CPU kept awake, as avatar and image downloads would otherwise stall in Doze. */
@@ -287,7 +322,7 @@ object MessageNotifier {
   /** A friend request, reaction, forum post or event, unless its kind is turned off. `inApp` as in [post]. */
   fun alert(context: Context, alert: Alert, inApp: Boolean) =
     work(context) {
-      val account = NotificationPrefs.account(context) ?: return@work
+      val account = NotificationPrefs.account(context, alert.accountId) ?: return@work
       val (kind, channel) =
         when (alert.kind) {
           AlertKind.FRIEND_REQUEST, AlertKind.FRIEND_ACCEPTED -> NotificationKind.FRIEND_REQUESTS to CHANNEL_FRIEND_REQUESTS
@@ -296,7 +331,7 @@ object MessageNotifier {
           AlertKind.EVENT -> NotificationKind.EVENTS to CHANNEL_EVENTS
           else -> return@work
         }
-      if (!NotificationPrefs.kindEnabled(context, kind)) return@work
+      if (!NotificationPrefs.kindEnabled(context, alert.accountId, kind)) return@work
       alert.interestIn?.let { event ->
         val interests =
           DiscordRest.get(account, ApiPath.eventInterests(event.guildId))
@@ -312,20 +347,26 @@ object MessageNotifier {
               ?.firstOrNull { it.id == ref.messageId }
           listOfNotNull(alert.text, message?.let { previewText(it, null, null, account) }).joinToString(" ")
         } ?: alert.text
+      val multiAccount = NotificationPrefs.enabledAccounts(context).size > 1
+      val subText =
+        if (multiAccount && account.username.isNotBlank()) listOfNotNull(alert.subText, account.username).joinToString(" • ")
+        else alert.subText
       val notificationChannel = if (inApp && AppVisibility.visible) CHANNEL_IN_APP else channel
+      val tag = alertTag(alert.accountId, alert.tag)
       val builder =
         NotificationCompat.Builder(context, notificationChannel)
           .setSmallIcon(R.drawable.ic_notification)
           .setContentTitle(alert.title)
           .setContentText(text)
           .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-          .setSubText(alert.subText)
+          .setSubText(subText)
           .setLargeIcon(alert.iconUrl?.let { avatar(it) })
           .setPriority(NotificationCompat.PRIORITY_HIGH)
           .setAutoCancel(true)
           // A replay after the hand-over posts the same tag again; it shouldn't sound twice.
           .setOnlyAlertOnce(true)
-          .setContentIntent(openIntent(context, alert.link, alert.tag.hashCode()))
+          .setContentIntent(openIntent(context, alert.link, tag.hashCode()))
+          .addExtras(Bundle().apply { putString(EXTRA_ACCOUNT_ID, alert.accountId) })
       when (alert.kind) {
         AlertKind.FRIEND_REQUEST ->
           builder
@@ -345,15 +386,15 @@ object MessageNotifier {
       }
       val notification = builder.build()
       try {
-        NotificationManagerCompat.from(context).notify(alert.tag, ALERT_ID, notification)
+        NotificationManagerCompat.from(context).notify(tag, ALERT_ID, notification)
       } catch (e: SecurityException) {
         Log.w(TAG, "notification permission missing: ${e.javaClass.simpleName}")
       }
     }
 
   /** The call stopped ringing, the request was answered elsewhere: its alert goes. */
-  fun cancelAlert(context: Context, tag: String) =
-    work(context) { NotificationManagerCompat.from(context).cancel(tag, ALERT_ID) }
+  fun cancelAlert(context: Context, accountId: String, tag: String) =
+    work(context) { NotificationManagerCompat.from(context).cancel(alertTag(accountId, tag), ALERT_ID) }
 
   private fun openActivityIntent(context: Context, link: String?): Intent {
     val intent =
@@ -371,11 +412,12 @@ object MessageNotifier {
     )
 
   private fun show(context: Context, conversation: Conversation, alert: Boolean) {
-    val account = NotificationPrefs.account(context) ?: return
+    val accountId = conversation.accountId
+    val account = NotificationPrefs.account(context, accountId) ?: return
     val manager = NotificationManagerCompat.from(context)
     if (!manager.areNotificationsEnabled()) return
     val last = conversation.entries.lastOrNull() ?: return
-    val me = self ?: Person.Builder().setName(account.string("you")).build()
+    val me = selves[accountId] ?: Person.Builder().setName(account.string("you")).build()
     val style = NotificationCompat.MessagingStyle(me)
     if (conversation.isGroup) style.conversationTitle = conversation.title
     style.isGroupConversation = conversation.isGroup
@@ -399,14 +441,15 @@ object MessageNotifier {
     }
 
     val channelId = conversation.channelId
-    val code = channelId.hashCode()
-    val link = Links.channel(conversation.guildId, channelId, last.messageId)
+    val key = conversationKey(accountId, channelId)
+    val code = key.hashCode()
+    val link = Links.channel(conversation.guildId, channelId, last.messageId, accountId)
     val open = openIntent(context, link, code)
     val reply =
       NotificationCompat.Action.Builder(
           R.drawable.ic_notification_message,
           account.string("reply"),
-          NotificationActionReceiver.intent(context, NotificationActionReceiver.REPLY, channelId, last.messageId, mutable = true),
+          NotificationActionReceiver.intent(context, NotificationActionReceiver.REPLY, accountId, channelId, last.messageId, mutable = true),
         )
         .addRemoteInput(RemoteInput.Builder(REPLY_KEY).setLabel(account.string("reply")).build())
         .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
@@ -416,7 +459,7 @@ object MessageNotifier {
       NotificationCompat.Action.Builder(
           R.drawable.ic_notification_message,
           account.string("markAsRead"),
-          NotificationActionReceiver.intent(context, NotificationActionReceiver.MARK_READ, channelId, last.messageId),
+          NotificationActionReceiver.intent(context, NotificationActionReceiver.MARK_READ, accountId, channelId, last.messageId),
         )
         .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
         .setShowsUserInterface(false)
@@ -425,7 +468,7 @@ object MessageNotifier {
     val iconBitmap = (conversation.iconUrl ?: last.avatarUrl)?.let { avatar(it) }
     val shortcutLabel = (conversation.title ?: last.authorName).takeIf { it.isNotBlank() } ?: account.string("channelMessages")
     val shortcut =
-      ShortcutInfoCompat.Builder(context, channelId)
+      ShortcutInfoCompat.Builder(context, key)
         .setShortLabel(shortcutLabel)
         .setLongLived(true)
         .setIntent(openActivityIntent(context, link))
@@ -437,12 +480,14 @@ object MessageNotifier {
         .build()
     ShortcutManagerCompat.pushDynamicShortcut(context, shortcut)
 
+    val multiAccount = NotificationPrefs.enabledAccounts(context).size > 1
     val notification =
       NotificationCompat.Builder(context, conversation.notificationChannel)
         .setSmallIcon(R.drawable.ic_notification_message)
         .setStyle(style)
         .setShortcutInfo(shortcut)
         .setLargeIcon(iconBitmap)
+        .apply { if (multiAccount && account.username.isNotBlank()) setSubText(account.username) }
         .setCategory(NotificationCompat.CATEGORY_MESSAGE)
         .setPriority(NotificationCompat.PRIORITY_HIGH)
         .setWhen(last.time)
@@ -450,14 +495,20 @@ object MessageNotifier {
         .setAutoCancel(true)
         .setOnlyAlertOnce(!alert)
         .setContentIntent(open)
-        .setDeleteIntent(NotificationActionReceiver.intent(context, NotificationActionReceiver.DISMISS, channelId, last.messageId))
+        .setDeleteIntent(NotificationActionReceiver.intent(context, NotificationActionReceiver.DISMISS, accountId, channelId, last.messageId))
         // getDirectReplyAction: Reply only where the account may send.
         .apply { if (conversation.canReply) addAction(reply) }
         .addAction(markRead)
-        .addExtras(Bundle().apply { putString(EXTRA_LAST_MESSAGE, last.messageId) })
+        .addExtras(
+          Bundle().apply {
+            putString(EXTRA_LAST_MESSAGE, last.messageId)
+            putString(EXTRA_ACCOUNT_ID, accountId)
+            putString(EXTRA_CHANNEL_ID, channelId)
+          }
+        )
         .build()
     try {
-      manager.notify(channelId, NOTIFICATION_ID, notification)
+      manager.notify(key, NOTIFICATION_ID, notification)
     } catch (e: SecurityException) {
       // The notification permission was taken away.
       Log.w(TAG, "notification permission missing: ${e.javaClass.simpleName}")

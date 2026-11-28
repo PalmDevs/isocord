@@ -27,6 +27,9 @@ import {
     SwipeRightToLeftMode,
 } from '../../stores/settings/settingsStore'
 import {
+    accountNotificationPrefs,
+    enabledGatewayCount,
+    MAX_NOTIFICATION_GATEWAYS,
     setNotificationKind,
     setNotifyEveryMessage,
     setSystemNotifications,
@@ -42,7 +45,10 @@ import type { SystemTheme, ThemeChoice, ThemeState } from '../../design/tokens'
 import type { MessageKey } from '../../i18n'
 import type { ChatGestureState } from '../../stores/settings/chatGestures'
 import type { SettingsState } from '../../stores/settings/settingsStore'
-import type { NotificationKind } from '../systemNotifications'
+import type {
+    NotificationKind,
+    SystemNotificationsState,
+} from '../systemNotifications'
 import type { VoiceSettings } from '../voice/settings/voiceSettings'
 import type { VoiceSettingKey } from './voiceConfig'
 
@@ -51,11 +57,9 @@ export interface SettingContext {
     session: Session
     settings: SettingsState
     themeState: ThemeState
-    systemNotifications: {
-        enabled: boolean
-        everyMessage: boolean
-        kinds: Record<NotificationKind, boolean>
-    }
+    systemNotifications: SystemNotificationsState
+    /** Account currently selected in Notification settings. */
+    notificationAccountId: string
     chatGestures: ChatGestureState
     /** The device's voice settings. */
     voice: VoiceSettings
@@ -148,7 +152,7 @@ export type SettingNode = SettingBase &
           }
         | {
               type: 'toggle'
-              description?: () => string
+              description?: (context: SettingContext) => string | undefined
               value: (context: SettingContext) => boolean
               onValueChange: (context: SettingContext, value: boolean) => void
               disabled?: (context: SettingContext) => boolean
@@ -198,8 +202,24 @@ export type SettingNode = SettingBase &
           }
     )
 
-const systemNotificationsOn = ({ systemNotifications }: SettingContext) =>
-    systemNotifications.enabled
+const selectedSystemNotifications = ({
+    systemNotifications,
+    notificationAccountId,
+}: SettingContext) =>
+    accountNotificationPrefs(systemNotifications, notificationAccountId)
+
+const systemNotificationsOn = (context: SettingContext) =>
+    selectedSystemNotifications(context).enabled
+
+const isNonActiveAccount = ({
+    session,
+    notificationAccountId,
+}: SettingContext) => notificationAccountId !== session.userId
+
+const gatewayLimitReached = (context: SettingContext) =>
+    !selectedSystemNotifications(context).enabled &&
+    enabledGatewayCount(context.systemNotifications) >=
+        MAX_NOTIFICATION_GATEWAYS
 
 /** A "Notify me about" category: its route, shown while system notifications are on. */
 const notifCategory = (title: MessageKey, screen: string): SettingNode => ({
@@ -219,8 +239,9 @@ const notifKind = (
     type: 'toggle',
     parent,
     title: () => t(title),
-    value: ({ systemNotifications }) => systemNotifications.kinds[kind] ?? true,
-    onValueChange: (_context, value) => setNotificationKind(kind, value),
+    value: context => selectedSystemNotifications(context).kinds[kind] ?? true,
+    onValueChange: ({ notificationAccountId }, value) =>
+        setNotificationKind(notificationAccountId, kind, value),
 })
 
 /** Account settings can only be saved once READY has given the current ones. */
@@ -427,10 +448,17 @@ export const SETTING_RENDERER_CONFIG: Record<SettingKey, SettingNode> = {
         type: 'toggle',
         parent: 'NOTIFICATIONS',
         title: () => t('settings.inAppNotifications'),
-        value: ({ settings }) => settings.showInAppNotifications ?? true,
+        description: context =>
+            isNonActiveAccount(context)
+                ? t('settings.notifications.switchAccountRequired')
+                : undefined,
+        value: context =>
+            isNonActiveAccount(context)
+                ? false
+                : (context.settings.showInAppNotifications ?? true),
         onValueChange: ({ session }, value) =>
             setShowInAppNotifications(session, value),
-        disabled: cannotSave,
+        disabled: context => isNonActiveAccount(context) || cannotSave(context),
     },
     // Isocord's own: the reference dropped its toggle for AccountNotificationFlags.USE_NEW_NOTIFICATIONS, which
     // Discord still respects.
@@ -438,28 +466,44 @@ export const SETTING_RENDERER_CONFIG: Record<SettingKey, SettingNode> = {
         type: 'toggle',
         parent: 'NOTIFICATIONS',
         title: () => t('settings.newUnreads'),
-        value: ({ settings }) => settings.newNotifications ?? false,
+        description: context =>
+            isNonActiveAccount(context)
+                ? t('settings.notifications.switchAccountRequired')
+                : undefined,
+        value: context =>
+            isNonActiveAccount(context)
+                ? false
+                : (context.settings.newNotifications ?? false),
         onValueChange: ({ session }, value) =>
             setNewNotifications(session, value),
-        disabled: cannotSave,
+        disabled: context => isNonActiveAccount(context) || cannotSave(context),
     },
     // SystemNotificationsSetting: on Android 13+ turning it on asks for the notification permission first. Isocord
-    // stores it on the device; the reference reads the system's permission and channel states instead.
+    // stores it per-account on the device; the reference reads the system's permission and channel states instead.
     SYSTEM_NOTIFICATIONS: {
         type: 'toggle',
         parent: 'NOTIFICATIONS',
         title: () => t('settings.systemNotifications'),
-        value: ({ systemNotifications }) => systemNotifications.enabled,
-        onValueChange: (_context, value) => void setSystemNotifications(value),
+        description: context =>
+            gatewayLimitReached(context)
+                ? t('settings.systemNotifications.limitBody', {
+                      maxConnections: MAX_NOTIFICATION_GATEWAYS,
+                  })
+                : undefined,
+        value: context => selectedSystemNotifications(context).enabled,
+        disabled: gatewayLimitReached,
+        onValueChange: ({ notificationAccountId }, value) =>
+            void setSystemNotifications(notificationAccountId, value),
     },
     // AndroidMessageNotificationsSetting
     ANDROID_MESSAGE_NOTIFICATIONS: {
         type: 'toggle',
         parent: 'NOTIFICATIONS',
         title: () => t('settings.notifyEveryMessage'),
-        predicate: ({ systemNotifications }) => systemNotifications.enabled,
-        value: ({ systemNotifications }) => systemNotifications.everyMessage,
-        onValueChange: (_context, value) => setNotifyEveryMessage(value),
+        predicate: systemNotificationsOn,
+        value: context => selectedSystemNotifications(context).everyMessage,
+        onValueChange: ({ notificationAccountId }, value) =>
+            setNotifyEveryMessage(notificationAccountId, value),
     },
     // MobileNotifSettingsRoutes: the "Notify me about" categories, each a screen of the kinds in it
     // (MobileNotifSettingsRouteBuilders). There, kinds the system controls are left to its channel settings; Isocord

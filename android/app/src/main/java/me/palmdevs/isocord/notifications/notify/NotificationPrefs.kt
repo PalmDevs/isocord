@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Base64
 import android.util.Log
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.encodeToString
 import me.palmdevs.isocord.core.AppJson
 import me.palmdevs.isocord.core.decodeOrNull
@@ -11,12 +13,13 @@ import me.palmdevs.isocord.core.decodeOrNull
 private const val TAG = "IsocordNotifyPrefs"
 
 /**
- * What the background connection needs of the current account, written by JS (`configure`) whenever a session
- * starts, so the service can reconnect without JS after a reboot or after the system restarts it.
+ * What a background connection needs of one account, written by JS (`configure`) whenever accounts are synced,
+ * so the service can reconnect without JS after a reboot or after the system restarts it.
  */
 @Serializable
 data class AccountConfig(
   val userId: String,
+  val username: String = "",
   val token: String,
   val capabilities: Long,
   /** IDENTIFY's `properties`, as JSON: the account's super properties as the app is in the background. */
@@ -62,37 +65,83 @@ object NotificationKind {
   val ALL = listOf(CALLS, DIRECT_MESSAGES, FRIEND_REQUESTS, REACTIONS, MESSAGES, FORUM_POSTS, EVENTS, SYSTEM_MESSAGES)
 }
 
-/** App-private storage of the background notification settings and the account they run for. */
+/** App-private storage of per-account background notification settings and account configs. */
 object NotificationPrefs {
   private const val FILE = "isocord.notifications"
-  private const val ENABLED = "enabled"
-  private const val EVERY_MESSAGE = "everyMessage"
-  private const val ACCOUNT = "account"
+  private const val ACCOUNTS = "accounts"
+  private const val ACTIVE_ACCOUNT = "activeAccount"
+  private val accountsSerializer = MapSerializer(String.serializer(), AccountConfig.serializer())
 
   private fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-  /** "Get notifications outside of Discord." (SystemNotificationsSetting). Off until turned on. */
-  fun enabled(context: Context) = prefs(context).getBoolean(ENABLED, false)
+  private fun enabledKey(userId: String) = "account.$userId.enabled"
 
-  fun setEnabled(context: Context, value: Boolean) = prefs(context).edit().putBoolean(ENABLED, value).apply()
+  private fun everyMessageKey(userId: String) = "account.$userId.everyMessage"
 
-  /** AndroidMessageNotificationsSetting, "Notify on every new message in conversations"; off by default as there. */
-  fun everyMessage(context: Context) = prefs(context).getBoolean(EVERY_MESSAGE, false)
+  private fun kindKey(userId: String, kind: String) = "account.$userId.kind.$kind"
 
-  fun setEveryMessage(context: Context, value: Boolean) = prefs(context).edit().putBoolean(EVERY_MESSAGE, value).apply()
+  /** "Get notifications outside of Discord." (SystemNotificationsSetting) for `userId`. Off by default. */
+  fun enabled(context: Context, userId: String) = prefs(context).getBoolean(enabledKey(userId), false)
 
-  /** On unless turned off. */
-  fun kindEnabled(context: Context, kind: String) = prefs(context).getBoolean("kind.$kind", true)
+  fun setEnabled(context: Context, userId: String, value: Boolean) =
+    prefs(context).edit().putBoolean(enabledKey(userId), value).apply()
 
-  fun setKindEnabled(context: Context, kind: String, value: Boolean) =
-    prefs(context).edit().putBoolean("kind.$kind", value).apply()
+  /** AndroidMessageNotificationsSetting, "Notify on every new message in conversations" for `userId`; off by default. */
+  fun everyMessage(context: Context, userId: String) = prefs(context).getBoolean(everyMessageKey(userId), false)
 
-  fun account(context: Context): AccountConfig? =
-    prefs(context).getString(ACCOUNT, null)?.let { decodeOrNull(AccountConfig.serializer(), it) }
+  fun setEveryMessage(context: Context, userId: String, value: Boolean) =
+    prefs(context).edit().putBoolean(everyMessageKey(userId), value).apply()
 
-  fun setAccount(context: Context, account: AccountConfig?) {
+  /** On unless turned off for `userId`. */
+  fun kindEnabled(context: Context, userId: String, kind: String) =
+    prefs(context).getBoolean(kindKey(userId, kind), true)
+
+  fun setKindEnabled(context: Context, userId: String, kind: String, value: Boolean) =
+    prefs(context).edit().putBoolean(kindKey(userId, kind), value).apply()
+
+  private fun accountMap(context: Context): Map<String, AccountConfig> =
+    prefs(context).getString(ACCOUNTS, null)?.let { decodeOrNull(accountsSerializer, it) } ?: emptyMap()
+
+  fun account(context: Context, userId: String): AccountConfig? = accountMap(context)[userId]
+
+  fun accounts(context: Context): List<AccountConfig> = accountMap(context).values.toList()
+
+  fun enabledAccounts(context: Context): List<AccountConfig> = accounts(context).filter { enabled(context, it.userId) }
+
+  fun activeUserId(context: Context): String? = prefs(context).getString(ACTIVE_ACCOUNT, null)
+
+  fun setActiveUserId(context: Context, userId: String?) {
     val editor = prefs(context).edit()
-    if (account == null) editor.remove(ACCOUNT) else editor.putString(ACCOUNT, AppJson.encodeToString(account))
+    if (userId == null) editor.remove(ACTIVE_ACCOUNT) else editor.putString(ACTIVE_ACCOUNT, userId)
+    editor.apply()
+  }
+
+  @Synchronized
+  fun upsertAccount(context: Context, account: AccountConfig) {
+    val updated = accountMap(context).toMutableMap()
+    updated[account.userId] = account
+    prefs(context).edit().putString(ACCOUNTS, AppJson.encodeToString(accountsSerializer, updated)).apply()
+  }
+
+  @Synchronized
+  fun removeAccount(context: Context, userId: String) {
+    val updated = accountMap(context).toMutableMap()
+    updated.remove(userId)
+    val editor = prefs(context).edit()
+    if (updated.isEmpty()) editor.remove(ACCOUNTS)
+    else editor.putString(ACCOUNTS, AppJson.encodeToString(accountsSerializer, updated))
+    if (activeUserId(context) == userId) editor.remove(ACTIVE_ACCOUNT)
+    editor.remove(enabledKey(userId)).remove(everyMessageKey(userId))
+    for (kind in NotificationKind.ALL) editor.remove(kindKey(userId, kind))
+    editor.apply()
+  }
+
+  @Synchronized
+  fun clearAccounts(context: Context) {
+    val editor = prefs(context).edit().remove(ACCOUNTS).remove(ACTIVE_ACCOUNT)
+    for (key in prefs(context).all.keys) {
+      if (key.startsWith("account.")) editor.remove(key)
+    }
     editor.apply()
   }
 }

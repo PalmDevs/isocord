@@ -1,12 +1,22 @@
-import { encodeProperties } from '../../core/api/identity'
+import { accountsStore } from '../../core/accounts'
+import { accountIdentity, encodeProperties } from '../../core/api/identity'
+import { RestClient } from '../../core/api/rest'
+import { solveCaptcha } from '../../core/captcha'
 import { GATEWAY_CAPABILITIES } from '../../core/constants'
+import { accountStorage } from '../../core/storage'
 import { t } from '../../i18n'
 import native from '../../native/IsocordNotifications'
+import type { Account } from '../../core/accounts'
+import type { ClientIdentity } from '../../core/api/identity'
 import type { Session } from '../../core/session'
 
-/** The account as GatewayService needs it (AccountConfig in NotificationPrefs.kt). */
-export function configure(session: Session): void {
-    const { identity } = session.rest
+function sendConfig(
+    userId: string,
+    username: string,
+    token: string,
+    identity: ClientIdentity,
+    accountHeaders: (superProperties: string) => Record<string, string>,
+): void {
     // The background session is never the app in use (SessionHeartbeatScheduler, RequestGatewaySocket).
     const properties = {
         ...identity.superProperties(),
@@ -14,15 +24,16 @@ export function configure(session: Session): void {
     }
     native.configure(
         JSON.stringify({
-            userId: session.userId,
-            token: session.token,
+            userId,
+            username,
+            token,
             capabilities: GATEWAY_CAPABILITIES,
             properties: JSON.stringify({
                 ...properties,
                 is_fast_connect: false,
                 gateway_connect_reasons: 'NO_REASONS',
             }),
-            headers: session.rest.accountHeaders(encodeProperties(properties)),
+            headers: accountHeaders(encodeProperties(properties)),
             strings: {
                 groupRealtime: t('systemNotifications.groupRealtime'),
                 groupSocial: t('systemNotifications.groupSocial'),
@@ -65,5 +76,38 @@ export function configure(session: Session): void {
                 previewForwarded: t('messages.previewForwarded'),
             },
         }),
+    )
+}
+
+/** The active account as GatewayService needs it (AccountConfig in NotificationPrefs.kt). */
+export function configure(session: Session): void {
+    const username =
+        accountsStore
+            .getState()
+            .accounts.find(account => account.id === session.userId)
+            ?.username ?? ''
+    sendConfig(
+        session.userId,
+        username,
+        session.token,
+        session.rest.identity,
+        superProperties => session.rest.accountHeaders(superProperties),
+    )
+}
+
+/** Registers a stored (possibly inactive) account with GatewayService. */
+export function configureAccount(account: Account): void {
+    const identity = accountIdentity(account.id, accountStorage(account.id))
+    const rest = new RestClient({
+        identity,
+        token: account.token,
+        solveCaptcha,
+    })
+    sendConfig(
+        account.id,
+        account.username,
+        account.token,
+        identity,
+        superProperties => rest.accountHeaders(superProperties),
     )
 }

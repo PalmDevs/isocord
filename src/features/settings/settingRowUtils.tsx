@@ -6,6 +6,7 @@ import { chatGesturesStore } from '../../stores/settings/chatGestures'
 import { settingsStore } from '../../stores/settings/settingsStore'
 import { systemNotificationsStore } from '../systemNotifications'
 import { voiceSettingsStore } from '../voice/settings/voiceSettings'
+import { useNotificationAccountId } from './NotificationAccountPicker'
 import { useSettingSearchStore } from './search'
 import type { SettingContext } from './config'
 
@@ -17,6 +18,7 @@ export function useSettingContext(): SettingContext {
     const settings = useSessionStore(settingsStore, state => state)
     const themeState = useStore(themeStore)
     const systemNotifications = useStore(systemNotificationsStore)
+    const notificationAccountId = useNotificationAccountId()
     const chatGestures = useStore(chatGesturesStore)
     const voice = useStore(voiceSettingsStore)
     return {
@@ -24,6 +26,7 @@ export function useSettingContext(): SettingContext {
         settings,
         themeState,
         systemNotifications,
+        notificationAccountId,
         chatGestures,
         voice,
     }

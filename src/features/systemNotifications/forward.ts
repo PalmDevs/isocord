@@ -171,6 +171,7 @@ export function forward(
     about: About,
 ): Promise<boolean> {
     return native.dispatch(
+        session.userId,
         type,
         JSON.stringify(event),
         contextOf(session, about),

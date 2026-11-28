@@ -13,6 +13,7 @@ data class RingStrings(
 
 /** A DM or group DM call that rings the account: what its call screen and notification show. */
 data class IncomingRing(
+  val accountId: String,
   val channelId: String,
   /** The caller, else the group's name. */
   val name: String,

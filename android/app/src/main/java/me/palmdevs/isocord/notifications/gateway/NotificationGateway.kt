@@ -80,7 +80,8 @@ class NotificationGateway(private val account: AccountConfig, private val listen
   val userId get() = account.userId
   val token get() = account.token
 
-  private val thread = Executors.newSingleThreadScheduledExecutor { Thread(it, "isocord-gateway") }
+  private val thread = Executors.newSingleThreadScheduledExecutor { Thread(it, "isocord-gateway-${account.userId}") }
+  private val handover = Handover.forAccount(account.userId)
   private val client = IsocordNetwork.gatewayClient
   private var socket: WebSocket? = null
   private var inflater = Inflater()
@@ -125,7 +126,7 @@ class NotificationGateway(private val account: AccountConfig, private val listen
               unpause = null
               paused = false
               backoff = GatewayConfig.MIN_BACKOFF_MS
-              Handover.shared.backgroundResumes(sessionId != null)
+              handover.backgroundResumes(sessionId != null)
               if (!closed) open()
             },
             Handover.TAKEOVER_DELAY_MS,
@@ -252,7 +253,7 @@ class NotificationGateway(private val account: AccountConfig, private val listen
         }
         if (type == "READY" || type == "RESUMED") {
           backoff = GatewayConfig.MIN_BACKOFF_MS
-          Handover.shared.backgroundSettled()
+          handover.backgroundSettled()
           listener.onConnected(true)
         }
         listener.onDispatch(dispatch)

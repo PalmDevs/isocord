@@ -85,15 +85,15 @@ class MainActivity : ReactActivity() {
   }
 
   // On resume and pause, as JS's AppState turns active and background: while the app is in front, JS forwards the
-  // app session's dispatches (AppSession) and the background gateway session is paused.
+  // active session's dispatches (AppSession) and only its background gateway session pauses.
   override fun onResume() {
     super.onResume()
-    Handover.shared.returned()
+    AppVisibility.activeUserId?.let { Handover.forAccount(it).returned() }
     AppVisibility.set(true)
   }
 
   override fun onPause() {
-    Handover.shared.left()
+    AppVisibility.activeUserId?.let { Handover.forAccount(it).left() }
     AppVisibility.set(false)
     super.onPause()
   }

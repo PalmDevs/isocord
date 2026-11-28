@@ -70,8 +70,10 @@ object IncomingCalls {
   }
 
   /** The call no longer rings the account, or is over: the ring goes without a word to Discord. */
-  fun stop(context: Context, channelId: String, cause: Int = DisconnectCause.REMOTE) {
-    if (current.value?.channelId != channelId) return
+  fun stop(context: Context, channelId: String, cause: Int = DisconnectCause.REMOTE, accountId: String? = null) {
+    val held = current.value ?: return
+    if (held.channelId != channelId) return
+    if (accountId != null && held.accountId != accountId) return
     dismiss(context.applicationContext, cause)
   }
 
@@ -95,7 +97,7 @@ object IncomingCalls {
     current.value = null
     RingNotification.cancel(app)
     app.startActivity(
-      Intent(Intent.ACTION_VIEW, Uri.parse(Links.call(channelId)), app, MainActivity::class.java)
+      Intent(Intent.ACTION_VIEW, Uri.parse(Links.call(channelId, ring.accountId)), app, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
     )
   }
@@ -103,9 +105,10 @@ object IncomingCalls {
   /** The user declined: stops the ring for the account (CallActionCreators.stopRinging) and ends it here. */
   fun decline(context: Context, channelId: String) {
     val app = context.applicationContext
-    if (current.value?.channelId != channelId) return
+    val ring = current.value
+    if (ring == null || ring.channelId != channelId) return
     dismiss(app, DisconnectCause.REJECTED)
-    val account = NotificationPrefs.account(app) ?: return
+    val account = NotificationPrefs.account(app, ring.accountId) ?: return
     scope.launch(Dispatchers.IO) {
       // No recipients: the current user, as stopRinging(channelId) sends.
       DiscordRest.post(account, ApiPath.stopRinging(channelId), buildJsonObject {})

@@ -21,14 +21,18 @@ import me.palmdevs.isocord.voice.telecom.IncomingCalls
  */
 class SessionNotifier(
   private val context: Context,
+  private val userId: String,
   private val inApp: Boolean,
-  private val handover: Handover = Handover.shared,
+  private val handover: Handover = Handover.forAccount(userId),
 ) {
   /** Events already announced as starting: GUILD_SCHEDULED_EVENT_UPDATE repeats while one is active. */
   private val startedEvents = HashSet<String>()
 
-  /** This session serves the notifications now: the app's while it is in front or in a call, the background one otherwise. */
-  private val live get() = AppVisibility.appSessionLive == inApp
+  /** This session serves the notifications now: the app's when active and in front/call, else the background one. */
+  private val live
+    get() =
+      if (inApp) AppVisibility.isPausedFor(userId)
+      else !AppVisibility.isPausedFor(userId)
 
   /**
    * Notifies about a dispatch, if it calls for one. [state] already knows the dispatch's place. Events heard again by
@@ -41,7 +45,7 @@ class SessionNotifier(
       "MESSAGE_CREATE" -> return onMessage(dispatch.decode(RawMessage.serializer()), state, account)
       "THREAD_CREATE" -> onThread(dispatch.decode(RawChannel.serializer()), state, account, replayed)
       "CALL_CREATE", "CALL_UPDATE" -> onCall(dispatch.decode(CallEvent.serializer()), state, account)
-      "CALL_DELETE" -> IncomingCalls.stop(context, dispatch.decode(CallEvent.serializer()).channel_id)
+      "CALL_DELETE" -> IncomingCalls.stop(context, dispatch.decode(CallEvent.serializer()).channel_id, accountId = userId)
       "RELATIONSHIP_ADD", "RELATIONSHIP_UPDATE" ->
         onRelationship(dispatch.decode(RawRelationship.serializer()), dispatch.type == "RELATIONSHIP_ADD", state, account, replayed)
       "RELATIONSHIP_REMOVE" -> {
@@ -62,8 +66,8 @@ class SessionNotifier(
     if (!live || handover.replayed(snowflakeTime(message.id), inApp)) return false
     val channel = state.channels[message.channel_id] ?: return false
     if (!state.shouldNotify(message, channel)) return false
-    if (NotificationPrefs.enabled(context))
-      MessageNotifier.post(context, describe(message, channel, state, account), NotificationPrefs.everyMessage(context), inApp)
+    if (NotificationPrefs.enabled(context, userId))
+      MessageNotifier.post(context, describe(message, channel, state, account), NotificationPrefs.everyMessage(context, userId), inApp)
     return true
   }
 
@@ -84,7 +88,7 @@ class SessionNotifier(
     if (state.selfId !in call.ringingIds()) return IncomingCalls.stop(context, channelId)
     val channel = state.channels[channelId] ?: return
     if (!live || state.dnd || state.muted(channel)) return
-    if (!NotificationPrefs.enabled(context) || !NotificationPrefs.kindEnabled(context, NotificationKind.CALLS)) return
+    if (!NotificationPrefs.enabled(context, userId) || !NotificationPrefs.kindEnabled(context, userId, NotificationKind.CALLS)) return
     IncomingCalls.ring(context, incomingRing(call, channel, state, account))
   }
 
@@ -126,8 +130,8 @@ class SessionNotifier(
   }
 
   private fun alert(alert: Alert) {
-    if (NotificationPrefs.enabled(context)) MessageNotifier.alert(context, alert, inApp)
+    if (NotificationPrefs.enabled(context, userId)) MessageNotifier.alert(context, alert, inApp)
   }
 
-  private fun cancel(tag: String) = MessageNotifier.cancelAlert(context, tag)
+  private fun cancel(tag: String) = MessageNotifier.cancelAlert(context, userId, tag)
 }

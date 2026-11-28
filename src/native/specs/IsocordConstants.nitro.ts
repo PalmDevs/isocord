@@ -139,6 +139,8 @@ export interface ConstantsMap {
     linkScheme: string
     /** The query key of a media link, `origin=x,y,width,height` (`Links.ORIGIN_PARAM`). */
     originParam: string
+    /** The query key of a notification link, `account=<userId>` (`Links.ACCOUNT_PARAM`). */
+    accountParam: string
     /** The last path part of an embed media link naming the corner thumbnail (`Links.THUMBNAIL_PART`). */
     thumbnailPart: string
     /** The last path part of a reaction link naming the super reaction chip (`Links.BURST_PART`). */

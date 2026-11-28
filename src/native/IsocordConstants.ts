@@ -8,6 +8,7 @@ export const {
     splashContentNativeId,
     linkScheme,
     originParam,
+    accountParam,
     thumbnailPart,
     burstPart,
     linkKind,

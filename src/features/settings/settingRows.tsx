@@ -106,7 +106,7 @@ function SettingRow({
             return (
                 <TableSwitchRow
                     label={node.title()}
-                    subLabel={node.description?.()}
+                    subLabel={node.description?.(context)}
                     variant={node.variant}
                     value={node.value(context)}
                     disabled={node.disabled?.(context)}
