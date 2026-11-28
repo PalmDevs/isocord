@@ -12,3 +12,124 @@ index ef1b65a408a37661b00d97170b6054bd071adabd..9854520fd86c2391075cffc02f8b95f9
    for (const auto *propName : TEXT_METRIC_PROP_NAMES) {
      auto *value = updates.get_ptr(propName);
      if (value != nullptr && value->isNumber()) {
+diff --git a/Common/cpp/reanimated/Fabric/updates/PropsLayoutFilter.h b/Common/cpp/reanimated/Fabric/updates/PropsLayoutFilter.h
+index c427aff..51e5630 100644
+--- a/Common/cpp/reanimated/Fabric/updates/PropsLayoutFilter.h
++++ b/Common/cpp/reanimated/Fabric/updates/PropsLayoutFilter.h
+@@ -6,8 +6,11 @@
+ #include <reanimated/Fabric/updates/propNameFromString.h>
+ 
+ #include <react/renderer/animationbackend/AnimatedProps.h>
++#include <react/renderer/core/ShadowNodeFamily.h>
+ 
++#include <cstring>
+ #include <set>
++#include <string>
+ 
+ namespace reanimated {
+ 
+@@ -36,6 +39,27 @@ inline bool isLayoutProp(facebook::react::PropName propName) {
+   return layoutPropNames.contains(propName);
+ }
+ 
++inline bool isTextComponent(const facebook::react::ShadowNodeFamily &family) {
++  const char *name = family.getComponentName();
++  return std::strcmp(name, "Paragraph") == 0 || std::strcmp(name, "Text") == 0;
++}
++
++inline bool isLayoutProp(
++    const std::string &propNameStr,
++    const facebook::react::ShadowNodeFamily *family = nullptr) {
++  const auto propName = propNameFromString(propNameStr);
++  if (propName.has_value()) {
++    return isLayoutProp(propName.value());
++  }
++#ifdef ANDROID
++  // Text attributes live on ParagraphShadowNode; PreparedLayoutTextViewManager has no direct setters.
++  return family != nullptr && isTextComponent(*family);
++#else
++  (void)family;
++  return false;
++#endif
++}
++
+ inline bool shouldSkipNonLayoutProp(facebook::react::PropName propName) {
+   if (shouldFilterNonLayoutProps()) {
+     return !isLayoutProp(propName);
+@@ -56,8 +80,7 @@ inline bool animatedPropsContainLayoutProps(const facebook::react::AnimatedProps
+ 
+   const auto rawPropsDynamic = animatedProps.rawProps->toDynamic();
+   for (const auto &key : rawPropsDynamic.keys()) {
+-    const auto propName = propNameFromString(key.asString());
+-    if (propName.has_value() && isLayoutProp(propName.value())) {
++    if (isLayoutProp(key.asString())) {
+       return true;
+     }
+   }
+@@ -65,25 +88,27 @@ inline bool animatedPropsContainLayoutProps(const facebook::react::AnimatedProps
+   return false;
+ }
+ 
+-inline bool hasLayoutProps(const folly::dynamic &props) {
++inline bool hasLayoutProps(
++    const folly::dynamic &props,
++    const facebook::react::ShadowNodeFamily *family = nullptr) {
+   for (const auto &key : props.keys()) {
+-    const auto propName = propNameFromString(key.asString());
+-    if (propName.has_value() && isLayoutProp(propName.value())) {
++    if (isLayoutProp(key.asString(), family)) {
+       return true;
+     }
+   }
+   return false;
+ }
+ 
+-inline bool hasLayoutProps(facebook::jsi::Runtime &rt, const facebook::jsi::Value &value) {
++inline bool hasLayoutProps(
++    facebook::jsi::Runtime &rt,
++    const facebook::jsi::Value &value,
++    const facebook::react::ShadowNodeFamily *family = nullptr) {
+   facebook::jsi::Object obj = value.asObject(rt);
+   facebook::jsi::Array names = obj.getPropertyNames(rt);
+   const size_t n = names.size(rt);
+   for (size_t ki = 0; ki < n; ++ki) {
+     facebook::jsi::Value keyVal = names.getValueAtIndex(rt, ki);
+-    const auto keyStr = keyVal.asString(rt).utf8(rt);
+-    const auto propName = propNameFromString(keyStr);
+-    if (propName.has_value() && isLayoutProp(propName.value())) {
++    if (isLayoutProp(keyVal.asString(rt).utf8(rt), family)) {
+       return true;
+     }
+   }
+diff --git a/Common/cpp/reanimated/Fabric/updates/UpdatesRegistry.cpp b/Common/cpp/reanimated/Fabric/updates/UpdatesRegistry.cpp
+index 2ebc71e..a990c5b 100644
+--- a/Common/cpp/reanimated/Fabric/updates/UpdatesRegistry.cpp
++++ b/Common/cpp/reanimated/Fabric/updates/UpdatesRegistry.cpp
+@@ -133,8 +133,7 @@ void UpdatesRegistry::flushNonLayoutUpdates(jsi::Runtime &rt, AnimationMutations
+       folly::dynamic layoutDyn = folly::dynamic::object();
+       for (const auto &key : propsDyn.keys()) {
+         const auto keyStr = key.asString();
+-        const auto propName = propNameFromString(keyStr);
+-        if (propName.has_value() && isLayoutProp(propName.value())) {
++        if (isLayoutProp(keyStr, shadowNodeFamily.get())) {
+           layoutDyn[keyStr] = propsDyn[key];
+         } else {
+           nonLayoutDyn[keyStr] = propsDyn[key];
+@@ -189,7 +188,7 @@ void UpdatesRegistry::addAnimatedPropsToBatch(
+ void UpdatesRegistry::addRawPropsToAnimatedPropsBatch(
+     const ShadowNodeFamily::Shared &shadowNodeFamily,
+     folly::dynamic props) {
+-  const bool hasLayoutUpdates = hasLayoutProps(props);
++  const bool hasLayoutUpdates = hasLayoutProps(props, shadowNodeFamily.get());
+   animatedPropsBuilder_.storeDynamic(props);
+   addAnimatedPropsToBatch(shadowNodeFamily, animatedPropsBuilder_.get(), hasLayoutUpdates);
+ }
+@@ -198,7 +197,7 @@ void UpdatesRegistry::addJSIPropsToAnimatedPropsBatch(
+     const ShadowNodeFamily::Shared &shadowNodeFamily,
+     jsi::Runtime &rt,
+     jsi::Value &props) {
+-  const bool hasLayoutUpdates = hasLayoutProps(rt, props);
++  const bool hasLayoutUpdates = hasLayoutProps(rt, props, shadowNodeFamily.get());
+   animatedPropsBuilder_.storeJSI(rt, props);
+   addAnimatedPropsToBatch(shadowNodeFamily, animatedPropsBuilder_.get(), hasLayoutUpdates);
+ }
