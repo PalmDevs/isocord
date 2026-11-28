@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { DeviceEventEmitter } from 'react-native'
-import { Easing, useSharedValue, withTiming } from 'react-native-reanimated'
+import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnUI } from 'react-native-worklets'
 import IsocordBack from '../../../native/IsocordBack'
 import {
@@ -71,7 +71,7 @@ function panelBackOffset(touchOffset: number, width: number) {
     const position =
         DIRECT_PANEL_BACK_TRAVEL +
         (MAX_PANEL_BACK_TRAVEL - DIRECT_PANEL_BACK_TRAVEL) *
-            Easing.cubic(remaining)
+            ANDROID_PREDICTIVE_BACK_INPUT_TIMING.easing(remaining)
     return position * width
 }
 
