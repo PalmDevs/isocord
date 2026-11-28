@@ -68,7 +68,9 @@ export const callsStore = defineStore('calls', session => {
         })
 
     // CONNECTION_CLOSED: what a closed connection held is gone. READY lists no calls.
-    dispatch.on('READY', () => store.setState({ calls: {}, enqueuedRings: {} }))
+    const reset = () => store.setState({ calls: {}, enqueuedRings: {} })
+    dispatch.on('ISOCORD_READY_START', reset)
+    dispatch.on('READY', reset)
     dispatch.on('CALL_CREATE', call =>
         store.setState(state => ({
             calls: { ...state.calls, [call.channel_id]: toCall(call) },

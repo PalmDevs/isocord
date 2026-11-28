@@ -139,18 +139,48 @@ export const expressionsStore = defineStore(
             }
         }
 
-        dispatch.on('READY', ready => {
+        const applyStart = (
+            guildIds: string[] | undefined,
+            premiumType: number | undefined,
+        ) => {
+            // Ensure cached expressions restore before partial guild batches merge onto them.
+            session.get(expressionsStore)
+            const keep = guildIds ? new Set(guildIds) : undefined
+            store.setState(state => ({
+                guilds: keep
+                    ? Object.fromEntries(
+                          Object.entries(state.guilds).filter(([id]) =>
+                              keep.has(id),
+                          ),
+                      )
+                    : {},
+                ...(typeof premiumType === 'number' ? { premiumType } : {}),
+            }))
+        }
+        const applyBatch = (rawGuilds?: RawGuild[]) => {
+            if (!rawGuilds?.length) return
             const previous = store.getState().guilds
-            const guilds: Record<string, GuildExpressions> = {}
-            for (const raw of ready.guilds ?? []) {
+            const guilds = { ...previous }
+            for (const raw of rawGuilds) {
                 const held = apply(raw, previous[raw.id])
                 if (held) guilds[raw.id] = held
+                else delete guilds[raw.id]
             }
-            const premiumType = ready.user.premium_type
-            store.setState({
-                guilds,
-                ...(typeof premiumType === 'number' ? { premiumType } : {}),
-            })
+            store.setState({ guilds })
+        }
+
+        dispatch.on('ISOCORD_READY_START', ready =>
+            applyStart(ready.guild_ids, ready.user.premium_type),
+        )
+        dispatch.on('ISOCORD_READY_GUILD_BATCH', batch =>
+            applyBatch(batch.guilds),
+        )
+        dispatch.on('READY', ready => {
+            applyStart(
+                ready.guilds?.map(g => g.id),
+                ready.user.premium_type,
+            )
+            applyBatch(ready.guilds)
         })
         dispatch.on('GUILD_CREATE', raw => {
             const held = apply(raw, store.getState().guilds[raw.id])
@@ -259,6 +289,13 @@ export const expressionsStore = defineStore(
         // 1: saved per guild.
         cacheVersion: 1,
         deferRestore: true,
+        mergeCache: (live, cached) => ({
+            ...cached,
+            guilds: { ...cached.guilds, ...live.guilds },
+            ...(typeof live.premiumType === 'number'
+                ? { premiumType: live.premiumType }
+                : {}),
+        }),
     },
 )
 

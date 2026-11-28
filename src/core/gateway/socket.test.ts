@@ -6,56 +6,98 @@ import type { GatewaySocket as Socket } from './socket'
 
 await stubNativeModules()
 
-/** IDENTIFY payloads handed to native code, and whether it takes them. */
-const prepared: Array<{ socketId: number; payload: string }> = []
+const GATEWAY_CONSTANTS = {
+    minBackoffMs: 1_000,
+    maxBackoffMs: 60_000,
+    qosVersion: 31,
+    eventState: 'state',
+    eventDispatch: 'dispatch',
+    eventAuthFailed: 'authFailed',
+    eventNeedIdentify: 'needIdentify',
+    eventReadyBytes: 'readyBytes',
+    eventHello: 'hello',
+    eventReconnecting: 'reconnecting',
+    eventClosed: 'closed',
+    stateDisconnected: 'disconnected',
+    stateConnecting: 'connecting',
+    stateIdentifying: 'identifying',
+    stateResuming: 'resuming',
+    stateConnected: 'connected',
+}
+
+mock.module('../../native/IsocordConstants', () => ({
+    gateway: GATEWAY_CONSTANTS,
+    discord: {
+        apiVersion: 9,
+        apiBase: 'https://discord.com/api/v9',
+        gatewayUrl: 'wss://gateway.discord.gg',
+        websocketOrigin: 'https://discord.com',
+        cdnBase: 'https://cdn.discordapp.com',
+        webUrl: 'https://discord.com',
+    },
+    clientVersionCode: 1,
+    clientVersionName: '1.0',
+}))
+
+/** Recorded calls to the fake native gateway bridge. */
+const prepared: Array<{ id: number; payload: string }> = []
+const sent: Array<{ id: number; payload: string }> = []
+const identified: Array<{ id: number; payload: string }> = []
+let nextId = 1
 let nativeTakes = true
+let listener: ((id: number, kind: string, payload: string) => void) | null =
+    null
+let activeId = 0
+
 mock.module('../../native/IsocordGateway', () => ({
     default: {
-        supportsZstd: true,
-        enableZstdStreamSupport: () => {},
-        disableZstdStreamSupport: () => {},
-        prepareIdentify: (socketId: number, payload: string) => {
-            prepared.push({ socketId, payload })
+        create: () => {
+            activeId = nextId++
+            return activeId
+        },
+        destroy: () => {},
+        connect: () => {
+            listener?.(activeId, 'state', 'connecting')
+        },
+        pause: () => {},
+        resumeFromPause: () => {},
+        close: () => {},
+        send: (id: number, payload: string) => {
+            sent.push({ id, payload })
+            return true
+        },
+        prepareIdentify: (id: number, payload: string) => {
+            prepared.push({ id, payload })
             return nativeTakes
+        },
+        sendIdentify: (id: number, payload: string) => {
+            identified.push({ id, payload })
+        },
+        setActive: () => {},
+        networkChanged: () => {},
+        onGatewayEvent: (
+            fn: (id: number, kind: string, payload: string) => void,
+        ) => {
+            listener = fn
+            return () => {
+                if (listener === fn) listener = null
+            }
         },
     },
 }))
 
-/** Records what the client sends. Frames arrive through `receive`. */
-class FakeWebSocket {
-    static readonly OPEN = 1
-    static last: FakeWebSocket
-    static nextId = 0
-    readonly _socketId = FakeWebSocket.nextId++
-    readyState = FakeWebSocket.OPEN
-    sent: Array<{ op: number; d: Record<string, unknown> }> = []
-    onmessage: ((event: { data: string }) => void) | null = null
-    onclose: unknown = null
-    onerror: unknown = null
-    constructor() {
-        FakeWebSocket.last = this
-    }
-    send(text: string) {
-        this.sent.push(JSON.parse(text))
-    }
-    close() {}
-    receive(op: number, d: unknown, t: string | null = null, s = 0) {
-        this.onmessage?.({ data: JSON.stringify({ op, d, t, s }) })
-    }
-}
-Object.assign(globalThis, { WebSocket: FakeWebSocket })
-
 const { GatewaySocket } = await import('./socket')
 
-const HELLO = { heartbeat_interval: 41_250 }
-/** Lets the drain timer handle the frames received so far. */
-const drained = () => Bun.sleep(10)
-const ops = (ws: FakeWebSocket) => ws.sent.map(frame => frame.op)
+const drained = () => Bun.sleep(15)
+const parsed = (items: Array<{ payload: string }>) =>
+    items.map(item => JSON.parse(item.payload))
 
 let socket: Socket
 
 beforeEach(() => {
     prepared.length = 0
+    sent.length = 0
+    identified.length = 0
     nativeTakes = true
     socket = new GatewaySocket(
         'token',
@@ -69,64 +111,103 @@ beforeEach(() => {
 
 afterEach(() => socket.close())
 
-describe('fast connect', () => {
-    test('native sends IDENTIFY, so JS skips its own', async () => {
+describe('native gateway bridge', () => {
+    test('fast-connect IDENTIFY is handed to native once while connecting', async () => {
+        await drained()
         socket.prepareIdentify()
         socket.prepareIdentify()
-        const ws = FakeWebSocket.last
         expect(prepared).toHaveLength(1)
-        expect(prepared[0]?.socketId).toBe(ws._socketId)
+        expect(prepared[0]?.id).toBe(activeId)
         const identify = JSON.parse(prepared[0]?.payload ?? '')
         expect(identify.op).toBe(Opcode.IDENTIFY)
         expect(identify.d.properties.is_fast_connect).toBe(true)
         expect(identify.d.client_state).toEqual({ guild_versions: { '1': 5 } })
 
-        ws.receive(Opcode.HELLO, HELLO)
+        listener?.(activeId, 'state', 'identifying')
         await drained()
-        expect(ops(ws)).not.toContain(Opcode.IDENTIFY)
+        expect(identified).toHaveLength(0)
         expect(socket.state).toBe('identifying')
     })
 
-    test('JS identifies when native did not take the payload', async () => {
+    test('falls back to sendIdentify when native prompts needIdentify', async () => {
         nativeTakes = false
-        socket.prepareIdentify()
-        const ws = FakeWebSocket.last
-        ws.receive(Opcode.HELLO, HELLO)
-        await drained()
-        expect(ops(ws)).toEqual([Opcode.IDENTIFY])
-        expect(ws.sent[0]?.d.properties).toMatchObject({
-            is_fast_connect: false,
-        })
-    })
-
-    test('too late once JS handled HELLO', async () => {
-        const ws = FakeWebSocket.last
-        ws.receive(Opcode.HELLO, HELLO)
         await drained()
         socket.prepareIdentify()
-        expect(prepared).toHaveLength(0)
-        expect(ops(ws)).toEqual([Opcode.IDENTIFY])
+        listener?.(activeId, 'needIdentify', '')
+        await drained()
+        expect(identified).toHaveLength(1)
+        const payload = parsed(identified)[0]
+        expect(payload.op).toBe(Opcode.IDENTIFY)
+        expect(payload.d.properties.is_fast_connect).toBe(false)
     })
 
-    test('RESUME is never pre-sent', async () => {
+    test('needIdentify is ignored if prepareIdentify already succeeded', async () => {
+        await drained()
         socket.prepareIdentify()
-        const first = FakeWebSocket.last
-        first.receive(Opcode.HELLO, HELLO)
-        first.receive(
-            Opcode.DISPATCH,
-            { session_id: 'abc', resume_gateway_url: 'wss://resume' },
-            'READY',
-            1,
+        listener?.(activeId, 'needIdentify', '')
+        await drained()
+        expect(identified).toHaveLength(0)
+    })
+
+    test('records sessionId on ISOCORD_READY_START and dispatches chunked READY events in order', async () => {
+        const seen: string[] = []
+        socket.dispatch.on('ISOCORD_READY_START', () =>
+            seen.push('ISOCORD_READY_START'),
         )
-        first.receive(Opcode.RECONNECT, null)
-        await drained()
-        const second = FakeWebSocket.last
-        expect(second).not.toBe(first)
+        socket.dispatch.on('ISOCORD_READY_GUILD_BATCH', () =>
+            seen.push('ISOCORD_READY_GUILD_BATCH'),
+        )
+        socket.dispatch.on('ISOCORD_READY_COMPLETE', () =>
+            seen.push('ISOCORD_READY_COMPLETE'),
+        )
 
-        socket.prepareIdentify()
-        expect(prepared).toHaveLength(1)
-        second.receive(Opcode.HELLO, HELLO)
+        listener?.(activeId, 'readyBytes', '2048')
+        listener?.(
+            activeId,
+            'dispatch',
+            JSON.stringify({
+                op: 0,
+                s: 1,
+                t: 'ISOCORD_READY_START',
+                d: {
+                    session_id: 'sid-1',
+                    resume_gateway_url: 'wss://resume',
+                    user: {
+                        id: 'u1',
+                        username: 'me',
+                        global_name: null,
+                        avatar: null,
+                        discriminator: '0',
+                    },
+                    guild_ids: ['g1'],
+                    guild_stats: { full: 1, partial: 0, unavailable: 0 },
+                },
+            }),
+        )
+        listener?.(
+            activeId,
+            'dispatch',
+            JSON.stringify({
+                op: 0,
+                s: 1,
+                t: 'ISOCORD_READY_GUILD_BATCH',
+                d: { guilds: [{ id: 'g1' }] },
+            }),
+        )
+        listener?.(
+            activeId,
+            'dispatch',
+            JSON.stringify({ op: 0, s: 1, t: 'ISOCORD_READY_COMPLETE', d: {} }),
+        )
+        listener?.(activeId, 'state', 'connected')
+
         await drained()
-        expect(ops(second)).toEqual([Opcode.RESUME])
+        expect(socket.currentSessionId).toBe('sid-1')
+        expect(socket.state).toBe('connected')
+        expect(seen).toEqual([
+            'ISOCORD_READY_START',
+            'ISOCORD_READY_GUILD_BATCH',
+            'ISOCORD_READY_COMPLETE',
+        ])
     })
 })

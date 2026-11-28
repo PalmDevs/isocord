@@ -55,9 +55,18 @@ export class NotifyBatch {
         this.paused = true
         clearTimeout(this.pauseTimer)
         this.pauseTimer = setTimeout(() => {
+            this.pauseTimer = undefined
             this.paused = false
             this.flush()
         }, ms)
+    }
+
+    /** Ends an active pause early and flushes accumulated changes once the current batch exits. */
+    resume(): void {
+        clearTimeout(this.pauseTimer)
+        this.pauseTimer = undefined
+        this.paused = false
+        this.flush()
     }
 
     dispose(): void {

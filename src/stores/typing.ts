@@ -49,11 +49,13 @@ export const typingStore = defineStore('typing', session => {
         })
     }
 
-    dispatch.on('READY', () => {
+    const reset = () => {
         for (const timer of timers.values()) clearTimeout(timer)
         timers.clear()
         store.setState({ typing: {} })
-    })
+    }
+    dispatch.on('ISOCORD_READY_START', reset)
+    dispatch.on('READY', reset)
     dispatch.on('TYPING_START', ({ channel_id, user_id }) => {
         // useTypingUserIds leaves the current user out; the gateway echoes their own typing back.
         if (user_id === session.userId) return

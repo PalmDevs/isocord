@@ -18,14 +18,14 @@ import me.palmdevs.isocord.core.Links
 import me.palmdevs.isocord.expressions.GridItemFlag
 import me.palmdevs.isocord.expressions.GridKindName
 import me.palmdevs.isocord.expressions.gifs.GifTileIcon
+import me.palmdevs.isocord.gateway.GatewayEventKind
+import me.palmdevs.isocord.gateway.GatewayStateWire
 import me.palmdevs.isocord.input.INPUT_LINE_HEIGHT_DP
 import me.palmdevs.isocord.input.NodeType
 import me.palmdevs.isocord.network.ClientBuild
 import me.palmdevs.isocord.network.Discord
+import me.palmdevs.isocord.network.GatewayConfig
 import me.palmdevs.isocord.network.ScopedCookieJar
-import me.palmdevs.isocord.notifications.gateway.MAX_BACKOFF_MS
-import me.palmdevs.isocord.notifications.gateway.MIN_BACKOFF_MS
-import me.palmdevs.isocord.notifications.gateway.QOS_VERSION
 import me.palmdevs.isocord.notifications.notify.NotificationKind
 
 /** Hands JS the values native code owns (src/native/specs/IsocordConstants.nitro.ts). */
@@ -147,9 +147,22 @@ class HybridIsocordConstants : HybridIsocordConstantsSpec() {
     chatInputLineHeight = INPUT_LINE_HEIGHT_DP.toDouble(),
     longestScrollMs = LONGEST_SCROLL_MS.toDouble(),
     gateway = GatewayConstants(
-      minBackoffMs = MIN_BACKOFF_MS.toDouble(),
-      maxBackoffMs = MAX_BACKOFF_MS.toDouble(),
-      qosVersion = QOS_VERSION.toDouble(),
+      minBackoffMs = GatewayConfig.MIN_BACKOFF_MS.toDouble(),
+      maxBackoffMs = GatewayConfig.MAX_BACKOFF_MS.toDouble(),
+      qosVersion = GatewayConfig.QOS_VERSION.toDouble(),
+      eventState = GatewayEventKind.STATE,
+      eventDispatch = GatewayEventKind.DISPATCH,
+      eventAuthFailed = GatewayEventKind.AUTH_FAILED,
+      eventNeedIdentify = GatewayEventKind.NEED_IDENTIFY,
+      eventReadyBytes = GatewayEventKind.READY_BYTES,
+      eventHello = GatewayEventKind.HELLO,
+      eventReconnecting = GatewayEventKind.RECONNECTING,
+      eventClosed = GatewayEventKind.CLOSED,
+      stateDisconnected = GatewayStateWire.DISCONNECTED,
+      stateConnecting = GatewayStateWire.CONNECTING,
+      stateIdentifying = GatewayStateWire.IDENTIFYING,
+      stateResuming = GatewayStateWire.RESUMING,
+      stateConnected = GatewayStateWire.CONNECTED,
     ),
     systemLanguage = LocaleList.getAdjustedDefault()[0].toLanguageTag(),
   )

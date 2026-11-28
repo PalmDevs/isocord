@@ -155,3 +155,13 @@ object StickerLimit {
   /** Width and height of a sticker image, in px. */
   const val SIZE = 320
 }
+
+/** Shared gateway timing and QoS constants used by foreground and background sessions. */
+object GatewayConfig {
+  const val MIN_BACKOFF_MS = 1_000L
+  const val MAX_BACKOFF_MS = 60_000L
+  /** GatewaySocket `expeditedHeartbeat`: ack window after a network change before reconnecting. */
+  const val EXPEDITED_ACK_MS = 5_000L
+  /** SessionHeartbeatScheduler's QoS payload version. */
+  const val QOS_VERSION = 31
+}

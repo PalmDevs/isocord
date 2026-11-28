@@ -489,6 +489,11 @@ export const messagesStore = defineStore(
                 }
             }
         },
+        mergeCache: (live, cached) => ({
+            ...cached,
+            channels: { ...cached.channels, ...live.channels },
+            recent: live.recent.length ? live.recent : cached.recent,
+        }),
     },
 )
 

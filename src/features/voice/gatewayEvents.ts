@@ -101,6 +101,7 @@ export function registerGatewayHandlers(session: Session): () => void {
     const rtc = session.get(rtcStore)
     const offs = [
         // A fresh IDENTIFY: the old session's voice state is gone. The call stays, as in GatewayConnectionStore.
+        dispatch.on('ISOCORD_READY_COMPLETE', () => rejoinAfterReady(session)),
         dispatch.on('READY', () => rejoinAfterReady(session)),
         // A resumed session keeps its old state, so only updates held while disconnected or resuming are sent.
         dispatch.on('RESUMED', () => syncAfterResume(session)),

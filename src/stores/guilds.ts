@@ -316,20 +316,42 @@ export const guildsStore = defineStore(
                     : state
             })
 
-        dispatch.on('READY', ready => {
-            const guilds: Record<string, Guild> = {}
+        const applyStart = (guildIds?: string[]) => {
+            if (!guildIds) return
+            const keep = new Set(guildIds)
+            store.setState(state => ({
+                guilds: Object.fromEntries(
+                    Object.entries(state.guilds).filter(([id]) => keep.has(id)),
+                ),
+            }))
+        }
+        const applyBatch = (
+            batch: Pick<
+                { guilds?: RawGuild[]; merged_members?: RawMember[][] },
+                'guilds' | 'merged_members'
+            >,
+        ) => {
             const previous = store.getState().guilds
-            ready.guilds?.forEach((raw, index) => {
+            const next = { ...previous }
+            batch.guilds?.forEach((raw, index) => {
                 // An outage leaves a guild without data until GUILD_CREATE; keep what the cache knew.
                 const guild = parse(
                     raw,
-                    ready.merged_members?.[index],
+                    batch.merged_members?.[index],
                     previous[raw.id],
                     true,
                 )
-                if (guild) guilds[guild.id] = guild
+                if (guild) next[guild.id] = guild
+                else delete next[raw.id]
             })
-            store.setState({ guilds })
+            store.setState({ guilds: next })
+        }
+
+        dispatch.on('ISOCORD_READY_START', ready => applyStart(ready.guild_ids))
+        dispatch.on('ISOCORD_READY_GUILD_BATCH', applyBatch)
+        dispatch.on('READY', ready => {
+            applyStart(ready.guilds?.map(g => g.id) ?? [])
+            applyBatch(ready)
         })
         const upsert = (raw: RawGuild, sync: boolean) => {
             const guild = parse(

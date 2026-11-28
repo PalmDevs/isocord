@@ -28,9 +28,13 @@ export const expressionsFeature: Feature = {
                 schedule(SAVE_INTERVAL_MS + Math.random() * 10 * 60 * 1000),
             )
         }
-        const offReady = session.gateway.dispatch.on('READY', () =>
-            schedule(FIRST_SAVE_MS + Math.random() * 10_000),
+        const scheduleFirstSave = () =>
+            schedule(FIRST_SAVE_MS + Math.random() * 10_000)
+        const offReadyComplete = session.gateway.dispatch.on(
+            'ISOCORD_READY_COMPLETE',
+            scheduleFirstSave,
         )
+        const offReady = session.gateway.dispatch.on('READY', scheduleFirstSave)
         const offState = session.gateway.events.on('state', state => {
             if (state === 'disconnected') flushNow()
         })
@@ -39,6 +43,7 @@ export const expressionsFeature: Feature = {
         })
         return () => {
             clearTimeout(timer)
+            offReadyComplete()
             offReady()
             offState()
             appState.remove()

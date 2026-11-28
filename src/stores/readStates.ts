@@ -25,6 +25,7 @@ import {
     resolvedMessageNotifications,
     resolveUnreadSetting,
 } from './unreadPolicy'
+import type { ReadyPayload } from '../core/gateway/events'
 import type { Session } from '../core/session'
 import type { Channel } from './channels/channels'
 import type { RawGuild } from './guilds'
@@ -244,16 +245,18 @@ export const readStatesStore = defineStore(
             recordLastMessages(state, guild.threads)
         }
 
-        dispatch.on('READY', ready => {
+        const applyStart = (
+            versioned: ReadyPayload['read_state'] | undefined,
+            guildIds?: string[],
+        ) => {
             const previous = store.getState()
-            const versioned = ready.read_state
             const partial = versioned?.partial === true
             // A partial read state holds only what changed since the version held: merge it onto that.
             const state: ReadStatesState = {
                 acks: partial ? { ...previous.acks } : {},
                 mentions: partial ? { ...previous.mentions } : {},
                 lowMentions: partial ? { ...previous.lowMentions } : {},
-                lastMessageIds: {},
+                lastMessageIds: { ...previous.lastMessageIds },
                 guildBadges: {},
                 readStateVersion:
                     typeof versioned?.version === 'number'
@@ -277,10 +280,28 @@ export const readStatesStore = defineStore(
                     state.lowMentions[entry.id] = true
                 else delete state.lowMentions[entry.id]
             }
-            // Channels the server did not send (partial and unavailable guilds) keep what is held,
-            // for the channels that are still there.
+            const keep = guildIds ? new Set(guildIds) : undefined
+            if (keep) {
+                for (const id of Object.keys(previous.guildBadges))
+                    if (keep.has(id))
+                        state.guildBadges[id] = computeBadge(id, state)
+                const heldByGuild = channels.getState().byGuild
+                for (const [guildId, ids] of Object.entries(heldByGuild))
+                    if (!keep.has(guildId))
+                        for (const id of ids) delete state.lastMessageIds[id]
+            }
+            store.setState(state)
+        }
+        const applyGuildBatch = (guilds?: RawGuild[]) => {
+            if (!guilds?.length) return
+            const previous = store.getState()
+            const state: ReadStatesState = {
+                ...previous,
+                lastMessageIds: { ...previous.lastMessageIds },
+                guildBadges: { ...previous.guildBadges },
+            }
             const held = channels.getState().byGuild
-            for (const guild of ready.guilds ?? []) {
+            for (const guild of guilds) {
                 const sent = dataModeOf(guild) === 'full' && guild.channels
                 if (!sent)
                     for (const id of held[guild.id] ?? [])
@@ -288,11 +309,34 @@ export const readStatesStore = defineStore(
                             state.lastMessageIds[id] =
                                 previous.lastMessageIds[id]
                 recordGuildLastMessages(state, guild)
-            }
-            recordLastMessages(state, ready.private_channels)
-            for (const guild of ready.guilds ?? [])
                 state.guildBadges[guild.id] = computeBadge(guild.id, state)
+            }
             store.setState(state)
+        }
+        const applyPrivateBatch = (privateChannels?: Channel[]) => {
+            if (!privateChannels?.length) return
+            const previous = store.getState()
+            const state: ReadStatesState = {
+                ...previous,
+                lastMessageIds: { ...previous.lastMessageIds },
+            }
+            recordLastMessages(state, privateChannels)
+            store.setState(state)
+        }
+
+        dispatch.on('ISOCORD_READY_START', ready =>
+            applyStart(ready.read_state, ready.guild_ids),
+        )
+        dispatch.on('ISOCORD_READY_GUILD_BATCH', batch =>
+            applyGuildBatch(batch.guilds),
+        )
+        dispatch.on('ISOCORD_READY_PRIVATE_CHANNELS_BATCH', batch =>
+            applyPrivateBatch(batch.private_channels),
+        )
+        dispatch.on('READY', ready => {
+            applyStart(ready.read_state, ready.guilds?.map(g => g.id) ?? [])
+            applyGuildBatch(ready.guilds)
+            applyPrivateBatch(ready.private_channels)
         })
 
         dispatch.on('MESSAGE_CREATE', message => {

@@ -32,6 +32,7 @@ set_source_files_properties(${NITRO_SOURCES} PROPERTIES
 # Voice: libisocord_dave.so (DAVE end-to-end encryption) and libisocord_audio.so (RNNoise).
 add_subdirectory(${CMAKE_SOURCE_DIR}/app/src/main/cpp/dave ${CMAKE_CURRENT_BINARY_DIR}/dave)
 add_subdirectory(${CMAKE_SOURCE_DIR}/app/src/main/cpp/audio ${CMAKE_CURRENT_BINARY_DIR}/audio)
+add_subdirectory(${CMAKE_SOURCE_DIR}/app/src/main/cpp/gateway ${CMAKE_CURRENT_BINARY_DIR}/gateway)
 
 find_library(LOG_LIB log)
 

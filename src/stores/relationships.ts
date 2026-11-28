@@ -40,13 +40,14 @@ export const relationshipsStore = defineStore('relationships', session => {
             byId: { ...state.byId, [relationship.id]: relationship },
         }))
 
-    dispatch.on('READY', ready =>
+    const applyReady = (ready: { relationships?: Relationship[] }) =>
         store.setState({
             byId: Object.fromEntries(
                 (ready.relationships ?? []).map(r => [r.id, r]),
             ),
-        }),
-    )
+        })
+    dispatch.on('ISOCORD_READY_START', applyReady)
+    dispatch.on('READY', applyReady)
     dispatch.on('RELATIONSHIP_ADD', put)
     dispatch.on('RELATIONSHIP_UPDATE', put)
     dispatch.on('RELATIONSHIP_REMOVE', payload =>

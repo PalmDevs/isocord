@@ -98,6 +98,13 @@ export const usersStore = defineStore(
         }
 
         // MultiAccountStore.handleConnectionOpen: Account identity from READY.
+        dispatch.on('ISOCORD_READY_START', ready => {
+            upsert([ready.user])
+            syncAccount(ready.user)
+        })
+        dispatch.on('ISOCORD_READY_USERS_BATCH', batch =>
+            upsert(batch.users ?? []),
+        )
         dispatch.on('READY', ready => {
             upsert([...(ready.users ?? []), ready.user])
             syncAccount(ready.user)

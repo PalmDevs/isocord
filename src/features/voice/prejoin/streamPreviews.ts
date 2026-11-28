@@ -52,7 +52,9 @@ const without = <T>(record: Readonly<Record<string, T>>, key: string) => {
 export const streamPreviewsStore = defineStore('streamPreviews', session => {
     const store = createStore<StreamPreviewsState>(() => EMPTY)
     const { dispatch } = session.gateway
-    dispatch.on('READY', () => store.setState(EMPTY, true))
+    const reset = () => store.setState(EMPTY, true)
+    dispatch.on('ISOCORD_READY_START', reset)
+    dispatch.on('READY', reset)
     dispatch.on('VOICE_STATE_UPDATE', update => {
         if (update.self_stream || !update.channel_id) return
         const key = streamKey(

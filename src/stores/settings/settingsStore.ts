@@ -14,6 +14,7 @@ import {
 } from './settingsProto'
 import { parseGuildSettings, withGuildChange } from './userGuildSettings'
 import type { StoreApi } from 'zustand/vanilla'
+import type { ReadyPayload } from '../../core/gateway/events'
 import type {
     GuildFolder,
     TextAndImagesSettings,
@@ -239,7 +240,19 @@ export const settingsStore = defineStore(
             if (state.locale) session.rest.identity.accountLocale = state.locale
         })
 
-        dispatch.on('READY', ready => {
+        const applyReady = (
+            ready: Partial<
+                Pick<
+                    ReadyPayload,
+                    | 'user_guild_settings'
+                    | 'notification_settings'
+                    | 'user_settings_proto'
+                >
+            > & {
+                guild_ids?: string[]
+                guilds?: Array<{ id: string }>
+            },
+        ) => {
             const versioned = ready.user_guild_settings
             // A partial list holds only the entries changed since the version held: merge it onto those.
             const guildSettings: Record<string, GuildSettings> =
@@ -258,11 +271,13 @@ export const settingsStore = defineStore(
                     pendingGuildSettings?.[key],
                 )
             }
-            if (versioned?.partial) {
+            const guildIds =
+                ready.guild_ids ?? ready.guilds?.map(guild => guild.id)
+            if (versioned?.partial && guildIds) {
                 // Entries of guilds the user has left are not worth keeping.
-                const guilds = new Set(ready.guilds?.map(guild => guild.id))
+                const guilds = new Set(guildIds)
                 for (const id of Object.keys(guildSettings))
-                    if (id !== '@me' && ready.guilds && !guilds.has(id))
+                    if (id !== '@me' && !guilds.has(id))
                         delete guildSettings[id]
             }
             store.setState({
@@ -277,7 +292,9 @@ export const settingsStore = defineStore(
                 categories: {},
             })
             applyProto(store, ready.user_settings_proto)
-        })
+        }
+        dispatch.on('ISOCORD_READY_START', applyReady)
+        dispatch.on('READY', applyReady)
         // UserGuildSettingsStore's handleNotificationSettingsUpdate.
         dispatch.on('NOTIFICATION_SETTINGS_UPDATE', update =>
             store.setState(readAccountFlags(update.flags)),

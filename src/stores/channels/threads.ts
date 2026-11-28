@@ -55,11 +55,42 @@ export const threadsStore = defineStore('threads', session => {
         return { ...state, active }
     }
 
+    const applyStart = (guildIds?: string[]) => {
+        if (!guildIds) {
+            store.setState({ active: {}, mostRecent: {} })
+            return
+        }
+        const keep = new Set(guildIds)
+        store.setState(state =>
+            without(
+                state,
+                thread => !thread.guild_id || !keep.has(thread.guild_id),
+            ),
+        )
+    }
+    const applyGuildBatch = (
+        guilds?: Array<{ id: string; threads?: Channel[] }>,
+    ) => {
+        if (!guilds?.length) return
+        store.setState(state => {
+            const batchIds = new Set(guilds.map(g => g.id))
+            let next = without(
+                state,
+                thread => !!thread.guild_id && batchIds.has(thread.guild_id),
+            )
+            for (const guild of guilds)
+                next = withThreads(next, guild.threads ?? [], guild.id)
+            return next
+        })
+    }
+
+    dispatch.on('ISOCORD_READY_START', ready => applyStart(ready.guild_ids))
+    dispatch.on('ISOCORD_READY_GUILD_BATCH', batch =>
+        applyGuildBatch(batch.guilds),
+    )
     dispatch.on('READY', ready => {
-        let state: ThreadsState = { active: {}, mostRecent: {} }
-        for (const guild of ready.guilds ?? [])
-            state = withThreads(state, guild.threads ?? [], guild.id)
-        store.setState(state)
+        applyStart(undefined)
+        applyGuildBatch(ready.guilds)
     })
     dispatch.on('GUILD_CREATE', guild =>
         store.setState(state =>

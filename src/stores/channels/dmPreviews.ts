@@ -35,7 +35,7 @@ export const dmPreviewsStore = defineStore(
             session.get(channelsStore).getState().channels[channelId]
                 ?.recipient_ids
 
-        dispatch.on('READY', async () => {
+        const refresh = async () => {
             // Cached previews stay up until the fresh ones replace them; those of closed DMs go now.
             const current = ++epoch
             live = new Set()
@@ -109,7 +109,9 @@ export const dmPreviewsStore = defineStore(
                     // A missing preview is not worth surfacing; the row just shows no second line.
                 }
             }
-        })
+        }
+        dispatch.on('ISOCORD_READY_COMPLETE', refresh)
+        dispatch.on('READY', refresh)
         dispatch.on('MESSAGE_CREATE', message => {
             if (!isPrivateChannel(message.channel_id)) return
             live.add(message.channel_id)

@@ -228,8 +228,11 @@ export const memberListStore = defineStore('memberList', session => {
             }
         })
 
+    const reset = () => store.setState({ lists: {}, threads: {} })
+    dispatch.on('ISOCORD_READY_START', reset)
+    dispatch.on('ISOCORD_READY_COMPLETE', () => resubscribe(session))
     dispatch.on('READY', () => {
-        store.setState({ lists: {}, threads: {} })
+        reset()
         resubscribe(session)
     })
     // GuildSubscriptionsStore.handleConnectionOpenOrResumed: a resumed session is sent the subscriptions held again

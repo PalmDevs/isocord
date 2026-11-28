@@ -98,7 +98,7 @@ export const membersStore = defineStore(
         }
 
         // Members restored from the cache, or loaded before a reconnect, stay on screen but are asked for again.
-        dispatch.on('READY', () => {
+        const onReady = () => {
             const old = new Set<string>()
             for (const [guildId, members] of Object.entries(
                 store.getState().members,
@@ -107,7 +107,9 @@ export const membersStore = defineStore(
                     old.add(`${guildId}:${id}`)
             stale.set(session, old)
             requested.get(session)?.clear()
-        })
+        }
+        dispatch.on('ISOCORD_READY_START', onReady)
+        dispatch.on('READY', onReady)
         dispatch.on('GUILD_MEMBERS_CHUNK', chunk => {
             // Chunks of searches and of other lists carry users no other event told about.
             session
@@ -157,6 +159,14 @@ export const membersStore = defineStore(
             return { members }
         },
         deferRestore: true,
+        mergeCache: (live, cached) => {
+            const members: Record<string, Record<string, Member>> = {
+                ...cached.members,
+            }
+            for (const [guildId, byUser] of Object.entries(live.members))
+                members[guildId] = { ...members[guildId], ...byUser }
+            return { members }
+        },
     },
 )
 

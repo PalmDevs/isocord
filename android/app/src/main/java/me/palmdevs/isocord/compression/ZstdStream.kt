@@ -21,9 +21,13 @@ class ZstdStream : AutoCloseable {
   private var closed = false
 
   /** Decompresses one WebSocket frame and returns the UTF-8 text it carries. */
-  fun decompress(frame: ByteString): String = lock.withLock {
+  fun decompress(frame: ByteString): String =
+    decompressBytes(frame).toString(StandardCharsets.UTF_8)
+
+  /** Decompresses one WebSocket frame and returns the raw UTF-8 bytes it carries. */
+  fun decompressBytes(frame: ByteString): ByteArray = lock.withLock {
     // A frame delivered while the socket closes has no payload to hand over.
-    if (closed) return ""
+    if (closed) return ByteArray(0)
     val input = frame.toByteArray()
     val text = ByteArrayOutputStream(maxOf(input.size * 2, MIN_BUFFER_SIZE))
     var output = ByteArray(maxOf(input.size * 2, MIN_BUFFER_SIZE))
@@ -48,7 +52,7 @@ class ZstdStream : AutoCloseable {
       // The output buffer filled before the frame ended: the rest goes in a larger one.
       if (produced == output.size) output = ByteArray(output.size * 2)
     }
-    text.toString(StandardCharsets.UTF_8.name())
+    text.toByteArray()
   }
 
   override fun close() {

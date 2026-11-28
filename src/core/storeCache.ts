@@ -13,6 +13,7 @@ import type {
 
 type Definition = StoreDefinition<unknown>
 type State = Record<string, unknown>
+type MergeCache = (live: State, cached: Partial<State>) => Partial<State>
 
 const log = logger('StoreCache')
 
@@ -52,6 +53,7 @@ export class StoreCache {
     restored = 0
     private stores = new Map<Definition, StoreApi<State>>()
     private pending = new Map<Definition, StoreApi<State>>()
+    private initialStates = new Map<Definition, State>()
     /** Cached stores that changed since they were last written. */
     private dirty = new Set<Definition>()
     /** Last written parts, by store. */
@@ -73,8 +75,13 @@ export class StoreCache {
 
     /** Restores a new store now, or on `restorePending` when `defer` is set. */
     add(definition: Definition, store: StoreApi<object>, defer: boolean): void {
-        if (defer) this.pending.set(definition, store as StoreApi<State>)
-        else this.restore(definition, store as StoreApi<State>)
+        const typed = store as StoreApi<State>
+        if (defer) {
+            this.initialStates.set(definition, typed.getState())
+            this.pending.set(definition, typed)
+        } else {
+            this.restore(definition, typed)
+        }
     }
 
     /** Restores a deferred store now, or every deferred store when none is given. */
@@ -82,7 +89,10 @@ export class StoreCache {
         if (definition) {
             const store = this.pending.get(definition)
             if (store) this.restore(definition, store)
-        } else for (const [key, store] of this.pending) this.restore(key, store)
+        } else {
+            for (const [key, store] of [...this.pending])
+                this.restore(key, store)
+        }
     }
 
     /** Restores the deferred stores one per idle callback. */
@@ -136,12 +146,25 @@ export class StoreCache {
 
     private restore(definition: Definition, store: StoreApi<State>): void {
         this.pending.delete(definition)
+        const initial = this.initialStates.get(definition)
+        this.initialStates.delete(definition)
         this.stores.set(definition, store)
         traced(`cache:${definition.name}`, () => {
             try {
                 const state = this.useCache ? this.read(definition) : undefined
                 if (!state) return
-                store.setState(state)
+                const current = store.getState()
+                // Keep live updates that arrived before this deferred store restored.
+                const next =
+                    initial !== undefined &&
+                    current !== initial &&
+                    definition.mergeCache
+                        ? (definition.mergeCache as unknown as MergeCache)(
+                              current,
+                              state,
+                          )
+                        : state
+                store.setState(next as State)
                 this.restored++
                 log.debug(`Restored ${definition.name} from the cache`)
             } catch (error) {

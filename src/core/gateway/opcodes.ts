@@ -22,6 +22,8 @@ export const Opcode = {
 } as const
 
 export const CloseCode = {
+    /** Ends the session on Discord's side. */
+    NORMAL: 1000,
     /** Our own close of a connection that will be resumed. */
     RESUMABLE: 4000,
     AUTHENTICATION_FAILED: 4004,

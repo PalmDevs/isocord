@@ -73,6 +73,9 @@ declare module '../core/gateway/events' {
         READY_SUPPLEMENTAL: {
             merged_presences?: { friends?: PresenceUpdate[] }
         }
+        ISOCORD_READY_SUPPLEMENTAL_FRIENDS_BATCH: {
+            merged_presences?: { friends?: PresenceUpdate[] }
+        }
         PRESENCE_UPDATE: PresenceUpdate
         SESSIONS_REPLACE: Session[]
     }
@@ -185,12 +188,13 @@ export const presencesStore = defineStore('presences', session => {
         )
     }
 
-    dispatch.on('READY', ready => {
+    const onReady = (ready: { sessions?: Session[] }) => {
         store.setState({ presences: {} })
         setSelf(ready.sessions)
-    })
-    dispatch.on('SESSIONS_REPLACE', setSelf)
-    dispatch.on('READY_SUPPLEMENTAL', supplemental => {
+    }
+    const onFriends = (supplemental: {
+        merged_presences?: { friends?: PresenceUpdate[] }
+    }) => {
         const presences: Record<string, Presence> = {}
         for (const update of supplemental.merged_presences?.friends ?? []) {
             const id = update.user_id ?? update.user?.id
@@ -201,7 +205,13 @@ export const presencesStore = defineStore('presences', session => {
                 )
         }
         merge(store, presences)
-    })
+    }
+
+    dispatch.on('ISOCORD_READY_START', onReady)
+    dispatch.on('READY', onReady)
+    dispatch.on('SESSIONS_REPLACE', setSelf)
+    dispatch.on('ISOCORD_READY_SUPPLEMENTAL_FRIENDS_BATCH', onFriends)
+    dispatch.on('READY_SUPPLEMENTAL', onFriends)
     dispatch.on('GUILD_MEMBERS_CHUNK', chunk => {
         if (chunk.presences?.length) applyPresences(session, chunk.presences)
     })

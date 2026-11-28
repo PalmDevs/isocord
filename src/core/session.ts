@@ -56,6 +56,11 @@ export interface StoreDefinition<T> {
     deferRestore?: boolean
     /** Bump when this store's cached state changes shape. Only its own older cache is then ignored. */
     cacheVersion?: number
+    /** Merges cached state with live updates when a deferred store changed before its restore ran. */
+    mergeCache?: (
+        live: StateOf<T>,
+        cached: Partial<StateOf<T>>,
+    ) => Partial<StateOf<T>>
     /** Adds the users and members that the store's saved state shows. */
     references?: (
         saved: Partial<StateOf<T>>,
@@ -77,21 +82,24 @@ const log = logger('Session')
 /** Bump to drop the cache of every store. One store bumps its own `cacheVersion`. */
 const CACHE_VERSION = 9
 /**
- * Set while a launch starts up from the cache.
- * Cleared once the restored state survives the first render or the app backgrounds, not on READY.
- * Still set at the next launch means startup died, so the cache is skipped once.
+ * Consecutive launches that failed before the first commit finished.
+ * Cleared in `afterFirstCommit` (and on background), so quick restarts never wipe the cache.
  */
-const RESTORING_KEY = 'cache.restoring'
+const RESTORE_CRASHES_KEY = 'cache.restoreCrashes'
+/** Consecutive startup-restore crashes allowed before skipping the cache once. */
+const MAX_RESTORE_CRASHES = 2
 /** READY's `qos_token`, kept for the next IDENTIFY. */
 const QOS_KEY = 'qosToken'
 /** READY's `api_code_version`, kept for the next IDENTIFY's `client_state` (NonGuildVersions). */
 const API_CODE_VERSION_KEY = 'apiCodeVersion'
-/** How long the restored state must survive before the startup crash guard is lifted. */
-const RESTORE_SETTLE_MS = 3000
-/** Saving waits for the burst of events after READY (previews, member chunks) to settle. */
-const CACHE_SAVE_DELAY_MS = 5000
+/** Saving waits briefly after ISOCORD_READY_COMPLETE so client_state versions persist before quick exits. */
+const CACHE_SAVE_DELAY_MS = 1000
 /** GatewaySocketDispatcher `dispatchMultiple`: how long UI notifications wait while resuming. */
 const RESUME_NOTIFY_PAUSE_MS = 150
+/** Safety ceiling for holding UI notifications across chunked READY hydration. */
+const READY_NOTIFY_PAUSE_MS = 1500
+/** Safety ceiling for holding UI notifications across chunked READY_SUPPLEMENTAL hydration. */
+const SUPPLEMENTAL_NOTIFY_PAUSE_MS = 500
 
 /** Returns the version a store's cache is saved under. */
 function cacheVersion(definition: StoreDefinition<unknown>): string {
@@ -123,7 +131,6 @@ export class Session {
         () => Partial<ClientState> | undefined
     > = []
     private cacheTimer: ReturnType<typeof setTimeout> | undefined
-    private settleTimer: ReturnType<typeof setTimeout> | undefined
     /** True once READY arrived, so the stores hold server data worth keeping even if offline now. */
     private ready = false
 
@@ -133,12 +140,16 @@ export class Session {
     ) {
         const started = performance.now()
         this.storage = accountStorage(userId)
-        const useCache = !this.storage.getBoolean(RESTORING_KEY)
-        if (!useCache)
+        const restoreCrashes = this.storage.getNumber(RESTORE_CRASHES_KEY) ?? 0
+        const useCache = restoreCrashes < MAX_RESTORE_CRASHES
+        if (!useCache) {
             log.warn(
-                'The last launch crashed while starting, so the cache is skipped',
+                'Startup crashed repeatedly while restoring, so the cache is skipped once',
             )
-        this.storage.set(RESTORING_KEY, true)
+            this.storage.remove(RESTORE_CRASHES_KEY)
+        } else {
+            this.storage.set(RESTORE_CRASHES_KEY, restoreCrashes + 1)
+        }
         this.cache = new StoreCache(this, this.storage, cacheVersion, useCache)
         // A 401 is not a logout: the reference only logs out when the gateway rejects the token (4004).
         this.rest = new RestClient({
@@ -152,16 +163,32 @@ export class Session {
             () => this.clientState(),
             () => this.storage.getString(QOS_KEY),
             slice => {
-                // Partial READY merges onto restored state, and IDENTIFY claims it.
-                this.cache.restorePending()
                 if (this.gateway.state === 'resuming')
                     this.notify.pause(RESUME_NOTIFY_PAUSE_MS)
                 this.notify.batched(slice)
             },
         )
+        const saveReadyMeta = (ready: {
+            qos_token?: string | null
+            api_code_version?: number
+        }) => {
+            // DerivedQosDataStore: the server's half of the next IDENTIFY's qos_token.
+            if (ready.qos_token) this.storage.set(QOS_KEY, ready.qos_token)
+            else this.storage.remove(QOS_KEY)
+            if (ready.api_code_version !== undefined)
+                this.storage.set(API_CODE_VERSION_KEY, ready.api_code_version)
+        }
         this.cleanups.push(
             this.gateway.events.on('authenticationFailed', () =>
                 removeAccount(userId),
+            ),
+            // Hold UI updates across chunked READY / READY_SUPPLEMENTAL so React updates once.
+            this.gateway.dispatch.on('ISOCORD_READY_START', ready => {
+                this.notify.pause(READY_NOTIFY_PAUSE_MS)
+                saveReadyMeta(ready)
+            }),
+            this.gateway.dispatch.on('ISOCORD_READY_SUPPLEMENTAL_START', () =>
+                this.notify.pause(SUPPLEMENTAL_NOTIFY_PAUSE_MS),
             ),
         )
 
@@ -189,28 +216,26 @@ export class Session {
                 CACHE_SAVE_DELAY_MS,
             )
         }
-        this.settleTimer = setTimeout(
-            () => this.endRestoreGuard(),
-            RESTORE_SETTLE_MS,
-        )
+        const finishReady = () => {
+            log.info(
+                `READY ${Math.round(performance.now() - started)} ms after starting`,
+            )
+            this.ready = true
+            this.connection.setState({ ready: true })
+            this.notify.resume()
+            this.endRestoreGuard()
+            scheduleSave()
+        }
         this.cleanups.push(
             this.gateway.dispatch.on('READY', ready => {
-                // DerivedQosDataStore: the server's half of the next IDENTIFY's qos_token.
-                if (ready.qos_token) this.storage.set(QOS_KEY, ready.qos_token)
-                else this.storage.remove(QOS_KEY)
-                if (ready.api_code_version !== undefined)
-                    this.storage.set(
-                        API_CODE_VERSION_KEY,
-                        ready.api_code_version,
-                    )
-                log.info(
-                    `READY ${Math.round(performance.now() - started)} ms after starting`,
-                )
-                this.ready = true
-                this.connection.setState({ ready: true })
-                this.endRestoreGuard()
-                scheduleSave()
+                saveReadyMeta(ready)
+                finishReady()
             }),
+            this.gateway.dispatch.on('ISOCORD_READY_COMPLETE', finishReady),
+            this.gateway.dispatch.on(
+                'ISOCORD_READY_SUPPLEMENTAL_COMPLETE',
+                () => this.notify.resume(),
+            ),
         )
         const appState = AppState.addEventListener('change', state => {
             if (state === 'background') {
@@ -250,8 +275,7 @@ export class Session {
     }
 
     private endRestoreGuard(): void {
-        clearTimeout(this.settleTimer)
-        this.storage.remove(RESTORING_KEY)
+        this.storage.remove(RESTORE_CRASHES_KEY)
     }
 
     get<T>(definition: StoreDefinition<T>): T {
@@ -280,6 +304,7 @@ export class Session {
      * deferred stores in idle time. Call after the first commit.
      */
     afterFirstCommit(): void {
+        this.endRestoreGuard()
         this.gateway.prepareIdentify()
         this.cache.restoreWhenIdle()
     }

@@ -16,6 +16,7 @@ const log = logger('LinkedChannels')
  */
 export const linkedChannelsStore = defineStore('linkedChannels', session => {
     const asked = new Set<string>()
+    session.gateway.dispatch.on('ISOCORD_READY_START', () => asked.clear())
     session.gateway.dispatch.on('READY', () => asked.clear())
     return asked
 })

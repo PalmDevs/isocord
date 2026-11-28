@@ -1,7 +1,6 @@
 package me.palmdevs.isocord.notifications.gateway
 
 import android.util.Log
-import com.facebook.react.modules.network.OkHttpClientProvider
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
@@ -28,6 +27,7 @@ import kotlinx.serialization.json.putJsonObject
 import me.palmdevs.isocord.core.AppJson
 import me.palmdevs.isocord.network.Discord
 import me.palmdevs.isocord.network.GatewayClose
+import me.palmdevs.isocord.network.GatewayConfig
 import me.palmdevs.isocord.network.GatewayOp
 import me.palmdevs.isocord.network.IsocordNetwork
 import me.palmdevs.isocord.network.Status
@@ -45,11 +45,6 @@ private const val TAG = "IsocordGateway"
  */
 private const val COMPRESSION = "zlib-stream"
 private const val QUERY = "/?encoding=json&v=${Discord.API_VERSION}&compress=$COMPRESSION"
-/** Reconnect backoff, doubling between these. The app's socket reads them too. */
-const val MIN_BACKOFF_MS = 1_000L
-const val MAX_BACKOFF_MS = 60_000L
-/** SessionHeartbeatScheduler's QoS payload version. The app's socket reads it too. */
-const val QOS_VERSION = 31
 /**
  * IDENTIFY presence `afk`: true, unlike the app's. This session is never the one in use (as its QoS heartbeat says).
  */
@@ -86,8 +81,7 @@ class NotificationGateway(private val account: AccountConfig, private val listen
   val token get() = account.token
 
   private val thread = Executors.newSingleThreadScheduledExecutor { Thread(it, "isocord-gateway") }
-  private val client =
-    OkHttpClientProvider.getOkHttpClient().newBuilder().dns(IsocordNetwork.Ipv4FirstDns).build()
+  private val client = IsocordNetwork.gatewayClient
   private var socket: WebSocket? = null
   private var inflater = Inflater()
   private val pending = ByteArrayOutputStream()
@@ -98,7 +92,7 @@ class NotificationGateway(private val account: AccountConfig, private val listen
   private var heartbeatAcked = true
   private var heartbeat: ScheduledFuture<*>? = null
   private var reconnect: ScheduledFuture<*>? = null
-  private var backoff = MIN_BACKOFF_MS
+  private var backoff = GatewayConfig.MIN_BACKOFF_MS
   @Volatile private var closed = true
   /** The app is in front: the socket is closed but the session kept, to resume when the app leaves. */
   private var paused = false
@@ -130,7 +124,7 @@ class NotificationGateway(private val account: AccountConfig, private val listen
             {
               unpause = null
               paused = false
-              backoff = MIN_BACKOFF_MS
+              backoff = GatewayConfig.MIN_BACKOFF_MS
               Handover.shared.backgroundResumes(sessionId != null)
               if (!closed) open()
             },
@@ -159,7 +153,7 @@ class NotificationGateway(private val account: AccountConfig, private val listen
       if (closed || paused || reconnect == null) return@execute
       reconnect?.cancel(false)
       reconnect = null
-      backoff = MIN_BACKOFF_MS
+      backoff = GatewayConfig.MIN_BACKOFF_MS
       open()
     }
   }
@@ -257,7 +251,7 @@ class NotificationGateway(private val account: AccountConfig, private val listen
           resumeUrl = ready.resume_gateway_url
         }
         if (type == "READY" || type == "RESUMED") {
-          backoff = MIN_BACKOFF_MS
+          backoff = GatewayConfig.MIN_BACKOFF_MS
           Handover.shared.backgroundSettled()
           listener.onConnected(true)
         }
@@ -354,7 +348,7 @@ class NotificationGateway(private val account: AccountConfig, private val listen
       buildJsonObject {
         put("seq", if (seq > 0) JsonPrimitive(seq) else JsonNull)
         putJsonObject("qos") {
-          put("ver", QOS_VERSION)
+          put("ver", GatewayConfig.QOS_VERSION)
           put("active", false)
           put("reasons", buildJsonArray {})
         }
@@ -374,7 +368,7 @@ class NotificationGateway(private val account: AccountConfig, private val listen
     }
     if (code == GatewayClose.INVALID_SEQ || code == GatewayClose.SESSION_TIMED_OUT) sessionId = null
     val delay = (backoff * (0.5 + Random.nextDouble() / 2)).toLong()
-    backoff = (backoff * 2).coerceAtMost(MAX_BACKOFF_MS)
+    backoff = (backoff * 2).coerceAtMost(GatewayConfig.MAX_BACKOFF_MS)
     reconnect = thread.schedule({ reconnect = null; open() }, delay, TimeUnit.MILLISECONDS)
   }
 

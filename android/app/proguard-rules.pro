@@ -26,3 +26,7 @@
 -keep class org.jni_zero.** { *; }
 # JniZero.setJniClassLoader references JniZeroJni, which is not packaged in the AAR.
 -dontwarn org.jni_zero.JniZeroJni
+# ready_chunker_jni.cpp constructs EnvelopeInfo via FindClass and GetMethodID.
+-keep class me.palmdevs.isocord.gateway.EnvelopeInfo {
+  <init>(int, boolean, long, java.lang.String, java.lang.String, java.lang.String, long, boolean);
+}

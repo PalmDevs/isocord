@@ -34,16 +34,17 @@ const EVENT_USER_EVENTS = [
 /** Forwards a session's alert dispatches. Returns the cleanup. */
 export function forwardAlerts(session: Session): () => void {
     const { dispatch } = session.gateway
+    const forwardReady = (ready: { relationships?: unknown[] }) =>
+        forward(
+            session,
+            'READY',
+            { relationships: ready.relationships ?? [] },
+            {},
+        )
     const offs = [
         // Only the relationships, to tell an accepted request (ReadyRelationships in AppSession.kt).
-        dispatch.on('READY', ready =>
-            forward(
-                session,
-                'READY',
-                { relationships: ready.relationships ?? [] },
-                {},
-            ),
-        ),
+        dispatch.on('ISOCORD_READY_START', forwardReady),
+        dispatch.on('READY', forwardReady),
         ...CALL_EVENTS.map(type =>
             dispatch.on(type, call =>
                 forward(session, type, call, {

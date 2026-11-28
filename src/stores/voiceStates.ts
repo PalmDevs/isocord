@@ -27,6 +27,7 @@ declare module '../core/gateway/events' {
         VOICE_STATE_UPDATE: RawVoiceState
         /** dispatchSocketMessage VOICE_STATE_UPDATE_BATCH: several updates, each like VOICE_STATE_UPDATE. */
         VOICE_STATE_UPDATE_BATCH: { voice_states: RawVoiceState[] }
+        ISOCORD_READY_SUPPLEMENTAL_GUILD_BATCH: { guilds?: SupplementalGuild[] }
     }
 }
 
@@ -211,6 +212,23 @@ export const voiceStatesStore = defineStore('voiceStates', session => {
 
     // CONNECTION_OPEN keeps the voice states, which READY lacks for user accounts. CONNECTION_OPEN_SUPPLEMENTAL
     // replaces them all with the guilds' ones.
+    dispatch.on('ISOCORD_READY_SUPPLEMENTAL_START', () =>
+        store.setState({ byGuild: {}, byChannel: {} }, true),
+    )
+    dispatch.on('ISOCORD_READY_SUPPLEMENTAL_GUILD_BATCH', ({ guilds }) => {
+        if (!guilds?.length) return
+        store.setState(state => {
+            let next = state
+            for (const guild of guilds)
+                if (guild.unavailable !== true)
+                    next = apply(
+                        clearGuild(next, guild.id),
+                        guild.id,
+                        toChanges(guild.voice_states ?? [], guild.id),
+                    )
+            return next
+        }, true)
+    })
     dispatch.on('READY_SUPPLEMENTAL', supplemental => {
         const { guilds } = supplemental as typeof supplemental & {
             guilds?: SupplementalGuild[]

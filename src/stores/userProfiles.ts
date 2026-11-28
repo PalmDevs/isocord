@@ -98,6 +98,9 @@ export const userProfilesStore = defineStore(
             ),
         }),
         deferRestore: true,
+        mergeCache: (live, cached) => ({
+            profiles: { ...cached.profiles, ...live.profiles },
+        }),
     },
 )
 

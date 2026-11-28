@@ -367,22 +367,82 @@ export const channelsStore = defineStore(
                     requestDeletedIds(guild.id)
         }
 
-        dispatch.on('READY', ready => {
+        let pendingPrivateReset = false
+
+        const applyStart = (guildIds?: string[]) => {
+            pendingPrivateReset = true
+            if (!guildIds) return
+            const keep = new Set(guildIds)
+            const previous = store.getState()
+            const channels = { ...previous.channels }
+            const byGuild: Record<string, string[]> = {}
+            const versions: Record<string, number> = {}
+            for (const [guildId, ids] of Object.entries(previous.byGuild)) {
+                if (keep.has(guildId)) {
+                    byGuild[guildId] = ids
+                    if (previous.versions[guildId] !== undefined)
+                        versions[guildId] = previous.versions[guildId]
+                } else {
+                    for (const id of ids) delete channels[id]
+                }
+            }
+            store.setState({ channels, byGuild, versions })
+        }
+        const applyGuildBatch = (guilds?: RawGuild[]) => {
+            if (!guilds?.length) return
             const previous = store.getState()
             const state: ChannelsState = {
-                channels: {},
-                byGuild: {},
-                privateIds: [],
-                versions: {},
+                channels: { ...previous.channels },
+                byGuild: { ...previous.byGuild },
+                privateIds: previous.privateIds,
+                versions: { ...previous.versions },
             }
-            for (const guild of ready.guilds ?? [])
-                applyGuild(state, previous, guild)
-            for (const channel of ready.private_channels ?? []) {
-                state.channels[channel.id] = normalize(channel)
-                state.privateIds.push(channel.id)
-            }
+            for (const guild of guilds) applyGuild(state, previous, guild)
             store.setState(state)
-            requestPending(ready.guilds)
+            requestPending(guilds)
+        }
+        const clearPreviousPrivates = (
+            previous: ChannelsState,
+            channels: Record<string, Channel>,
+        ) => {
+            for (const id of previous.privateIds) delete channels[id]
+            pendingPrivateReset = false
+        }
+        const applyPrivateBatch = (privateChannels?: Channel[]) => {
+            if (!privateChannels?.length) return
+            const previous = store.getState()
+            const channels = { ...previous.channels }
+            const privateIds = pendingPrivateReset
+                ? []
+                : [...previous.privateIds]
+            if (pendingPrivateReset) clearPreviousPrivates(previous, channels)
+            for (const channel of privateChannels) {
+                channels[channel.id] = normalize(channel)
+                privateIds.push(channel.id)
+            }
+            store.setState({ channels, privateIds })
+        }
+        const finishReady = () => {
+            if (!pendingPrivateReset) return
+            const previous = store.getState()
+            const channels = { ...previous.channels }
+            clearPreviousPrivates(previous, channels)
+            store.setState({ channels, privateIds: [] })
+        }
+
+        dispatch.on('ISOCORD_READY_START', ready => applyStart(ready.guild_ids))
+        dispatch.on('ISOCORD_READY_GUILD_BATCH', batch =>
+            applyGuildBatch(batch.guilds),
+        )
+        dispatch.on('ISOCORD_READY_PRIVATE_CHANNELS_BATCH', batch =>
+            applyPrivateBatch(batch.private_channels),
+        )
+        dispatch.on('ISOCORD_READY_COMPLETE', finishReady)
+        dispatch.on('READY', ready => {
+            applyStart(ready.guilds?.map(g => g.id) ?? [])
+            applyGuildBatch(ready.guilds)
+            applyPrivateBatch(ready.private_channels)
+            finishReady()
         })
         dispatch.on('GUILD_CREATE', guild => {
             const current = store.getState()

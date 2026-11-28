@@ -25,6 +25,11 @@ object IsocordNetwork {
     WebSocketModule.setCustomClientBuilder { builder -> builder.dns(Ipv4FirstDns) }
   }
 
+  /** Shared gateway OkHttp client with IPv4-first DNS, reused across foreground and notification gateways. */
+  val gatewayClient: OkHttpClient by lazy {
+    OkHttpClientProvider.getOkHttpClient().newBuilder().dns(Ipv4FirstDns).build()
+  }
+
   /** Also used by the background notification gateway (NotificationGateway). */
   object Ipv4FirstDns : Dns {
     override fun lookup(hostname: String): List<InetAddress> = Dns.SYSTEM.lookup(hostname).sortedBy { it is Inet6Address }

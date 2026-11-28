@@ -332,8 +332,7 @@ export const messageHistoryStore = defineStore('messageHistory', session => {
     // MessageStore.handleConnectionOpen: anything loaded before this connection may have gaps. It stays on
     // screen, and an open chat refetches its newest page (see loadMessages). Requests from before READY are
     // discarded (one may never answer on a connection that died in the background), so they are made again.
-    dispatch.on('READY', () => {
-        const retry = wanted()
+    const markStale = () => {
         nextEpoch(session)
         store.setState(state => ({
             channels: Object.fromEntries(
@@ -348,6 +347,16 @@ export const messageHistoryStore = defineStore('messageHistory', session => {
                 ]),
             ),
         }))
+    }
+    const retryWanted = () => {
+        for (const id of wanted()) void loadMessages(session, id)
+    }
+
+    dispatch.on('ISOCORD_READY_START', markStale)
+    dispatch.on('ISOCORD_READY_COMPLETE', retryWanted)
+    dispatch.on('READY', () => {
+        const retry = wanted()
+        markStale()
         for (const id of retry) void loadMessages(session, id)
     })
     // A resumed session missed nothing, but a refresh that failed while the connection was down is made again.

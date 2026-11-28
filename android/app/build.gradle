@@ -218,6 +218,7 @@ dependencies {
 
 def daveDir = rootProject.layout.projectDirectory.dir("../vendor/dave")
 def rnnoiseDir = rootProject.layout.projectDirectory.dir("../vendor/rnnoise")
+def yyjsonDir = rootProject.layout.projectDirectory.dir("../vendor/yyjson")
 def nitrogenDir = rootProject.layout.projectDirectory.dir("../nitrogen/generated")
 
 def generateNitrogen = tasks.register("generateNitrogen", Exec) {
@@ -237,6 +238,15 @@ def fetchRnnoise = tasks.register("fetchRnnoise", Exec) {
     commandLine("bash", "vendor/rnnoise/fetch.sh")
     inputs.file(rnnoiseDir.file("fetch.sh"))
     outputs.file(rnnoiseDir.file("src/src/rnnoise_data.c"))
+}
+
+def fetchYyjson = tasks.register("fetchYyjson", Exec) {
+    group = "build"
+    description = "Fetches pinned yyjson source."
+    workingDir = rootProject.file("..")
+    commandLine("bash", "vendor/yyjson/fetch.sh")
+    inputs.file(yyjsonDir.file("fetch.sh"))
+    outputs.file(yyjsonDir.file("src/src/yyjson.c"))
 }
 
 def buildDave = tasks.register("buildDave", Exec) {
@@ -266,7 +276,7 @@ tasks.named("preBuild") {
 
 tasks.configureEach { task ->
     if (task.name.startsWith("configureCMake")) {
-        task.dependsOn(generateNitrogen, buildDave, fetchRnnoise)
+        task.dependsOn(generateNitrogen, buildDave, fetchRnnoise, fetchYyjson)
     } else if (task.name.startsWith("createBundle")) {
         task.dependsOn(generateNitrogen)
     }

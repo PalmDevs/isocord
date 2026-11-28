@@ -23,6 +23,9 @@ export const systemNotificationsFeature: Feature = {
         const cleanups = [
             systemNotificationsStore.subscribe(pause),
             // READY brings the account's language (LocaleStore), which the REST headers carry.
+            gateway.dispatch.on('ISOCORD_READY_COMPLETE', () =>
+                configure(session),
+            ),
             gateway.dispatch.on('READY', () => configure(session)),
             // Read here or anywhere else: the notification drops what is read, the service's session being paused.
             gateway.dispatch.on('MESSAGE_ACK', ack => {

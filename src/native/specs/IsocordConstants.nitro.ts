@@ -116,6 +116,19 @@ export interface GatewayConstants {
     minBackoffMs: number
     maxBackoffMs: number
     qosVersion: number
+    eventState: string
+    eventDispatch: string
+    eventAuthFailed: string
+    eventNeedIdentify: string
+    eventReadyBytes: string
+    eventHello: string
+    eventReconnecting: string
+    eventClosed: string
+    stateDisconnected: string
+    stateConnecting: string
+    stateIdentifying: string
+    stateResuming: string
+    stateConnected: string
 }
 
 export interface ConstantsMap {

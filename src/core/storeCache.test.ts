@@ -76,6 +76,38 @@ describe('restore', () => {
         expect(cache.restored).toBe(2)
     })
 
+    test('merges cached state under live updates when a deferred store changed before restore', () => {
+        const storage = memoryStorage()
+        storage.set(
+            'cache.m',
+            JSON.stringify({
+                version: '1',
+                state: { items: { cached: 'old', shared: 'old' } },
+            }),
+        )
+        const cache = cacheOf(storage)
+        const def = define('m', {
+            cache: ['items'],
+            mergeCache: (
+                live: { items: Record<string, string> },
+                cached: { items?: Record<string, string> },
+            ) => ({ items: { ...cached.items, ...live.items } }),
+        })
+        const store = createStore(() => ({
+            items: {} as Record<string, string>,
+        }))
+        cache.add(def, store, true)
+        store.setState({ items: { shared: 'live', added: 'live' } })
+
+        cache.restoreWhenIdle()
+        runIdle()
+        expect(store.getState().items).toEqual({
+            cached: 'old',
+            shared: 'live',
+            added: 'live',
+        })
+    })
+
     test('restores at once when not deferred, and ignores another version', () => {
         const storage = memoryStorage()
         storage.set(

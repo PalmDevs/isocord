@@ -176,9 +176,10 @@ export const notificationsStore = defineStore(
         }
 
         const { dispatch } = session.gateway
-        dispatch.on('READY', () =>
-            refresh(initialPageSize(Dimensions.get('window').height)),
-        )
+        const refreshOnReady = () =>
+            refresh(initialPageSize(Dimensions.get('window').height))
+        dispatch.on('ISOCORD_READY_COMPLETE', refreshOnReady)
+        dispatch.on('READY', refreshOnReady)
         // NotificationCenterItemsStore: NOTIFICATION_CENTER_ITEM_CREATE (handleAddItem), _DELETE and _ITEMS_ACK.
         dispatch.on('NOTIFICATION_CENTER_ITEM_CREATE', item =>
             store.setState(state =>
@@ -210,5 +211,9 @@ export const notificationsStore = defineStore(
         }))
         return store
     },
-    { cache: ['items', 'cursor', 'hasMore'] },
+    {
+        cache: ['items', 'cursor', 'hasMore'],
+        deferRestore: true,
+        mergeCache: (live, cached) => (live.items.length ? live : cached),
+    },
 )

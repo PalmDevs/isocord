@@ -19,3 +19,9 @@ nlohmann/json) at pinned commits into `dave/src/` and cross-compiles them as sta
 `rnnoise/fetch.sh` fetches [RNNoise](https://github.com/xiph/rnnoise) (BSD-3) at a pinned commit into
 `rnnoise/src/`, with its model archive from media.xiph.org checked by SHA-256. `android/app/src/main/cpp/audio/CMakeLists.txt`
 compiles it into `libisocord_audio.so` for every ABI. Gradle runs it automatically before CMake. The folder is ignored by git.
+
+# yyjson
+
+`yyjson/fetch.sh` fetches [yyjson](https://github.com/ibireme/yyjson) (MIT) at a pinned commit into
+`yyjson/src/`. `android/app/src/main/cpp/gateway/CMakeLists.txt` compiles it into `libisocord_gateway.so`
+for every ABI. Gradle runs it automatically before CMake. The folder is ignored by git.
