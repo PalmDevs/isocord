@@ -27,6 +27,9 @@ export function endStream(session: Session, notifyServer: boolean): void {
     if (streamKey && notifyServer)
         session.gateway.send(Opcode.STREAM_DELETE, { stream_key: streamKey })
     streams.setState(NO_STREAM)
+    const rtc = session.get(rtcStore)
+    if (rtc.getState().focused?.kind === 'stream')
+        rtc.setState({ focused: null })
     stopPreviewUploads(session)
     if (streamKey) native?.disconnect('stream')
 }
@@ -158,6 +161,9 @@ export function streamDeleted(session: Session, streamKey: string): void {
         endStream(session, false)
         return
     }
+    const rtc = session.get(rtcStore)
+    if (rtc.getState().focused?.kind === 'stream')
+        rtc.setState({ focused: null })
     streams.setState({ create: null, server: null })
     native?.disconnect('stream')
 }

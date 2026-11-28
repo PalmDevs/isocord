@@ -114,6 +114,7 @@ export function usePipPan(motion: DockMotion, enabled: boolean) {
     const driving = useSharedValue(false)
     return usePanGesture({
         enabled,
+        maxPointers: 1,
         activeOffsetX: SLOP_RANGE,
         activeOffsetY: SLOP_RANGE,
         onActivate: event => {

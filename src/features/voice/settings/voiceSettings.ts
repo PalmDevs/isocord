@@ -40,6 +40,8 @@ export interface VoiceSettings {
     camera: CameraDevice | null
     /** MobileVoiceOverlayStore `enabled`: the call bubble over other apps. */
     mobileOverlay: boolean
+    /** VoicePanelPIPScaleCache: the PIP video preview's scale. */
+    pipScale: number
 }
 
 const STORAGE_KEY = 'voiceSettings'
@@ -73,6 +75,7 @@ function defaults(): VoiceSettings {
         outputDevice: null,
         camera: null,
         mobileOverlay: false,
+        pipScale: 1,
     }
 }
 

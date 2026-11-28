@@ -1,28 +1,15 @@
 import { StyleSheet } from 'react-native-unistyles'
-import { useStore } from 'zustand'
 import { useSession, useSessionStore } from '../../../core/react'
 import { ContextMenu } from '../../../design/components/overlays/ContextMenu'
 import { Icon } from '../../../design/icons/Icon'
 import { t } from '../../../i18n'
 import { setVideo } from '../actions'
-import { cameraLabel, cameraStore, sameCamera, useCameras } from '../cameras'
+import { cameraLabel, sameCamera, useCameras } from '../cameras'
+import { useActiveCamera } from '../devices/cameras'
 import { rtcStore } from '../rtc'
-import { setVoiceSetting, voiceSettingsStore } from '../settings/voiceSettings'
+import { setVoiceSetting } from '../settings/voiceSettings'
 import { VoiceChip } from './VoiceChip'
 import type { ContextMenuItemDef } from '../../../design/components/overlays/ContextMenu'
-import type { CameraDevice } from '../../../native/voiceTypes'
-
-/** Returns the camera in use, else the one video would start on: the remembered one, else the front one. */
-function useActiveCamera(cameras: readonly CameraDevice[]) {
-    const current = useStore(cameraStore, state => state.current)
-    const remembered = useStore(voiceSettingsStore, state => state.camera)
-    return (
-        current ??
-        cameras.find(camera => sameCamera(camera, remembered)) ??
-        cameras.find(camera => camera.facing === 'front') ??
-        null
-    )
-}
 
 /**
  * The camera chip: a tap turns video on or off, a hold lists the cameras. Isocord's own picker: the reference's

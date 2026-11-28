@@ -208,6 +208,12 @@ export function handleVoiceEvent(session: Session, event: VoiceEvent): void {
             if (event.context === 'default')
                 rtc.setState(state => ({
                     video: toggled(state.video, event.userId, event.active),
+                    focused:
+                        !event.active &&
+                        state.focused?.kind === 'camera' &&
+                        state.focused.userId === event.userId
+                            ? null
+                            : state.focused,
                 }))
             break
         case 'clientConnect':
@@ -218,6 +224,11 @@ export function handleVoiceEvent(session: Session, event: VoiceEvent): void {
                 rtc.setState(state => ({
                     speaking: toggled(state.speaking, event.userId, false),
                     video: toggled(state.video, event.userId, false),
+                    focused:
+                        state.focused?.kind === 'camera' &&
+                        state.focused.userId === event.userId
+                            ? null
+                            : state.focused,
                 }))
             break
         case 'secureFrames':

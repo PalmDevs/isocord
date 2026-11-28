@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import Animated, {
+    Easing,
     FadeIn,
     FadeOut,
     useAnimatedStyle,
@@ -86,27 +87,29 @@ function HeightItem({
 }) {
     const progress = useSharedValue(enter ? 0 : 1)
     const height = useSharedValue(UNMEASURED)
-    const measured = useRef(false)
+    const [measured, setMeasured] = useState(false)
 
-    /** Grows in, or shrinks away and reports the exit. */
-    const run = () =>
-        progress.set(
-            withTiming(leaving ? 0 : 1, ROW_ENTER_EXIT_TIMING, finished => {
-                if (finished && leaving && onExited) scheduleOnRN(onExited)
-            }),
-        )
-
-    // A leaving item shrinks away; one that comes back before it is gone grows again.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: runs when `leaving` flips, after the first measure.
+    // Runs after commit so entering items have their animated style attached before growing in.
     useEffect(() => {
-        if (measured.current) run()
-    }, [leaving])
+        if (!measured) return
+        if (leaving) {
+            progress.set(
+                withTiming(0, ROW_ENTER_EXIT_TIMING, finished => {
+                    'worklet'
+                    if (finished && onExited) scheduleOnRN(onExited)
+                }),
+            )
+            return
+        }
+        if (progress.get() !== 1)
+            progress.set(withTiming(1, ROW_ENTER_EXIT_TIMING))
+    }, [measured, leaving, progress, onExited])
 
     const onLayout = (event: LayoutChangeEvent) => {
-        height.set(event.nativeEvent.layout.height)
-        if (measured.current) return
-        measured.current = true
-        if (enter || leaving) run()
+        const next = event.nativeEvent.layout.height
+        if (next <= 0) return
+        height.set(next)
+        if (!measured) setMeasured(true)
     }
 
     const animated = useAnimatedStyle(() => {
@@ -116,18 +119,29 @@ function HeightItem({
             return progress.get() === 0
                 ? { opacity: 0, height: 0 }
                 : { opacity: 1 }
-        return { opacity: progress.get(), height: natural * progress.get() }
+        return {
+            opacity: Easing.cubic(progress.get()),
+            height: natural * progress.get(),
+        }
     })
 
     return (
         <Animated.View style={[styles.clip, style, animated]}>
-            {/* Lays out at its natural height inside the clipped box, which is what gets measured. */}
-            <View onLayout={onLayout}>{children}</View>
+            {/* Absolute while entering or once measured, so a clipped box never squeezes the child. */}
+            <View
+                onLayout={onLayout}
+                style={(enter || measured) && styles.measure}
+            >
+                {children}
+            </View>
         </Animated.View>
     )
 }
 
-const styles = StyleSheet.create({ clip: { overflow: 'hidden' } })
+const styles = StyleSheet.create({
+    clip: { overflow: 'hidden' },
+    measure: { position: 'absolute', left: 0, right: 0, top: 0 },
+})
 
 interface EnterExitEntry<T> {
     key: string

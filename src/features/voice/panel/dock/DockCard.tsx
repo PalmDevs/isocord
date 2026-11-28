@@ -18,12 +18,12 @@ import type { DockMotion } from './useDockMotion'
 export function DockCard({
     motion,
     presence,
-    closing,
+    hidden,
     children,
 }: {
     motion: DockMotion
     presence: CardPresence
-    closing: boolean
+    hidden: boolean
     children: React.ReactNode
 }) {
     const { theme } = useUnistyles()
@@ -49,7 +49,8 @@ export function DockCard({
     })
     return (
         <Animated.View
-            pointerEvents={closing ? 'none' : 'box-none'}
+            pointerEvents={hidden ? 'none' : 'box-none'}
+            importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
             style={[styles.card, cardStyle]}
         >
             {children}

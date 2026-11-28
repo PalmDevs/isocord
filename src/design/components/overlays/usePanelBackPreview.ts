@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { DeviceEventEmitter } from 'react-native'
-import { useSharedValue, withTiming } from 'react-native-reanimated'
+import { Easing, useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnUI } from 'react-native-worklets'
 import IsocordBack from '../../../native/IsocordBack'
 import {
@@ -18,10 +18,6 @@ const previewListeners = new Map<string, (frame: BackPreviewFrame) => void>()
 let nextOwner = 0
 let dispatchUsers = 0
 let unsubscribe: (() => void) | undefined
-
-function easeOutCubic(t: number) {
-    return 1 - (1 - t) ** 3
-}
 
 export function dispatchBackPress() {
     DeviceEventEmitter.emit(HARDWARE_BACK_EVENT)
@@ -75,7 +71,7 @@ function panelBackOffset(touchOffset: number, width: number) {
     const position =
         DIRECT_PANEL_BACK_TRAVEL +
         (MAX_PANEL_BACK_TRAVEL - DIRECT_PANEL_BACK_TRAVEL) *
-            easeOutCubic(remaining)
+            Easing.cubic(remaining)
     return position * width
 }
 

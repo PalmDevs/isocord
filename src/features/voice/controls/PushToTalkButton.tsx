@@ -109,7 +109,13 @@ function usePushToTalkHold() {
  * VoicePanelMicButton's PTTButton: sends while held. It takes the mute button's place. `compact` is the PIP's: an
  * icon the size of the mute button, without the label.
  */
-export function PushToTalkButton({ compact = false }: { compact?: boolean }) {
+export function PushToTalkButton({
+    compact = false,
+    grow = false,
+}: {
+    compact?: boolean
+    grow?: boolean
+}) {
     const { held, gesture, toggle } = usePushToTalkHold()
     const color = held ? 'BLACK' : 'ICON_STRONG'
     return (
@@ -123,7 +129,7 @@ export function PushToTalkButton({ compact = false }: { compact?: boolean }) {
                 }
                 onPress={toggle}
                 style={[
-                    compact ? styles.compact : styles.wide,
+                    compact ? styles.compact(grow) : styles.wide,
                     held && styles.held,
                 ]}
             >
@@ -153,15 +159,21 @@ const styles = StyleSheet.create(theme => ({
         borderRadius: theme.modules.button.BORDER_RADIUS_LG,
         backgroundColor: theme.colors.CONTROL_SECONDARY_BACKGROUND_DEFAULT,
     },
-    // The PIP's `md` icon button, square like MuteButton.
-    compact: {
-        width: theme.space.PX_40,
+    // The PIP's `md` icon button, square unless grown like MuteButton.
+    compact: (grow: boolean) => ({
+        ...(grow
+            ? {
+                  flexGrow: 1,
+                  flexShrink: 0,
+                  minWidth: theme.space.PX_40,
+              }
+            : { width: theme.space.PX_40 }),
         height: theme.space.PX_40,
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: theme.modules.button.BORDER_RADIUS,
         backgroundColor: theme.colors.CONTROL_SECONDARY_BACKGROUND_DEFAULT,
-    },
+    }),
     // VoicePanelStyles `iconBgSelected` and `iconFillSelected`.
     held: { backgroundColor: theme.colors.WHITE },
 }))

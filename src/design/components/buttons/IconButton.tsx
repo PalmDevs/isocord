@@ -34,12 +34,13 @@ export interface IconButtonProps {
     accessibilityLabel?: string
     accessibilityHint?: string
     onPress?: () => void
+    onLongPress?: () => void
     variant?: IconButtonVariant
     size?: ButtonSize
     disabled?: boolean
     /** Swaps the icon for an ellipsis and blocks presses. */
     loading?: boolean
-    /** With a label: stretch the wrapper to fill the parent's main axis. */
+    /** Stretch to fill the parent's main axis (or label wrapper when `label` is set). */
     grow?: boolean
     style?: StyleProp<ViewStyle>
     /** Added to the icon's style, after its size: a turn of the icon alone (MediaKeyboardButtonIcon), for instance. */
@@ -149,9 +150,11 @@ function BaseIconButton({
     accessibilityRole = 'button',
     checked,
     onPress,
+    onLongPress,
     size = 'md',
     disabled = false,
     loading = false,
+    grow = false,
     style,
     iconStyle,
 }: BaseProps) {
@@ -235,6 +238,7 @@ function BaseIconButton({
             disabled={disabled || loading}
             hitSlop={Math.max((MINIMUM_HIT_AREA - config.height) / 2, 0)}
             onPress={onPress}
+            onLongPress={onLongPress}
             onPressIn={() => {
                 pressed.value = 1
             }}
@@ -244,9 +248,9 @@ function BaseIconButton({
             onLayout={event => {
                 width.value = event.nativeEvent.layout.width
             }}
-            style={[styles.button, style]}
+            style={[styles.button(grow), style]}
         >
-            <Animated.View style={[styles.pill(size), pillStyle]}>
+            <Animated.View style={[styles.pill(size, grow), pillStyle]}>
                 {isValidElement(icon) ? (
                     icon
                 ) : (
@@ -286,6 +290,7 @@ export function IconButton({
     const button = (
         <BaseIconButton
             {...props}
+            grow={label === undefined ? grow : false}
             colors={getColors(variant)}
             themeVariant={variant === 'icon-only' ? undefined : variant}
             accessibilityLabel={
@@ -313,7 +318,7 @@ export function IconButton({
 }
 
 export interface ToggleIconButtonProps
-    extends Omit<IconButtonProps, 'variant' | 'label' | 'grow'> {
+    extends Omit<IconButtonProps, 'variant' | 'label'> {
     /** Whether the toggle is on. */
     pressed?: boolean
     /** Icon shown while on; falls back to `icon`. */
@@ -340,10 +345,19 @@ export function ToggleIconButton({
 }
 
 const styles = StyleSheet.create(theme => ({
-    button: { flexShrink: 0, flexGrow: 0, alignSelf: 'center' },
-    pill: (size: ButtonSize) => ({
+    button: (grow: boolean) => ({
+        flexShrink: 0,
+        flexGrow: grow ? 1 : 0,
+        alignSelf: 'center',
+    }),
+    pill: (size: ButtonSize, grow: boolean) => ({
         height: ICON_BUTTON_SIZES[size].height,
-        width: ICON_BUTTON_SIZES[size].height,
+        ...(grow
+            ? {
+                  minWidth: ICON_BUTTON_SIZES[size].height,
+                  alignSelf: 'stretch',
+              }
+            : { width: ICON_BUTTON_SIZES[size].height }),
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: 1,

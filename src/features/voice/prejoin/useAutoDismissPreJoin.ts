@@ -4,8 +4,8 @@ import { serversUiStore } from '../../servers/store'
 import { dismissPreJoin } from './preJoinStore'
 
 /**
- * Dismisses the pre-join card of `guildId`'s channel when it loses its place: a chat sliding in or a pushed screen
- * takes the tab bar it stands on (`noBar`), or another server is selected. `guildId` is null while no pre-join shows.
+ * Dismisses the pre-join card of `guildId`'s channel when it loses its place: a pushed screen or hidden tab bar
+ * takes the bar it stands on (`noBar`), or another server is selected. `guildId` is null while no pre-join shows.
  */
 export function useAutoDismissPreJoin(
     guildId: string | null,

@@ -52,6 +52,7 @@ internal class OverlayBubble(
   private var attached = false
   private var started = false
   private var dragging = false
+  private var multiTouch = false
   /** The bubble is pulled onto the trash target (OverlayBubbleWrap.anchorOn). */
   private var anchored = false
   private var trashing = false
@@ -154,13 +155,18 @@ internal class OverlayBubble(
       MotionEvent.ACTION_DOWN -> {
         springX.cancel()
         springY.cancel()
+        multiTouch = false
         downX = event.rawX
         downY = event.rawY
         startX = params.x
         startY = params.y
       }
+      MotionEvent.ACTION_POINTER_DOWN -> {
+        if (!dragging) multiTouch = true
+      }
       MotionEvent.ACTION_MOVE -> {
-        if (!dragging && !view.disallowed && !trashing &&
+        if (!dragging && !multiTouch && !view.disallowed && !trashing &&
+          event.pointerCount == 1 &&
           hypot(event.rawX - downX, event.rawY - downY) > touchSlop
         ) {
           dragging = true

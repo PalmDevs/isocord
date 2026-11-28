@@ -1,4 +1,5 @@
 import { useSession, useSessionStore } from '../../core/react'
+import { useBottomBarCovered } from '../../design/components/layout/overlayInsets'
 import { VoiceDock } from './panel/dock/VoiceDock'
 import { preJoinClosed, preJoinStore } from './prejoin/preJoinStore'
 import { rtcStore } from './rtc'
@@ -12,6 +13,7 @@ import type { VoiceDockProps } from './panel/dock/VoiceDock'
  */
 export function VoiceOverlay() {
     const session = useSession()
+    const covered = useBottomBarCovered()
     const callChannelId = useSessionStore(rtcStore, state => state.channelId)
     const preJoinGuildId = useSessionStore(preJoinStore, state => state.guildId)
     const preJoinChannelId = useSessionStore(
@@ -38,7 +40,8 @@ export function VoiceOverlay() {
             onExited: () => cards.clearEnded(key),
         })
     }
-    if (cards.call) shown.push({ ...cards.call, behindPreJoin: preJoin })
+    if (cards.call)
+        shown.push({ ...cards.call, behindPreJoin: preJoin && !covered })
     if (preJoin)
         shown.push({
             key: cards.preJoinKey,

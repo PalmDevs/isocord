@@ -12,15 +12,12 @@ import {
     guildVoiceState,
     voiceStatesStore,
 } from '../../../../stores/voiceStates'
-import { rtcStore } from '../../rtc'
+import { rtcStore, setFocusedVideo } from '../../rtc'
 import { streamsStore } from '../../streams'
 import type { SharedValue } from 'react-native-reanimated'
+import type { FocusTarget } from '../../rtc'
 
-/** A video the panel can show over its whole grid: a camera, or the stream we watch or own. */
-export interface FocusTarget {
-    kind: 'camera' | 'stream'
-    userId: string
-}
+export type { FocusTarget }
 
 export interface Rect {
     x: number
@@ -124,12 +121,15 @@ function shrink(
  * whole grid with LAYOUT_PHYSICS, as the reference's layout transition does, and back on close.
  */
 export function usePanelFocus(area: Rect): PanelFocus {
-    const [target, setTarget] = useState<FocusTarget | null>(null)
+    const session = useSession()
+    const [target, setTarget] = useState<FocusTarget | null>(
+        () => session.get(rtcStore).getState().focused,
+    )
     const tiles = useSharedValue<Record<string, Rect>>({})
     const scrollY = useSharedValue(0)
     const from = useSharedValue<Rect>(area)
-    const progress = useSharedValue(0)
-    const [covered, setCovered] = useState(false)
+    const progress = useSharedValue(target !== null ? 1 : 0)
+    const [covered, setCovered] = useState(target !== null)
     const [ending, setEnding] = useState(false)
     const [closing, setClosing] = useState(false)
     const live = useTargetLive(target)
@@ -139,6 +139,7 @@ export function usePanelFocus(area: Rect): PanelFocus {
     useEffect(() => {
         if (target === null || live === 'live') return
         setCovered(false)
+        setFocusedVideo(session, null)
         if (live === 'closed' && focusKey(target) in tiles.get()) {
             setClosing(true)
             shrink({ tiles, scrollY, from, progress }, target, setTarget)
@@ -147,7 +148,7 @@ export function usePanelFocus(area: Rect): PanelFocus {
             cancelAnimation(progress)
             setEnding(true)
         }
-    }, [target, live, tiles, scrollY, from, progress])
+    }, [session, target, live, tiles, scrollY, from, progress])
     return {
         target,
         tiles,
@@ -159,6 +160,7 @@ export function usePanelFocus(area: Rect): PanelFocus {
         closing,
         ending,
         ended: () => {
+            setFocusedVideo(session, null)
             setEnding(false)
             setTarget(null)
         },
@@ -174,11 +176,13 @@ export function usePanelFocus(area: Rect): PanelFocus {
             setEnding(false)
             setClosing(false)
             setTarget(next)
+            setFocusedVideo(session, next)
         },
         close: () => {
             if (!target || ending) return
             setCovered(false)
             setClosing(true)
+            setFocusedVideo(session, null)
             shrink({ tiles, scrollY, from, progress }, target, setTarget)
         },
     }

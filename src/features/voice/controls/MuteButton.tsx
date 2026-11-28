@@ -7,7 +7,13 @@ import { toggleSelfMute } from '../actions'
 import { rtcStore } from '../rtc'
 
 /** The microphone toggle. A server mute without permission to speak locks it. */
-export function MuteButton({ channelId }: { channelId: string }) {
+export function MuteButton({
+    channelId,
+    grow = false,
+}: {
+    channelId: string
+    grow?: boolean
+}) {
     const session = useSession()
     const permissions = useChannelPermissions(channelId)
     const canSpeak = (permissions & Permission.SPEAK) !== 0n
@@ -18,6 +24,7 @@ export function MuteButton({ channelId }: { channelId: string }) {
     return (
         <ToggleIconButton
             size="md"
+            grow={grow}
             icon="MicrophoneIcon"
             selectedIcon="MicrophoneDenyIcon"
             pressed={muted}

@@ -67,7 +67,13 @@ export interface DockMotion {
 }
 
 /** The card's frame for one mode. */
-export function frameOf(geometry: DockGeometry, open: boolean) {
+export function frameOf(
+    geometry: Pick<
+        DockGeometry,
+        'width' | 'height' | 'collapsedHeight' | 'restBottom'
+    >,
+    open: boolean,
+) {
     'worklet'
     return open
         ? { height: geometry.height, width: geometry.width, offset: 0 }

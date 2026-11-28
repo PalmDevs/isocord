@@ -157,7 +157,7 @@ export function VoiceParticipants({
         >
             {entries.map(entry => (
                 <AnimatedEnterExitItem
-                    key={entry.key}
+                    key={`${channelId}:${entry.key}`}
                     animateHeight
                     entering={entry.enter ? undefined : null}
                     leaving={entry.leaving}

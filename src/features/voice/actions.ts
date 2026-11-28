@@ -243,9 +243,11 @@ export function toggleSelfDeaf(session: Session): void {
 
 /** Camera on or off. Native asks for the CAMERA permission and answers a refusal with an error event. */
 export function setVideo(session: Session, on: boolean): void {
-    const { channelId } = session.get(rtcStore).getState()
+    const { channelId, focused } = session.get(rtcStore).getState()
     if (!channelId) return
     if (on && !can(session, channelId, Permission.STREAM)) return
     native?.setVideo(on)
+    if (!on && focused?.kind === 'camera' && focused.userId === session.userId)
+        session.get(rtcStore).setState({ focused: null })
     setFlags(session, { selfVideo: on })
 }

@@ -1,6 +1,13 @@
 import { createStore } from 'zustand/vanilla'
 import { defineStore } from '../../core/session'
+import type { Session } from '../../core/session'
 import type { AudioEndpoint } from '../../native/voiceTypes'
+
+/** A video the panel or PIP focuses: a camera, or a watched Go Live stream. */
+export interface FocusTarget {
+    kind: 'camera' | 'stream'
+    userId: string
+}
 
 declare module '../../core/gateway/events' {
     interface GatewayEvents {
@@ -52,6 +59,8 @@ export interface RtcState {
     lastSpeaker: string | null
     /** Users sending camera video. */
     video: readonly string[]
+    /** Focused video in the panel or PIP, null when none. */
+    focused: FocusTarget | null
     endpoints: readonly AudioEndpoint[]
     currentEndpoint: string | null
     /** Rejoins since the call last connected, capped by `MAX_REJOINS`. */
@@ -76,6 +85,7 @@ export const idleRtc = (
     speaking: [],
     lastSpeaker: null,
     video: [],
+    focused: null,
     endpoints: [],
     currentEndpoint: null,
     rejoins: 0,
@@ -85,3 +95,11 @@ export const idleRtc = (
 export const rtcStore = defineStore('rtc', () =>
     createStore<RtcState>(() => idleRtc({ selfMute: false, selfDeaf: false })),
 )
+
+/** Sets the focused camera or watched stream for the call. */
+export function setFocusedVideo(
+    session: Session,
+    focused: FocusTarget | null,
+): void {
+    session.get(rtcStore).setState({ focused })
+}

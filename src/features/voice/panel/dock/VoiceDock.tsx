@@ -4,7 +4,7 @@ import { GestureDetector } from 'react-native-gesture-handler'
 import { useDerivedValue, withSpring } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
-import { useSession } from '../../../../core/react'
+import { useSession, useSessionStore } from '../../../../core/react'
 import { NAV_BAR_HEIGHT } from '../../../../design/components/layout/navBarHeight'
 import {
     useBottomBarCovered,
@@ -16,6 +16,7 @@ import { t } from '../../../../i18n'
 import { PreJoinLayer } from '../../prejoin/PreJoinLayer'
 import { dismissPreJoin } from '../../prejoin/preJoinStore'
 import { useAutoDismissPreJoin } from '../../prejoin/useAutoDismissPreJoin'
+import { rtcStore } from '../../rtc'
 import { usePanelRequest } from '../panelRequest'
 import { useCollapseOnBack } from '../useCollapseOnBack'
 import { useEndedStreamWatch } from '../useEndedStreamWatch'
@@ -31,11 +32,11 @@ import {
     DOCK_GUTTER,
     DOCK_HANDLE_AREA,
     PIP_CHANNEL_INPUT_HEIGHT,
-    PIP_MAX_WIDTH_RATIO,
     PIP_PADDING,
     PIP_WINDOW_OFFSET,
 } from './dockConstants'
 import { useCardPresence } from './useCardPresence'
+import { useDockBackPreview } from './useDockBackPreview'
 import { useDockMode } from './useDockMode'
 import { useDockMotion } from './useDockMotion'
 import { usePipPan } from './usePipPan'
@@ -105,7 +106,14 @@ function useCardMotion(behindPreJoin: boolean, preJoin: boolean) {
         ...usePipBounds(),
     }
     const motion = useDockMotion(geometry, preJoin)
-    return { motion, mode, noBar, onControlsHeight: setControlsHeight }
+    return {
+        motion,
+        mode,
+        barHeight,
+        covered,
+        noBar,
+        onControlsHeight: setControlsHeight,
+    }
 }
 
 /**
@@ -152,29 +160,40 @@ export function VoiceDock({
 }: VoiceDockProps) {
     const session = useSession()
     const preJoin = preJoinGuildId !== null
-    const { motion, mode, noBar, onControlsHeight } = useCardMotion(
-        behindPreJoin,
-        preJoin,
-    )
-    const presence = useCardPresence(closing, onExited)
+    const { motion, mode, barHeight, covered, noBar, onControlsHeight } =
+        useCardMotion(behindPreJoin, preJoin)
+    const hidden = closing || (preJoin && covered)
+    const presence = useCardPresence(closing, hidden, onExited)
     const morph = usePreJoinMorph(motion, preJoinGuildId)
-    // The panel stays open over a chat. It minimizes once collapsed. A pre-join leaves instead. Held while closing,
-    // so an ended call leaves the PIP as the PIP.
+    // The panel stays open over a chat. It minimizes once collapsed. A pre-join hides over a chat and returns with
+    // the bar. Held while closing, so an ended call leaves the PIP as the PIP.
     const pipShown = useHeldWhile(
         mode.minimized && !motion.open && !preJoin,
         closing,
     )
     const dismiss = () => dismissPreJoin(session)
+    const focused = useSessionStore(rtcStore, state => state.focused !== null)
+    const markCollapsed = useDockBackPreview(!preJoin && motion.open, motion, {
+        minimized: mode.minimized,
+        focused,
+    })
+    const collapse = () => {
+        markCollapsed()
+        motion.collapse()
+    }
     useCardInset(
         channelId,
         preJoin ? morph.height : motion.geometry.collapsedHeight,
         { closing, hidden: !preJoin && (mode.userMinimized || behindPreJoin) },
     )
     useCollapseOnBack(
-        preJoin ? !closing : motion.open,
-        preJoin ? dismiss : motion.collapse,
+        preJoin ? !hidden : motion.open,
+        preJoin ? dismiss : collapse,
     )
-    useAutoDismissPreJoin(preJoin && !closing ? preJoinGuildId : null, noBar)
+    useAutoDismissPreJoin(
+        preJoin && !closing ? preJoinGuildId : null,
+        barHeight === 0,
+    )
     useLocalVolumes()
     useEndedStreamWatch()
     // Expanding the call overlay opens the panel here, as a tap on the PIP does.
@@ -196,7 +215,7 @@ export function VoiceDock({
     }, [pip, pipDragX, pipDragY, pipShown])
     const preJoinHidden = useDerivedValue(() => 1 - motion.preJoin.get())
     return (
-        <DockCard motion={motion} presence={presence} closing={closing}>
+        <DockCard motion={motion} presence={presence} hidden={hidden}>
             <CallLayers
                 motion={motion}
                 mode={mode}
@@ -216,7 +235,7 @@ export function VoiceDock({
             {morph.guildId !== null && (
                 <MorphLayer
                     hidden={preJoinHidden}
-                    shown={preJoin}
+                    shown={preJoin && !covered}
                     style={styles.preJoinLayer(motion.geometry.width)}
                 >
                     <PreJoinLayer
@@ -298,12 +317,24 @@ function CallLayers({
                 hidden={pipHidden}
                 shown={state === 'pip'}
                 pointerEvents="box-none"
-                style={styles.pipLayer(motion.geometry.width)}
+                style={styles.pipLayer(
+                    motion.geometry.width - 2 * motion.geometry.pipSide,
+                )}
             >
                 <GestureDetector gesture={pipPan}>
                     <View collapsable={false}>
                         <VoicePip
                             channelId={channelId}
+                            active={state === 'pip'}
+                            pipSize={motion.pipSize}
+                            maxSize={{
+                                width:
+                                    motion.geometry.width -
+                                    2 * motion.geometry.pipSide,
+                                height:
+                                    motion.geometry.pipBottom -
+                                    motion.geometry.pipTop,
+                            }}
                             onPress={onPipPress}
                             onSize={size => motion.pipSize.set(size)}
                         />
@@ -319,10 +350,10 @@ const styles = StyleSheet.create({
         ...StyleSheet.absoluteFillObject,
         alignItems: 'center',
     },
-    // As wide as the PIP may get, so the card's width never limits the measured contents.
-    pipLayer: (screenWidth: number) => ({
+    // As wide as the PIP bounds allow, so the card's width never limits the measured or pinched contents.
+    pipLayer: (width: number) => ({
         position: 'absolute',
-        width: screenWidth * PIP_MAX_WIDTH_RATIO,
+        width,
         alignItems: 'center',
     }),
     // On the card's bottom edge, where the dock's controls take over: a shrinking card clips its top.

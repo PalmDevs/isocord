@@ -17,12 +17,13 @@ export interface CardPresence {
 }
 
 /**
- * Returns the card's presence. It enters on mount and leaves while `closing`, as AlertPile's cards do (MODAL_SPRING
- * between shown and MODAL_HIDDEN). `onExited` runs once it has left. Reduced motion skips the springs, as AlertPile
- * does.
+ * Returns the card's presence. It enters on mount, hides while `hidden`, and leaves while `closing`, as
+ * AlertPile's cards do (MODAL_SPRING between shown and MODAL_HIDDEN). `onExited` runs once it leaves for `closing`.
+ * Reduced motion skips the springs, as AlertPile does.
  */
 export function useCardPresence(
     closing: boolean,
+    hidden: boolean,
     onExited?: () => void,
 ): CardPresence {
     const reducedMotion = useReducedMotion()
@@ -32,23 +33,24 @@ export function useCardPresence(
     useEffect(() => {
         const done = () => exited()
         if (reducedMotion) {
-            shown.set(closing ? 0 : 1)
+            shown.set(closing || hidden ? 0 : 1)
             drag.set(0)
             if (closing) done()
             return
         }
-        if (!closing) {
+        if (!closing && !hidden) {
             shown.set(withSpring(1, MODAL_SPRING))
             drag.set(withSpring(0, MODAL_SPRING))
             return
         }
+        if (!closing) drag.set(withSpring(0, MODAL_SPRING))
         shown.set(
             withSpring(0, MODAL_SPRING, finished => {
                 'worklet'
-                if (finished) scheduleOnRN(done)
+                if (finished && closing) scheduleOnRN(done)
             }),
         )
-    }, [shown, drag, reducedMotion, closing])
+    }, [shown, drag, reducedMotion, closing, hidden])
     return { shown, drag }
 }
 
