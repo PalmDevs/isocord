@@ -145,7 +145,7 @@ interface ChannelRowProps {
     thread?: { first: boolean; last: boolean }
 }
 
-/** A channel row's tap and long press, shared by the row and its voice users. */
+/** A channel row's tap and long press. */
 function useChannelPress(guildId: string, id: string) {
     const session = useSession()
     const navigation = useNavigation()
@@ -267,14 +267,9 @@ function ChannelItem({ guildId, id, joinedAck, thread }: ChannelRowProps) {
                     )}
                 </RipplePressable>
             </View>
-            {/* VoiceChannel: the users are children of the channel's pressable. */}
+            {/* VoiceChannel: participant rows open profiles, unlike the reference's channel pressable. */}
             {isVoice(channel) && (
-                <VoiceParticipants
-                    guildId={guildId}
-                    channelId={id}
-                    onPress={onPress}
-                    onLongPress={onLongPress}
-                />
+                <VoiceParticipants guildId={guildId} channelId={id} />
             )}
         </>
     )

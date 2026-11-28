@@ -1,18 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import Animated, {
-    Easing,
     FadeIn,
     FadeOut,
     useAnimatedStyle,
+    useReducedMotion,
     useSharedValue,
     withTiming,
 } from 'react-native-reanimated'
 import { StyleSheet } from 'react-native-unistyles'
 import { scheduleOnRN } from 'react-native-worklets'
-import { ROW_ENTER_EXIT_TIMING } from '../tokens/motion'
+import { FADE_TIMING, ROW_ENTER_EXIT_TIMING } from '../tokens/motion'
 import type { ComponentProps, ReactNode } from 'react'
 import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native'
+import type { WithTimingConfig } from 'react-native-reanimated'
 
 type Entering = ComponentProps<typeof Animated.View>['entering']
 type Exiting = ComponentProps<typeof Animated.View>['exiting']
@@ -43,25 +44,110 @@ export function AnimatedEnterExitItem({
     exiting = FadeOut,
     style,
     animateHeight,
-    leaving = false,
+    leaving,
     onExited,
 }: AnimatedEnterExitItemProps) {
     if (animateHeight)
         return (
             <HeightItem
                 enter={entering !== null}
-                leaving={leaving}
+                leaving={leaving ?? false}
                 onExited={onExited}
                 style={style}
             >
                 {children}
             </HeightItem>
         )
+    if (leaving !== undefined || onExited !== undefined)
+        return (
+            <FadeItem
+                enter={entering !== null}
+                leaving={leaving ?? false}
+                onExited={onExited}
+                style={style}
+            >
+                {children}
+            </FadeItem>
+        )
     return (
         <Animated.View
             entering={entering ?? undefined}
             exiting={exiting ?? undefined}
             style={style}
+        >
+            {children}
+        </Animated.View>
+    )
+}
+
+/** Drives enter/exit `progress` once `ready`, without restarting `withTiming` when `onExited` changes. */
+function useEnterExitProgress(
+    enter: boolean,
+    leaving: boolean,
+    ready: boolean,
+    timing: WithTimingConfig,
+    onExited?: () => void,
+) {
+    const reducedMotion = useReducedMotion()
+    const startsCollapsed = enter && !reducedMotion
+    const progress = useSharedValue(startsCollapsed ? 0 : 1)
+    const onExitedRef = useRef(onExited)
+    onExitedRef.current = onExited
+    // Keeps identity so exit effects do not restart when the parent re-renders.
+    const notifyExited = useCallback(() => onExitedRef.current?.(), [])
+
+    useEffect(() => {
+        if (reducedMotion) {
+            progress.set(leaving ? 0 : 1)
+            if (leaving) notifyExited()
+            return
+        }
+        if (!ready) return
+        if (leaving) {
+            progress.set(
+                withTiming(0, timing, finished => {
+                    'worklet'
+                    if (finished) scheduleOnRN(notifyExited)
+                }),
+            )
+            return
+        }
+        if (progress.get() !== 1) progress.set(withTiming(1, timing))
+    }, [ready, leaving, reducedMotion, timing, progress, notifyExited])
+
+    return { progress, startsCollapsed }
+}
+
+/** Fades an item in on mount when `enter`, and out while `leaving`, then calls `onExited`. */
+function FadeItem({
+    children,
+    enter,
+    leaving,
+    onExited,
+    style,
+}: {
+    children?: ReactNode
+    enter: boolean
+    leaving: boolean
+    onExited?: () => void
+    style?: StyleProp<ViewStyle>
+}) {
+    const { progress } = useEnterExitProgress(
+        enter,
+        leaving,
+        true,
+        FADE_TIMING,
+        onExited,
+    )
+
+    const animated = useAnimatedStyle(() => ({
+        opacity: progress.get(),
+    }))
+
+    return (
+        <Animated.View
+            pointerEvents={leaving ? 'none' : 'auto'}
+            style={[style, animated]}
         >
             {children}
         </Animated.View>
@@ -85,25 +171,16 @@ function HeightItem({
     onExited?: () => void
     style?: StyleProp<ViewStyle>
 }) {
-    const progress = useSharedValue(enter ? 0 : 1)
     const height = useSharedValue(UNMEASURED)
     const [measured, setMeasured] = useState(false)
-
     // Runs after commit so entering items have their animated style attached before growing in.
-    useEffect(() => {
-        if (!measured) return
-        if (leaving) {
-            progress.set(
-                withTiming(0, ROW_ENTER_EXIT_TIMING, finished => {
-                    'worklet'
-                    if (finished && onExited) scheduleOnRN(onExited)
-                }),
-            )
-            return
-        }
-        if (progress.get() !== 1)
-            progress.set(withTiming(1, ROW_ENTER_EXIT_TIMING))
-    }, [measured, leaving, progress, onExited])
+    const { progress, startsCollapsed } = useEnterExitProgress(
+        enter,
+        leaving,
+        measured,
+        ROW_ENTER_EXIT_TIMING,
+        onExited,
+    )
 
     const onLayout = (event: LayoutChangeEvent) => {
         const next = event.nativeEvent.layout.height
@@ -120,17 +197,20 @@ function HeightItem({
                 ? { opacity: 0, height: 0 }
                 : { opacity: 1 }
         return {
-            opacity: Easing.cubic(progress.get()),
+            opacity: progress.get(),
             height: natural * progress.get(),
         }
     })
 
     return (
-        <Animated.View style={[styles.clip, style, animated]}>
+        <Animated.View
+            pointerEvents={leaving ? 'none' : 'auto'}
+            style={[styles.clip, style, animated]}
+        >
             {/* Absolute while entering or once measured, so a clipped box never squeezes the child. */}
             <View
                 onLayout={onLayout}
-                style={(enter || measured) && styles.measure}
+                style={(startsCollapsed || measured) && styles.measure}
             >
                 {children}
             </View>
@@ -217,11 +297,13 @@ export function useEnterExitItems<T>(
         setState(current)
     }
     const onExited = (key: string) =>
-        setState(previous => ({
-            ...previous,
-            entries: previous.entries.filter(
+        setState(previous => {
+            const entries = previous.entries.filter(
                 entry => entry.key !== key || !entry.leaving,
-            ),
-        }))
+            )
+            return entries.length === previous.entries.length
+                ? previous
+                : { ...previous, entries }
+        })
     return { entries: current.entries, onExited }
 }

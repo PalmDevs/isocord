@@ -2,10 +2,6 @@ import { useEffect } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { useSession, useSessionStore } from '../../../core/react'
-import {
-    AnimatedEnterExitItem,
-    useEnterExitItems,
-} from '../../../design/components/AnimatedEnterExitItem'
 import { Avatar } from '../../../design/components/avatars/Avatar'
 import { RipplePressable } from '../../../design/components/buttons/RipplePressable'
 import { Text } from '../../../design/components/Text'
@@ -19,6 +15,7 @@ import {
     voiceStatesStore,
 } from '../../../stores/voiceStates'
 import { authorStyle } from '../../chat/author'
+import { openProfileSheet } from '../../userProfile/openProfileSheet'
 import { localVolumesStore } from '../localVolumes'
 import { rtcStore } from '../rtc'
 import { watchStream } from '../streamActions'
@@ -41,8 +38,8 @@ const SPEAKING_RING = 2
 const STATE_ICON_SIZE = 14
 
 /**
- * VoiceUserItem: avatar, name and server tag, then mute, deafen, video and LIVE. A streaming user in our channel
- * can be watched (StreamingUserRow).
+ * VoiceUserItem: avatar, name and server tag, then mute, deafen, video and LIVE. Tapping opens the user's profile
+ * (our addition; the reference leaves taps on the channel). A streaming user in our channel can be watched.
  */
 function VoiceParticipant({ voice }: { voice: VoiceState }) {
     const session = useSession()
@@ -69,8 +66,20 @@ function VoiceParticipant({ voice }: { voice: VoiceState }) {
             voice.userId !== session.userId &&
             state.channelId === voice.channelId,
     )
+    const name = displayName(user, member?.nick)
     return (
-        <View style={styles.participant}>
+        <RipplePressable
+            accessibilityRole="button"
+            accessibilityLabel={name}
+            onPress={() =>
+                openProfileSheet(
+                    session,
+                    voice.userId,
+                    voice.guildId ?? undefined,
+                )
+            }
+            style={styles.participant}
+        >
             <View>
                 <Avatar
                     user={user ?? { id: voice.userId, avatar: null }}
@@ -80,7 +89,7 @@ function VoiceParticipant({ voice }: { voice: VoiceState }) {
             </View>
             <VoiceUserName
                 user={user}
-                name={displayName(user, member?.nick)}
+                name={name}
                 color={authorStyle(guild, member).color}
             />
             <VoiceStateIcons
@@ -113,78 +122,52 @@ function VoiceParticipant({ voice }: { voice: VoiceState }) {
                     </Text>
                 </RipplePressable>
             )}
-        </View>
+        </RipplePressable>
     )
 }
 
-/**
- * VoiceUsers: who is in a voice channel, under its row in the channel list. They sit inside the reference's
- * channel pressable, so a tap or long press acts on the channel. Rows grow in as users join and shrink out as they
- * leave (our addition).
- */
+/** VoiceUsers: who is in a voice channel, under its row in the channel list. */
 export function VoiceParticipants({
     guildId,
     channelId,
-    onPress,
-    onLongPress,
 }: {
     guildId: string
     channelId: string
-    onPress: () => void
-    onLongPress: () => void
 }) {
     const session = useSession()
     const states = useSessionStore(voiceStatesStore, state =>
         channelVoiceStates(state, channelId),
-    )
-    const { entries, onExited } = useEnterExitItems(
-        states,
-        voice => voice.userId,
-        channelId,
     )
     const userIds = states.map(state => state.userId).join()
     // Voice states carry no names, so members the client has not loaded are asked for.
     useEffect(() => {
         if (userIds) requestMembers(session, guildId, userIds.split(','))
     }, [session, guildId, userIds])
-    if (entries.length === 0) return null
+    if (states.length === 0) return null
     return (
-        <RipplePressable
-            accessibilityRole="button"
-            onPress={onPress}
-            onLongPress={onLongPress}
-            style={styles.list}
-        >
-            {entries.map(entry => (
-                <AnimatedEnterExitItem
-                    key={`${channelId}:${entry.key}`}
-                    animateHeight
-                    entering={entry.enter ? undefined : null}
-                    leaving={entry.leaving}
-                    onExited={() => onExited(entry.key)}
-                >
-                    <VoiceParticipant voice={entry.item} />
-                </AnimatedEnterExitItem>
+        <View style={styles.list}>
+            {states.map(voice => (
+                <VoiceParticipant key={voice.userId} voice={voice} />
             ))}
-        </RipplePressable>
+        </View>
     )
 }
 
 const styles = StyleSheet.create(theme => ({
-    // VoiceChannel voiceStates (VOICE_USERS_MARGIN_TOP and _BOTTOM), and VoiceUsersItem's paddingRight inside the
-    // channel's horizontal margin.
+    // VoiceChannel voiceStates (VOICE_USERS_MARGIN_TOP and _BOTTOM); left/right padding lives on each row's ripple.
     list: {
-        marginLeft: PARTICIPANTS_MARGIN + theme.space.PX_8,
+        marginLeft: PARTICIPANTS_MARGIN + theme.space.PX_4,
         marginTop: -theme.space.PX_4,
         marginBottom: PARTICIPANTS_MARGIN_BOTTOM,
         marginRight: theme.space.PX_8,
-        paddingRight: theme.space.PX_8,
-        borderRadius: theme.modules.mobile.CHANNEL_ITEM_RADIUS,
     },
     participant: {
         flexDirection: 'row',
         alignItems: 'center',
         paddingVertical: PARTICIPANT_PADDING,
+        paddingLeft: theme.space.PX_4,
+        paddingRight: theme.space.PX_8,
+        borderRadius: theme.modules.mobile.CHANNEL_ITEM_RADIUS,
     },
     speaking: {
         position: 'absolute',
