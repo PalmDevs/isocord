@@ -265,12 +265,6 @@ export class GatewaySocket {
             log.info(`Reconnecting in ${payload} ms`)
             return
         }
-        if (
-            kind === gateway.eventState &&
-            payload === gateway.stateConnecting
-        ) {
-            this.preIdentified = false
-        }
         // State transitions, identify prompts, and dispatches share one FIFO queue so causal ordering holds.
         this.queue.push({ kind, payload })
         this.scheduleDrain()
@@ -315,7 +309,13 @@ export class GatewaySocket {
 
     private handleQueued(item: QueuedEvent): void {
         if (item.kind === gateway.eventState) {
+            if (item.payload !== gateway.stateConnecting)
+                this.preIdentified = false
             this.setState(item.payload as ConnectionState)
+            return
+        }
+        if (item.kind === gateway.eventSessionCleared) {
+            this.sessionId = null
             return
         }
         if (item.kind === gateway.eventAuthFailed) {
@@ -325,12 +325,8 @@ export class GatewaySocket {
             return
         }
         if (item.kind === gateway.eventNeedIdentify) {
-            if (
-                this.preIdentified ||
-                this.sessionId ||
-                this.nativeId === null ||
-                this.closed
-            )
+            this.sessionId = null
+            if (this.preIdentified || this.nativeId === null || this.closed)
                 return
             this.setState(gateway.stateIdentifying as ConnectionState)
             nativeGateway.sendIdentify(

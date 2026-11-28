@@ -154,6 +154,7 @@ class HybridIsocordConstants : HybridIsocordConstantsSpec() {
       eventDispatch = GatewayEventKind.DISPATCH,
       eventAuthFailed = GatewayEventKind.AUTH_FAILED,
       eventNeedIdentify = GatewayEventKind.NEED_IDENTIFY,
+      eventSessionCleared = GatewayEventKind.SESSION_CLEARED,
       eventReadyBytes = GatewayEventKind.READY_BYTES,
       eventHello = GatewayEventKind.HELLO,
       eventReconnecting = GatewayEventKind.RECONNECTING,

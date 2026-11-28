@@ -120,6 +120,7 @@ export interface GatewayConstants {
     eventDispatch: string
     eventAuthFailed: string
     eventNeedIdentify: string
+    eventSessionCleared: string
     eventReadyBytes: string
     eventHello: string
     eventReconnecting: string

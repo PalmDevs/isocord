@@ -14,6 +14,7 @@ const GATEWAY_CONSTANTS = {
     eventDispatch: 'dispatch',
     eventAuthFailed: 'authFailed',
     eventNeedIdentify: 'needIdentify',
+    eventSessionCleared: 'sessionCleared',
     eventReadyBytes: 'readyBytes',
     eventHello: 'hello',
     eventReconnecting: 'reconnecting',
@@ -209,5 +210,42 @@ describe('native gateway bridge', () => {
             'ISOCORD_READY_GUILD_BATCH',
             'ISOCORD_READY_COMPLETE',
         ])
+    })
+
+    test('re-identifies after sessionCleared and needIdentify following a failed resume', async () => {
+        await drained()
+        listener?.(
+            activeId,
+            'dispatch',
+            JSON.stringify({
+                op: 0,
+                s: 1,
+                t: 'ISOCORD_READY_START',
+                d: {
+                    session_id: 'sid-1',
+                    resume_gateway_url: 'wss://resume',
+                    user: {
+                        id: 'u1',
+                        username: 'me',
+                        global_name: null,
+                        avatar: null,
+                        discriminator: '0',
+                    },
+                    guild_ids: [],
+                },
+            }),
+        )
+        await drained()
+        expect(socket.currentSessionId).toBe('sid-1')
+
+        // Simulate native INVALID_SESSION(false) clearing the session and requesting a fresh IDENTIFY.
+        listener?.(activeId, 'sessionCleared', '')
+        listener?.(activeId, 'state', 'connecting')
+        listener?.(activeId, 'needIdentify', '')
+        await drained()
+
+        expect(socket.currentSessionId).toBeNull()
+        expect(identified).toHaveLength(1)
+        expect(parsed(identified)[0].op).toBe(Opcode.IDENTIFY)
     })
 })

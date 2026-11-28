@@ -44,6 +44,7 @@ class GatewayInstanceTest {
       val text = utf8.toString(StandardCharsets.UTF_8)
       return when {
         text.contains("\"op\":10") -> EnvelopeInfo(10, false, 0, null, null, null, 41_250, false)
+        text.contains("\"op\":9") -> EnvelopeInfo(9, false, 0, null, null, null, 0, text.contains("true"))
         text.contains("\"t\":\"READY\"") -> EnvelopeInfo(0, true, 1, "READY", "sid-1", "wss://resume", 0, false)
         text.contains("\"t\":\"RESUMED\"") -> EnvelopeInfo(0, true, 2, "RESUMED", null, null, 0, false)
         else -> null
@@ -157,5 +158,58 @@ class GatewayInstanceTest {
     gw2.destroy()
     scope1.cancel()
     scope2.cancel()
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun invalidSessionAfterPauseClearsSessionAndWaitsToHeartbeatUntilIdentify() {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    val transport = FakeTransport()
+    val delays = FakeDelays()
+    val events = mutableListOf<Triple<Int, String, String>>()
+    val gw =
+      GatewayInstance(
+        1,
+        { id, kind, payload -> events.add(Triple(id, kind, payload)) },
+        transport,
+        StubParser,
+        noOpDecompressor,
+        scope,
+        delayFn = delays::wait,
+      )
+
+    gw.connect("wss://gateway.discord.gg", "tok", true)
+    val (h1, l1) = transport.opened[0]
+    gw.prepareIdentify("""{"op":2}""")
+    l1.onMessage(h1, """{"op":10,"d":{"heartbeat_interval":41250}}""")
+    l1.onMessage(h1, """{"op":0,"s":1,"t":"READY","d":{"session_id":"sid-1"}}""")
+
+    gw.pause(4000)
+    gw.resumeFromPause()
+    val (h2, l2) = transport.opened[1]
+    l2.onMessage(h2, """{"op":10,"d":{"heartbeat_interval":41250}}""")
+    assertTrue(h2.sent.any { it.contains("\"op\":6") })
+
+    // Server rejects resume -> native clears session and reconnects.
+    l2.onMessage(h2, """{"op":9,"d":false}""")
+    assertTrue(events.any { it.second == GatewayEventKind.SESSION_CLEARED })
+    assertEquals(3, transport.opened.size)
+    val (h3, l3) = transport.opened[2]
+
+    // HELLO arrives: native requests IDENTIFY and must NOT start heartbeat timer yet.
+    l3.onMessage(h3, """{"op":10,"d":{"heartbeat_interval":41250}}""")
+    assertTrue(events.any { it.second == GatewayEventKind.NEED_IDENTIFY })
+    delays.triggerMatching { it <= 41_250L }
+    assertTrue(h3.sent.isEmpty())
+
+    // Once JS sends IDENTIFY, heartbeat starts.
+    gw.sendIdentify("""{"op":2,"d":{}}""")
+    assertEquals(1, h3.sent.size)
+    assertTrue(h3.sent[0].contains("\"op\":2"))
+    delays.triggerMatching { it <= 41_250L }
+    assertTrue(h3.sent.any { it.contains("\"op\":40") })
+
+    gw.destroy()
+    scope.cancel()
   }
 }

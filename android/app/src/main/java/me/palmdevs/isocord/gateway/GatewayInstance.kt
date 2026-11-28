@@ -50,6 +50,7 @@ object GatewayEventKind {
   const val DISPATCH = "dispatch"
   const val AUTH_FAILED = "authFailed"
   const val NEED_IDENTIFY = "needIdentify"
+  const val SESSION_CLEARED = "sessionCleared"
   const val READY_BYTES = "readyBytes"
   const val HELLO = "hello"
   const val RECONNECTING = "reconnecting"
@@ -231,6 +232,7 @@ class GatewayInstance(
         seq = 0L
         setState(GatewayStateWire.IDENTIFYING)
         socket?.send(payload)
+        startHeartbeat(heartbeatIntervalMs)
         Log.i(TAG, "IDENTIFY sent on prepare, HELLO came first")
       } else if (state == GatewayStateWire.CONNECTING) {
         preparedIdentify = payload
@@ -247,6 +249,7 @@ class GatewayInstance(
       seq = 0L
       setState(GatewayStateWire.IDENTIFYING)
       socket?.send(payload)
+      startHeartbeat(heartbeatIntervalMs)
     }
   }
 
@@ -367,17 +370,14 @@ class GatewayInstance(
       }
       GatewayOp.INVALID_SESSION -> {
         Log.w(TAG, "Invalid session, resumable: ${env.resumable}")
-        if (!env.resumable) {
-          sessionId = null
-          resumeUrl = null
-        }
+        if (!env.resumable) clearSession()
         reconnect()
       }
     }
   }
 
   private fun onHello(intervalMs: Long) {
-    startHeartbeat(intervalMs)
+    heartbeatIntervalMs = intervalMs
     val sid = sessionId
     if (sid != null) {
       setState(GatewayStateWire.RESUMING)
@@ -391,6 +391,7 @@ class GatewayInstance(
           }
         }.toString()
       socket?.send(payload)
+      startHeartbeat(intervalMs)
       return
     }
     val prepared = preparedIdentify
@@ -399,6 +400,7 @@ class GatewayInstance(
       seq = 0L
       setState(GatewayStateWire.IDENTIFYING)
       socket?.send(prepared)
+      startHeartbeat(intervalMs)
       Log.i(TAG, "IDENTIFY sent natively on HELLO")
     } else {
       awaitingIdentify = true
@@ -445,11 +447,21 @@ class GatewayInstance(
 
   private fun scheduleHeartbeat(delayMs: Long) {
     heartbeatJob?.cancel()
-    heartbeatJob =
+    lateinit var self: Job
+    self =
       scope.launch {
         delayFn(delayMs)
+        if (!isActive) return@launch
         inbox.trySend {
-          if (!isActive || closed.get() || paused || socket == null) return@trySend
+          if (
+            heartbeatJob !== self ||
+            closed.get() ||
+            paused ||
+            socket == null ||
+            state == GatewayStateWire.CONNECTING ||
+            state == GatewayStateWire.DISCONNECTED
+          )
+            return@trySend
           if (!heartbeatAcked) {
             Log.w(TAG, "Heartbeat not acknowledged, reconnecting")
             reconnect()
@@ -459,6 +471,7 @@ class GatewayInstance(
           scheduleHeartbeat(heartbeatIntervalMs)
         }
       }
+    heartbeatJob = self
   }
 
   private fun sendHeartbeat() {
@@ -489,8 +502,7 @@ class GatewayInstance(
       return
     }
     if (code == GatewayClose.INVALID_SEQ || code == GatewayClose.SESSION_TIMED_OUT) {
-      sessionId = null
-      resumeUrl = null
+      clearSession()
     }
     setState(GatewayStateWire.DISCONNECTED)
     val delayMs = (backoffMs * (0.5 + Random.nextDouble() / 2.0)).toLong()
@@ -525,6 +537,13 @@ class GatewayInstance(
     decompressor?.close()
     decompressor = null
     if (current != null && closeCode != null) current.close(closeCode, null)
+  }
+
+  private fun clearSession() {
+    if (sessionId == null && resumeUrl == null) return
+    sessionId = null
+    resumeUrl = null
+    emit(id, GatewayEventKind.SESSION_CLEARED, "")
   }
 
   private fun setState(next: String) {
