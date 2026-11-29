@@ -104,6 +104,7 @@ const styles = StyleSheet.create(theme => ({
         alignItems: 'flex-start',
     },
     bubble: {
+        maxWidth: '100%',
         paddingHorizontal: theme.space.PX_12,
         paddingVertical: theme.space.PX_8,
         borderRadius: theme.radii.lg,
