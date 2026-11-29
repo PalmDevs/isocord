@@ -144,6 +144,10 @@ fun MediaMosaic(tiles: List<MediaTile>, modifier: Modifier = Modifier) {
   val density = LocalDensity.current.density
   val first = shown.firstOrNull()?.media
   val flight = LocalChatFlightTarget.current
+  // A GIF sent from the picker: its preview carries the picker rendition's size (all Klipy gives), smaller than the
+  // server's embed. It fills the width as that embed will, so the flight lands where the GIF settles.
+  var preview by remember(LocalChatFlightKey.current) { mutableStateOf(flight != null) }
+  if (!preview && flight != null) SideEffect { preview = true }
   Layout(
     content = {
       shown.forEachIndexed { index, tile ->
@@ -154,7 +158,7 @@ fun MediaMosaic(tiles: List<MediaTile>, modifier: Modifier = Modifier) {
   ) { measurables, constraints ->
     // Sizes are in dp; without a known size the tile is a square.
     val aspect = if (first != null && first.width > 0 && first.height > 0) first.width.toFloat() / first.height else 1f
-    val natural = if (first != null && first.width > 0) (first.width * density).toInt() else 0
+    val natural = if (!preview && first != null && first.width > 0) (first.width * density).toInt() else 0
     val rects = mosaicRects(shown.size, aspect, natural, constraints.maxWidth, gap, maxHeight)
     val placeables = measurables.mapIndexed { index, measurable ->
       val r = rects[index]
