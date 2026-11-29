@@ -549,6 +549,8 @@ internal fun mentionIcon(name: String): Int? = when (name) {
   "browse", "customize" -> R.drawable.mention_browse
   "linked-roles" -> R.drawable.mention_linked_roles
   "caret" -> R.drawable.mention_caret
+  // Mana's ImageIcon, in front of an attachment link's file name.
+  "image" -> R.drawable.ic_image
   else -> null
 }
 

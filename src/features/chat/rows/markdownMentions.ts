@@ -141,6 +141,11 @@ export function mentionRuns(
             return channelLinkRuns(node, resolve)
         case 'channel':
             return channelRuns(node, resolve)
+        case 'attachmentLink':
+            // The reference's MarkupAttachmentLink: an image icon and the file name in a mention.
+            return mention([{ icon: 'image' }, node.name as string], {
+                link: node.url as string,
+            })
         case 'staticRoute':
             return staticRouteRuns(node, resolve)
         case 'role':

@@ -39,6 +39,10 @@ const LIST_BLOCK =
 const CHANNEL_URL =
     /^https:\/\/(?:(?:canary\.|ptb\.)?discord(?:app)?\.com)\/channels\/(\d+|@me)\/(\d+)(?:\/(\d+))?\/?(?:[?#][^\s<>]*)?/
 
+// Discord CDN attachment links (MarkupAttachmentLinkRule): the capture is the file name, query string left out.
+const ATTACHMENT_URL =
+    /^https:\/\/(?:[A-Za-z0-9-]+\.)*(?:(?:media|images)(?:-[A-Za-z0-9]+)?\.discordapp\.net|cdn(?:-[A-Za-z0-9]+)?\.discordapp\.com)\/(?:attachments|ephemeral-attachments)\/\d+\/\d+\/([A-Za-z0-9._-]*[A-Za-z0-9_-])(?:\?[a-zA-Z0-9?&=_-]*)?/
+
 type Capture = RegExpExecArray
 
 /**
@@ -140,6 +144,11 @@ const rules: Record<string, ParserRule> = {
             channel: capture[2],
             message: capture[3],
         }),
+    },
+    attachmentLink: {
+        order: defaults.url.order - 0.5,
+        match: source => ATTACHMENT_URL.exec(source),
+        parse: capture => ({ url: capture[0], name: capture[1] }),
     },
     url: defaults.url,
     link: defaults.link,

@@ -24,7 +24,7 @@ export interface Span {
     color?: number
     /** Two or three colours the text of a role mention is painted with (enhanced role colours); `color` is the first. */
     colors?: number[]
-    /** An inline icon drawn in place of `text`, in the mention colour: a channel type, `message`, `caret` or a route. */
+    /** An inline icon drawn in place of `text`, in the mention colour: a channel type, `message`, `caret`, `image` or a route. */
     icon?: string
     /** Image drawn in place of `text` (custom emoji). */
     emoji?: string
