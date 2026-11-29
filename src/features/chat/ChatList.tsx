@@ -14,6 +14,10 @@ import {
 } from '../../stores/messages/messageWindows'
 import { useComposer, useComposerState } from './composer'
 import { composerStore } from './composer/state/composerStore'
+import {
+    SUGGESTION_BAR_HEIGHT,
+    SUGGESTION_BAR_MARGIN,
+} from './composer/suggestions/Suggestions'
 import { handleChatLink } from './links/links'
 import { openFromChat } from './links/openChannel'
 import { handleMessageLongPress, handleMessageSwipe } from './longPress'
@@ -57,6 +61,7 @@ export function ChatList({
     const themeJson = useChatTheme()
     // The typing indicator's height while it is up; the list is pushed up by it, animated natively.
     const typingInset = useComposerState(state => state.typingInset)
+    const suggestionKind = useComposerState(state => state.suggestionKind)
     // Messages.tsx's replyingMessageId and editing message: the one being replied to or edited stays highlighted
     // (createChannelStream's isEditing).
     const composerTargetId = useSessionStore(
@@ -97,6 +102,13 @@ export function ChatList({
                     MESSAGE_LIST_GAP
                 }
                 typingInset={typingInset}
+                // JumpToPresentButton: rises above the emoji bar, and is not shown with an autocomplete list.
+                jumpInset={
+                    suggestionKind === 'bar'
+                        ? SUGGESTION_BAR_HEIGHT + SUGGESTION_BAR_MARGIN
+                        : 0
+                }
+                jumpHidden={suggestionKind === 'list'}
                 composerTargetId={composerTargetId}
                 scrollTarget={scroll.scrollTarget}
                 rows={rows}

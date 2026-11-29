@@ -76,6 +76,16 @@ class ChatViewManager : SimpleViewManager<ChatView>(), IsocordChatViewManagerInt
     view.typingInset = value
   }
 
+  @ReactProp(name = "jumpInset", defaultFloat = 0f)
+  override fun setJumpInset(view: ChatView, value: Float) {
+    view.jumpInset = value
+  }
+
+  @ReactProp(name = "jumpHidden")
+  override fun setJumpHidden(view: ChatView, value: Boolean) {
+    view.jumpHidden = value
+  }
+
   override fun getExportedCustomDirectEventTypeConstants(): Map<String, Any> =
     listOf("LoadOlder", "LoadNewer", "JumpToPresent", "LinkPress", "MessageLongPress", "MessageSwipe", "RowsDrawn", "AtBottomChange", "TopInsetChange").associate {
       "top$it" to mapOf("registrationName" to "on$it")

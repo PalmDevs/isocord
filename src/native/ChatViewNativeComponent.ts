@@ -35,6 +35,10 @@ export interface NativeProps extends ViewProps {
      * (the list is pushed up and let back down), with the indicator's own spring.
      */
     typingInset?: CodegenTypes.Float
+    /** dp the jump button is raised by, over the emoji suggestion bar. */
+    jumpInset?: CodegenTypes.Float
+    /** The jump button is hidden, while an autocomplete list is up. */
+    jumpHidden?: boolean
     /**
      * `nativeID` of the composer's floating part over the list. While the list is scrolled away from the newest
      * message, a change of that view's height (a reply bar, more lines) is kept from moving the messages; the

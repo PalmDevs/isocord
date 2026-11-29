@@ -136,6 +136,10 @@ fun ChatList(
   bottomInset: Dp,
   /** Room the typing indicator takes above the chat input; the list moves to make it, smoothly. */
   typingInset: Dp,
+  /** Room the jump button is raised by, over the emoji suggestion bar. */
+  jumpInset: Dp,
+  /** Whether the jump button is hidden, while an autocomplete list is up. */
+  jumpHidden: Boolean,
   onLoadOlder: () -> Unit,
   onLoadNewer: () -> Unit,
   onJumpToPresent: () -> Unit,
@@ -154,7 +158,7 @@ fun ChatList(
   val typing by animateDpAsState(typingInset, TypingInsetSpring.spec, label = "typingInset")
   key(scrollKey) {
     ChatListContent(
-      scrollKey, scrollTarget, jumpTarget, composerTarget, rows, theme, fonts, bottomInset + typing, maxOf(typing, typingInset),
+      scrollKey, scrollTarget, jumpTarget, composerTarget, rows, theme, fonts, bottomInset + typing, maxOf(typing, typingInset), jumpInset, jumpHidden,
       onLoadOlder, onLoadNewer, onJumpToPresent, onLinkPress, onMessageLongPress, onMessageSwipe, onRowsDrawn, onAtBottomChange, onTopInsetChange, composerHeight,
     )
   }
@@ -171,6 +175,8 @@ private fun ChatListContent(
   fonts: ChatFonts,
   bottomInset: Dp,
   typingInset: Dp,
+  jumpInset: Dp,
+  jumpHidden: Boolean,
   onLoadOlder: () -> Unit,
   onLoadNewer: () -> Unit,
   onJumpToPresent: () -> Unit,
@@ -248,10 +254,10 @@ private fun ChatListContent(
         PinnedPostActions(postActions, Modifier.onSizeChanged { pinnedBarHeightPx = it.height })
       }
       AnimatedVisibility(
-        visible = showJump,
+        visible = showJump && !jumpHidden,
         enter = fadeIn(),
         exit = fadeOut(),
-        modifier = Modifier.align(Alignment.BottomEnd).padding(end = JUMP_RIGHT, bottom = JUMP_BOTTOM + bottomInset),
+        modifier = Modifier.align(Alignment.BottomEnd).padding(end = JUMP_RIGHT, bottom = JUMP_BOTTOM + bottomInset + jumpInset),
       ) {
         JumpToPresentButton(up = targetAbove[0]) {
           when {

@@ -56,6 +56,12 @@ const STICKER_NODE_MARGIN = 4
 const STICKER_SIZE = 40
 /** EmojiSuggestionBarSmall's emoji: EmojiPickerListConstants.IMAGE_SIZE. */
 const BAR_EMOJI_SIZE = 33
+const BAR_PADDING = 8
+const BAR_BORDER = 1
+/** The bar's height, and the room above the card it takes with its margin: the jump button rises above both. */
+export const SUGGESTION_BAR_HEIGHT =
+    BAR_EMOJI_SIZE + 2 * (BAR_PADDING + BAR_BORDER)
+export const SUGGESTION_BAR_MARGIN = 8
 
 const emojiName = (emoji: SearchEmoji) =>
     emoji.type === 'custom' ? emoji.name : emoji.uniqueName
@@ -554,13 +560,13 @@ const styles = StyleSheet.create(theme => {
         bar: {
             alignSelf: 'flex-end',
             marginRight: mobile.CHAT_INPUT_CONTAINER_HORIZONTAL_PADDING,
-            marginBottom: theme.space.PX_8,
-            height: BAR_EMOJI_SIZE + 2 * theme.space.PX_8 + 2,
+            marginBottom: SUGGESTION_BAR_MARGIN,
+            height: SUGGESTION_BAR_HEIGHT,
             flexDirection: 'row',
             alignItems: 'center',
             gap: theme.space.PX_8,
-            paddingHorizontal: theme.space.PX_8,
-            borderWidth: 1,
+            paddingHorizontal: BAR_PADDING,
+            borderWidth: BAR_BORDER,
             borderColor: theme.colors.MOBILE_FLOATING_ACCESSORY_BORDER,
             borderRadius: theme.radii.lg,
             backgroundColor: theme.colors.MOBILE_FLOATING_ACCESSORY_BACKGROUND,

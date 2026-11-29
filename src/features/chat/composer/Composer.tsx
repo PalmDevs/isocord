@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
@@ -9,7 +9,11 @@ import { ChatInputScrim } from './floating'
 import { useComposerSlots } from './parsing/slots'
 import { KeyboardArea } from './sheet/KeyboardArea'
 import { useSlowmodeRate } from './state/status'
-import { useComposer, useComposerState } from './state/useComposer'
+import {
+    useComposer,
+    useComposerInternals,
+    useComposerState,
+} from './state/useComposer'
 import { Suggestions } from './suggestions/Suggestions'
 import { useSuggestion } from './suggestions/useSuggestion'
 import { TypingIndicator } from './TypingIndicator'
@@ -61,6 +65,13 @@ export function Composer({ inputReady }: { inputReady?: boolean }) {
     const inputRequested = useComposerState(state => state.inputRequested)
     const inputMounted = inputReady !== false || inputRequested
     const suggestion = useSuggestion()
+    const { store } = useComposerInternals()
+    const suggestionKind = suggestion ? (suggestion.bar ? 'bar' : 'list') : null
+    // The chat list's jump button moves for the bar and hides for a list (JumpToPresentButton).
+    useEffect(() => {
+        store.setState({ suggestionKind })
+        return () => store.setState({ suggestionKind: null })
+    }, [store, suggestionKind])
     // useTypingUserIdsForDisplay(channel.id, 4): four names already read as "Several people".
     const typingUserIds = useTypingUserIds(channelId, 4)
     const slowmodeRate = useSlowmodeRate(channelId)

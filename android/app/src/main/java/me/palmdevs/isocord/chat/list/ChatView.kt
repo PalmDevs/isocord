@@ -56,6 +56,12 @@ class ChatView(context: Context) : FrameLayout(context) {
   /** dp the typing indicator adds over the list; animated by [ChatList]. */
   var typingInset by mutableStateOf(0f)
 
+  /** dp the jump button is raised by, over the emoji suggestion bar. */
+  var jumpInset by mutableStateOf(0f)
+
+  /** Hides the jump button while an autocomplete list is up. */
+  var jumpHidden by mutableStateOf(false)
+
   /** `nativeID` of the composer's floating part, whose height [ChatList] reads (see [composerHeight]). */
   var composerNativeId: String? = null
     set(value) {
@@ -173,6 +179,8 @@ class ChatView(context: Context) : FrameLayout(context) {
             fonts = fonts,
             bottomInset = bottomInset.dp,
             typingInset = typingInset.dp,
+            jumpInset = jumpInset.dp,
+            jumpHidden = jumpHidden,
             composerHeight = ::composerHeight,
             onLoadOlder = { emit("topLoadOlder") },
             onLoadNewer = { emit("topLoadNewer") },

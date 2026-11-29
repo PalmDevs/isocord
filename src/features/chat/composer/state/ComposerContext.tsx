@@ -51,6 +51,8 @@ export interface ComposerState {
     mediaRowOpen: boolean
     /** Height of the typing indicator while it is up (0 otherwise); the chat list makes room for it. */
     typingInset: number
+    /** The autocomplete in view: the emoji bar, a list, or none. The jump button moves or hides for it. */
+    suggestionKind: 'bar' | 'list' | null
     /** The user may send messages here. While not, the composer shows none of its panels and buttons. */
     canSend: boolean
     /** Seconds of slowmode left before the next message, 0 when none. */
@@ -179,6 +181,7 @@ const createLocalStore = (
         awaitingKeyboard: false,
         mediaRowOpen: false,
         typingInset: 0,
+        suggestionKind: null,
         canSend,
         slowmode,
         creatingThread,
