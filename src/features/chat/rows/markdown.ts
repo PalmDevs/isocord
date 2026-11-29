@@ -241,6 +241,9 @@ const titleParserWithoutLinks = without([...TITLE_OMIT, ...LINK_RULES])
 
 export type MarkdownNode = SingleASTNode
 
+// The reference's link nodes (the parser calls bare urls, <urls> and masked links all "link").
+export const LINK_TYPES = new Set(['link', 'autolink', 'url'])
+
 export function parseMarkdown(content: string): MarkdownNode[] {
     return parser(content, { inline: true })
 }

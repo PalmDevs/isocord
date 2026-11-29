@@ -79,6 +79,16 @@ export function chatTheme({
         // ThreadEmbedView: the card, and its thread name.
         threadEmbedBackground: argb(colors.MOBILE_THREAD_EMBED_BACKGROUND),
         headingPrimary: argb(colors.MOBILE_TEXT_HEADING_PRIMARY),
+        // getEmbedThemeColors: a muted "Joined" button (acceptLabelDisabled*), and the icon behind a server's letters.
+        inviteJoinedBackground: argb(
+            isDark ? rawColors.PRIMARY_600 : `${rawColors.PRIMARY_500}4D`,
+        ),
+        inviteJoinedText: argb(
+            isDark ? rawColors.PRIMARY_500 : rawColors.PRIMARY_100,
+        ),
+        inviteThumbnailBackground: argb(
+            isDark ? rawColors.PRIMARY_600 : `${rawColors.PRIMARY_200}4D`,
+        ),
         // BlockedGroup.tsx: the label (GREY1 is ROLE_DEFAULT), and the fill behind an open group (#FAFAFA in light).
         hiddenGroupText: argb(
             isDark ? `${rawColors.PRIMARY_300}99` : rawColors.ROLE_DEFAULT,

@@ -52,6 +52,8 @@ export const Endpoint = {
     guildChannels: (guildId: string) => `/guilds/${guildId}/channels`,
     guildPreview: (guildId: string) => `/guilds/${guildId}/preview`,
     channelInvites: (channelId: string) => `/channels/${channelId}/invites`,
+    /** INVITE: GET resolves an invite code, POST accepts it. */
+    invite: (code: string) => `/invites/${code}`,
     channelMessages: (channelId: string) => `/channels/${channelId}/messages`,
     channelMessage: (channelId: string, messageId: string) =>
         `/channels/${channelId}/messages/${messageId}`,

@@ -64,6 +64,10 @@ data class ChatTheme(
   /** ThreadEmbedView's card and its thread name. */
   val threadEmbedBackground: Color = Color.DarkGray,
   val headingPrimary: Color = Color.White,
+  /** InviteEmbedCard: the muted Join button (getEmbedThemeColors' acceptLabelDisabled*), and the server letters' backdrop. */
+  val inviteJoinedBackground: Color = Color.DarkGray,
+  val inviteJoinedText: Color = Color.Gray,
+  val inviteThumbnailBackground: Color = Color.DarkGray,
   /** BlockedMessageGroupView: the label, and the fill behind an open group. */
   val hiddenGroupText: Color = Color.Gray,
   val hiddenGroupBackground: Color = Color.Transparent,

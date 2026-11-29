@@ -342,6 +342,34 @@ export interface ThreadEmbedRow {
     url: string
 }
 
+/** GuildInviteEmbed: the card for an invite link in a message (createInviteEmbed). Drawn by InviteEmbedCard.kt. */
+export interface InviteEmbedRow {
+    /** The small caps line above, already upper-cased ("YOU'VE BEEN INVITED TO JOIN A SERVER"). */
+    header: string
+    /** The server's name, or the error's title. Absent while the invite resolves. */
+    title?: string
+    /** The title is an error: drawn in red. */
+    error?: boolean
+    /** The channel's name, or the error's description. */
+    subtitle?: string
+    /** Mention icon name before the subtitle (the channel's type icon, MessageText.kt). */
+    subtitleIcon?: string
+    /** The server's icon, or its first letters in `thumbnailText` when it has none. */
+    thumbnailUrl?: string
+    thumbnailText?: string
+    /** The server's invite splash, over the top of the card. */
+    splashUrl?: string
+    /** "1,234 Online" and "5,678 Members", each after a dot. */
+    online?: string
+    members?: string
+    /** "Join" or "Joined". Absent: no button. */
+    button?: string
+    /** The button is drawn muted: joined, or the join is under way. */
+    disabled?: boolean
+    /** Reported when the card or its button is tapped (`isocord://invite-embed/<code>`). */
+    url?: string
+}
+
 export interface MessageRow {
     type: 'message'
     key: string
@@ -350,6 +378,8 @@ export interface MessageRow {
     grouped: boolean
     /** The thread started from this message (HAS_THREAD). */
     thread?: ThreadEmbedRow
+    /** The invite links of the message, after its embeds (createCodedLinkEmbeds). */
+    invites?: InviteEmbedRow[]
     authorName: string
     authorColor?: number
     /** Gradient (or holographic) username: two or three colours, left to right. */

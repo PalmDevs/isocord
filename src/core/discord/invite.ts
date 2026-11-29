@@ -1,0 +1,41 @@
+/** AbortCodes: the JSON error codes the invite embeds name. */
+export const InviteErrorCode = {
+    USER_BANNED: 40007,
+    INVITES_DISABLED: 40069,
+    UNDER_MINIMUM_AGE: 20024,
+    AGE_GROUP_UNVERIFIED: 20086,
+    TOO_MANY_USER_GUILDS: 30001,
+    GUILD_AT_CAPACITY: 30019,
+    GUILD_JOIN_INVITE_LIMITED_ACCESS: 400002,
+    USER_GUILD_JOIN_LARGE_GUILD_UNDERAGE_DISALLOWED: 700000,
+} as const
+
+/** Constants MAX_USER_GUILDS and MAX_USER_GUILDS_PREMIUM: the servers an account may join. */
+export const MAX_USER_GUILDS = 100
+export const MAX_USER_GUILDS_PREMIUM = 200
+
+/** The invite's server: only what the embed reads (GuildRecordUtils.fromInviteGuild). */
+export interface InviteGuild {
+    id: string
+    name: string
+    icon?: string | null
+    splash?: string | null
+}
+
+/** The invite's channel. */
+export interface InviteChannel {
+    id: string
+    type: number
+    name?: string | null
+}
+
+/** `GET /invites/{code}` with counts, trimmed to the fields the embed reads. */
+export interface Invite {
+    code: string
+    guild?: InviteGuild
+    channel?: InviteChannel | null
+    approximate_member_count?: number | null
+    approximate_presence_count?: number | null
+    /** Roles the invite grants. */
+    roles?: Array<{ id: string }>
+}

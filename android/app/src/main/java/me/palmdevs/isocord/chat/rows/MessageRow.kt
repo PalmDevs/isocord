@@ -135,6 +135,8 @@ private fun MessageRowContent(row: ChatRow.Message, sendingAlpha: Modifier) {
         Perf.span("chat:compose-media") {
           AttachmentList(row.id, row.attachments)
           row.embeds.forEachIndexed { index, embed -> EmbedView(embed, row.id, index) }
+          // createCodedLinkEmbeds: the invite cards follow the embeds.
+          row.invites.forEach { InviteEmbedCard(it) }
         }
         // Buttons and other interactive components sit below the embeds, as in the reference.
         row.rich?.components?.takeIf { it.isNotEmpty() }?.let { ComponentsView(it, row.id) }

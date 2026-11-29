@@ -4,6 +4,7 @@ import { channelsStore } from '../../../stores/channels/channels'
 import { threadsStore } from '../../../stores/channels/threads'
 import { forumPostsStore } from '../../../stores/forumPosts'
 import { guildsStore } from '../../../stores/guilds'
+import { invitesStore, resolveInvite } from '../../../stores/invites'
 import { membersStore } from '../../../stores/members'
 import { messagesStore, PAGE_SIZE } from '../../../stores/messages/messages'
 import { readStatesStore } from '../../../stores/readStates'
@@ -43,6 +44,7 @@ export interface ChatRowInputs
         | 'threads'
         | 'threadMessages'
         | 'polls'
+        | 'invites'
         | 'interactions'
         | 'forumPostStarter'
         | 'dmProfile'
@@ -77,6 +79,9 @@ function rowContext(
             ? undefined
             : messageSwipeActions(session, channel),
         onUnknownChannel: id => unknownChannels.add(id),
+        // The store changes after the build, not while React renders it.
+        resolveInvite: code =>
+            queueMicrotask(() => void resolveInvite(session, code)),
         hiddenReason: userId => hiddenReasonOf(relationships[userId]),
     }
 }
@@ -128,6 +133,7 @@ function readInputs(
         threads: active,
         threadMessages: mostRecent,
         polls,
+        invites: session.get(invitesStore).getState().invites,
         pollClock: clock,
         interactions: session.get(componentInteractionsStore).getState(),
         forumPostStarter: session.get(forumPostsStore).getState().firstMessages[

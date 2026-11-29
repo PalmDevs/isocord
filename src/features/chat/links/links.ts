@@ -33,8 +33,9 @@ import { openEmojiInfo } from '../sheets/emojiInfoSheet'
 import { openReactionPicker } from '../sheets/openReactionPicker'
 import { showReactionsSheet } from '../sheets/reactionsSheet'
 import { openRoleMembers } from '../sheets/roleMembersSheet'
-import { PostLinkAction, parseChatLink } from './chatLink'
+import { chatLink, PostLinkAction, parseChatLink } from './chatLink'
 import { handleDmLink } from './dmActions'
+import { tapInviteEmbed } from './inviteActions'
 import { openMaskedLink } from './maskedLink'
 import { openChannelBrowser, openInvite, openStackedChat } from './openChannel'
 import { openMessageSticker } from './openSticker'
@@ -143,6 +144,15 @@ export function handleChatLink(url: string, context: LinkContext): void {
         case 'reveal':
             if (context.toggleRevealed) context.toggleRevealed(link.groupId)
             else if (channelId) toggleRevealed(session, channelId, link.groupId)
+            return
+        case 'inviteEmbed':
+            void tapInviteEmbed(session, link.code).then(target => {
+                if (target)
+                    handleChatLink(
+                        chatLink.channel(target.guildId, target.channelId),
+                        context,
+                    )
+            })
             return
         case 'component':
             if (channelId)

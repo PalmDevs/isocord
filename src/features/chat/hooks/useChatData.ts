@@ -8,6 +8,7 @@ import { channelsStore } from '../../../stores/channels/channels'
 import { loadLinkedChannels } from '../../../stores/channels/linkedChannels'
 import { threadsStore } from '../../../stores/channels/threads'
 import { guildsStore } from '../../../stores/guilds'
+import { invitesStore } from '../../../stores/invites'
 import { subscribeToGuild } from '../../../stores/memberList'
 import { membersStore, requestMembers } from '../../../stores/members'
 import { messagesStore } from '../../../stores/messages/messages'
@@ -115,6 +116,8 @@ export function useChatRows({
     const polls = useSessionStore(pollStateStore, state => state.polls)
     // Bumped when a poll's time-left label changes or it ends.
     const pollClock = useSessionStore(pollStateStore, state => state.clock)
+    // Invite links draw a card once the invite is fetched.
+    const invites = useSessionStore(invitesStore, state => state.invites)
     // A forum post's first message from the post list, for its action bar before history reaches it.
     const forumPostStarter = useForumFirstMessage(channel?.id ?? '')
     // Messages of blocked and ignored users fold into groups.
@@ -164,6 +167,7 @@ export function useChatRows({
                 threads,
                 threadMessages,
                 polls,
+                invites,
                 pollClock,
                 interactions,
                 forumPostStarter,
@@ -185,6 +189,7 @@ export function useChatRows({
             threads,
             threadMessages,
             polls,
+            invites,
             pollClock,
             interactions,
             forumPostStarter,

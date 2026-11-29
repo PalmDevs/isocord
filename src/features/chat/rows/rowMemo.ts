@@ -18,6 +18,7 @@ const MAPS = [
     'threads',
     'threadMessages',
     'polls',
+    'invites',
 ] as const
 /** Context callbacks whose answers a row reads. */
 const CALLS = [

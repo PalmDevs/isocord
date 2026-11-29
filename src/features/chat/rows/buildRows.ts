@@ -19,6 +19,7 @@ import { isForumPost, isThread } from '../../../stores/channels/channels'
 import { isThreadJoined } from '../../../stores/channels/threadMemberActions'
 import { reactionCounts } from '../../../stores/messages/reactionEdits'
 import { displayName } from '../../../stores/users'
+import { PremiumType } from '../../expressions/data/availability'
 import { forumPostReactions } from '../../forum/forumPostReactions'
 import { tagEmojiUrl } from '../../forum/tagEmojiUrl'
 import {
@@ -42,7 +43,14 @@ import { keyOf } from '../reactions'
 import { systemRow } from '../system'
 import { calendarTimestamp, formatLongDate, sameDay } from '../timestamp'
 import { dmWelcomeRow } from './dmWelcome'
-import { isJumbo, parseEmbedTitle, parseMarkdown, toSpans } from './markdown'
+import { inviteEmbedRows } from './inviteEmbed'
+import {
+    isJumbo,
+    LINK_TYPES,
+    parseEmbedTitle,
+    parseMarkdown,
+    toSpans,
+} from './markdown'
 import { messagePreview } from './messagePreview'
 import { richParts } from './rich'
 import { rowMemo } from './rowMemo'
@@ -50,6 +58,7 @@ import { threadEmbedRow } from './threadEmbed'
 import type { Session } from '../../../core/session'
 import type { Channel } from '../../../stores/channels/channels'
 import type { Guild } from '../../../stores/guilds'
+import type { InviteEntry } from '../../../stores/invites'
 import type { Member } from '../../../stores/members'
 import type {
     ChannelMessages,
@@ -64,6 +73,7 @@ import type { ComponentInteractions } from '../messageComponents/interactionStor
 import type { PollState } from '../polls/pollState'
 import type { SystemEnv } from '../system'
 import type { InteractionAuthor, InteractionMeta } from './interaction'
+import type { InviteEmbedSources } from './inviteEmbed'
 import type { MarkdownNode, MentionResolver } from './markdown'
 import type { RichMessage } from './rich'
 import type {
@@ -115,6 +125,10 @@ export interface RowContext {
     relationships?: Record<string, Relationship>
     /** The profile of the DM's other user, for the welcome row's mutual servers. */
     dmProfile?: UserProfile
+    /** The invites the client holds, by code (InviteStore). Absent where invite cards are not drawn (search, previews). */
+    invites?: Record<string, InviteEntry>
+    /** Asks for the invite of a link the client does not hold yet (resolveInvite). */
+    resolveInvite?: (code: string) => void
     /** The users connected to a channel's call, ids joined by commas (ChannelRTCStore.getParticipants). */
     callParticipants?: (channelId: string) => string
     /** Whether the user is in a DM or group DM call (VoiceStateStore.getUserVoiceChannelId(ME, id)). */
@@ -157,9 +171,6 @@ export function parse(message: Message): MarkdownNode[] {
     }
     return nodes
 }
-
-// The reference's link nodes (the parser calls bare urls, <urls> and masked links all "link").
-const LINK_TYPES = new Set(['link', 'autolink', 'url'])
 
 const children = (node: MarkdownNode): MarkdownNode[] =>
     Array.isArray(node.content) ? node.content : []
@@ -338,6 +349,8 @@ interface RowEnv {
     spansOf: EmbedSpans
     system: SystemEnv
     threadSources: ThreadEmbedSources
+    /** Absent where invite cards are not drawn. */
+    inviteSources?: InviteEmbedSources
     /** The user who ran a command, as the interaction line draws them. */
     author: (user: NonNullable<InteractionMeta['user']>) => InteractionAuthor
     /** Whether the user can see a channel, for a forward's source. */
@@ -376,6 +389,26 @@ export function mentionResolver(source: MentionSource): MentionResolver {
         guildId: guild?.id,
         channelGuildId: id => source.channels[id]?.guild_id,
         guildName: id => (id === guild?.id ? guild.name : undefined),
+    }
+}
+
+/** What invite cards read. Undefined without the session's invites in `context`: no cards are drawn. */
+function inviteSourcesOf(
+    context: RowContext,
+    name: (user: User) => string,
+): InviteEmbedSources | undefined {
+    const { invites, resolveInvite, session, users } = context
+    if (!invites) return undefined
+    return {
+        invite: code => invites[code],
+        request: code => resolveInvite?.(code),
+        guild: id => context.guilds?.[id],
+        name,
+        userId: session.userId,
+        premium: () =>
+            (users[session.userId]?.premium_type ?? PremiumType.NONE) !==
+            PremiumType.NONE,
+        channelIcon: type => MENTION_ICONS[type] ?? 'text',
     }
 }
 
@@ -427,6 +460,7 @@ function makeEnv(context: RowContext, canView: RowEnv['canView']): RowEnv {
                     replySpans(toSpans(parseMarkdown(markup), resolver)),
                 ),
         },
+        inviteSources: inviteSourcesOf(context, nameOf),
         userOf: user => ({ ...users[user.id], ...user }),
         author: user => {
             const style = authorStyle(guild, members?.[user.id])
@@ -650,6 +684,10 @@ function messageRow(
         addReaction: canAddReaction(message, context),
         reactions: reactionRows(message.reactions),
         thread: threadEmbedRow(message, guild?.id, env.threadSources),
+        invites:
+            env.inviteSources && isUserMessage(message)
+                ? inviteEmbedRows(message, nodes, env.inviteSources)
+                : undefined,
         ...richParts(message, {
             spans: text => toSpans(parseMarkdown(text), env.resolver),
             embeds: list => embedRows(list, env.spansOf),

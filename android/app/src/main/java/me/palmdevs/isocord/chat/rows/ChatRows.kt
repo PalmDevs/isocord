@@ -205,6 +205,33 @@ data class ThreadEmbed(
   val url: String = "",
 )
 
+/** The card for an invite link (GuildInviteView). Absent fields are not drawn. */
+@Immutable
+@Serializable
+data class InviteEmbed(
+  /** The small line above, already upper-cased. */
+  val header: String = "",
+  /** The server's name, or an error's title. Null while the invite resolves: only [header] is drawn. */
+  val title: String? = null,
+  /** The title is an error: drawn in red. */
+  val error: Boolean = false,
+  val subtitle: String? = null,
+  /** A mention icon name before [subtitle] (mentionIcon). */
+  val subtitleIcon: String? = null,
+  val thumbnailUrl: String? = null,
+  /** The server's first letters, drawn when it has no icon. */
+  val thumbnailText: String? = null,
+  val splashUrl: String? = null,
+  val online: String? = null,
+  val members: String? = null,
+  /** "Join" or "Joined"; null draws no button. */
+  val button: String? = null,
+  /** The button is muted: joined, or the join is under way. */
+  val disabled: Boolean = false,
+  /** Reported when the card or its button is tapped. */
+  val url: String? = null,
+)
+
 /** A DM call drawn as a card (CallSystemMessageView). The system row's content is its title. */
 @Immutable
 @Serializable
@@ -294,6 +321,8 @@ sealed interface ChatRow {
     val swipe: String? = null,
     /** The thread started from this message. */
     val thread: ThreadEmbed? = null,
+    /** The invite links' cards, after the embeds. */
+    val invites: List<InviteEmbed> = emptyList(),
   ) : ChatRow {
     /** The rich parts together; null when the message has none. */
     @Transient

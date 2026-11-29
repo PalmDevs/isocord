@@ -11,6 +11,10 @@ export const emojiUrl = (
 export const guildIconUrl = (guildId: string, hash: string, size: number) =>
     `${CDN_BASE}/icons/${guildId}/${hash}.webp?size=${size}`
 
+/** Returns a guild invite splash image (getGuildSplashURL). */
+export const guildSplashUrl = (guildId: string, hash: string, size: number) =>
+    `${CDN_BASE}/splashes/${guildId}/${hash}.webp?size=${size}`
+
 /** Returns a guild banner image (getGuildBannerURL). */
 export const guildBannerUrl = (
     guildId: string,
