@@ -497,6 +497,22 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 - [ ] `TempGuildInfoSheet`: make `icon` optional.
 - [ ] `readStates.ts` `unreadGuildEntries`: check unread and mentions before `can()`, and return on the first hit in `guildHasUnread`.
 
+### Fixes (2026-11-30), built, untested on device
+
+- [ ] Verify on device: search filter typing race, profile menu staying open on themed profiles, jump to a deleted message (chat and search preview), invite embeds and joining, DM welcome row buttons, Klipy GIF flight size, expired attachment refetch.
+- [ ] Composer `addAttachments` and `sendSticker`/`sendGif` aren't guarded against a disabled input. Check the sender's own gate.
+- [ ] Profile status bubble max width: the reference has no explicit cap. `maxWidth: '100%'` may be a no-op.
+- [ ] DM welcome row: Report Spam, bot Mute App and Deauthorize buttons, and the system-DM and provisional-account variants aren't ported. No Copy Username tap on the name and tag.
+- [ ] Invite embeds for group DM and friend invites (`GroupDMInvite`, `FriendInvite`).
+- [ ] Invite embeds for event, activity and profile invites (`GuildScheduledEventEmbed`, `EmbeddedActivityInviteEmbed`, `GuildProfileInvite`).
+- [ ] Invite embeds for voice, stage and stream invites (`VoiceChannelListInviteEmbed`, voice header text and button labels).
+- [ ] Invite card extras: invalid-invite thumbnail, resolving shimmer, "Learn More" on the paused card, server badge, hub link.
+- [ ] Guest invites: `canAcceptInvite` and `IS_GUEST_INVITE`.
+- [ ] Verify the invite Join button size and Joined colours against the official app.
+- [ ] DM list preview of discovery system messages doesn't name the server.
+- [ ] Strip the signed params (`ex`, `is`, `hm`) from Coil's cache keys for attachment URLs, as `FrescoConfigKt` (DefaultCacheKeyFactory) does. A re-signed URL misses the cache today.
+- [ ] Chat images use Coil on React Native's shared OkHttp client with its 10MB `http-cache`. The reference sends image requests with `CacheControl noStore` (`ReactOkHttpNetworkFetcher`) on a separate client. Check the double caching.
+
 ## Chat write path (phase 5)
 
 - [ ] Composer: "Message #channel" input, `+` (attachments), gift, emoji, mic buttons as in the reference.
