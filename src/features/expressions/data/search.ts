@@ -146,6 +146,25 @@ function rank(
     return count > 0 ? sorted.slice(0, count) : sorted
 }
 
+const emojiNames = (emoji: SearchEmoji) =>
+    emoji.type === 'unicode' ? emoji.names : [emoji.name]
+
+const matchLists = new WeakMap<SearchEmoji[], string[][]>()
+
+/** Returns each emoji's names lowercased without underscores, by index, built once per `listEmojis` list. */
+function matchNames(list: SearchEmoji[]): string[][] {
+    let names = matchLists.get(list)
+    if (!names) {
+        names = list.map(emoji =>
+            emojiNames(emoji).map(name =>
+                name.replaceAll('_', '').toLowerCase(),
+            ),
+        )
+        matchLists.set(list, names)
+    }
+    return names
+}
+
 export interface EmojiSearchOptions {
     /** Cap on `unlocked` (0 or absent: all). */
     count?: number
@@ -169,10 +188,6 @@ export function searchEmojis(
     options: EmojiSearchOptions = {},
 ): EmojiSearchResult {
     const needle = query.toLowerCase().replace(/[ _]/g, '')
-    const matches =
-        options.matchComparator ??
-        ((name: string) =>
-            name.replaceAll('_', '').toLowerCase().includes(needle))
     const usage: UsageContext = {
         ...context,
         intention:
@@ -181,9 +196,13 @@ export function searchEmojis(
     }
     const unlocked: SearchEmoji[] = []
     const locked: SearchEmoji[] = []
-    for (const emoji of listEmojis(context)) {
-        const names = emoji.type === 'unicode' ? emoji.names : [emoji.name]
-        if (!names.some(matches)) continue
+    const list = listEmojis(context)
+    const comparator = options.matchComparator
+    const names = comparator ? list.map(emojiNames) : matchNames(list)
+    const matches = comparator ?? ((name: string) => name.includes(needle))
+    for (let index = 0; index < list.length; index++) {
+        const emoji = list[index] as SearchEmoji
+        if (!names[index]?.some(matches)) continue
         const reason = getEmojiUnavailableReason(emoji, usage)
         if (reason === EmojiDisabledReason.PREMIUM_LOCKED) {
             if (!options.showOnlyUnicode) locked.push(emoji)
