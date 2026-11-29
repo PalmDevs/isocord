@@ -176,6 +176,7 @@ export function ChatList({
                     <Button
                         text={t('chat.retry')}
                         variant="secondary"
+                        style={styles.retry}
                         onPress={() => loadMessages(session, channelId)}
                     />
                 </View>
@@ -198,4 +199,5 @@ const styles = StyleSheet.create(theme => ({
         justifyContent: 'center',
         gap: theme.space.PX_12,
     },
+    retry: { alignSelf: 'center' },
 }))
