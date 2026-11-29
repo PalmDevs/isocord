@@ -14,7 +14,7 @@ uploads are native Kotlin and Jetpack Compose, in
 
 - **Copy the reference, don't invent.** Before building or changing UI or
   behaviour, look up how the official client does it:
-  - the decompiled JS in `../discord-mobile-datamining`, explored with
+  - the decompiled JS direcory must be specified by the user, explored with
     `bun scripts/read-datamine.ts --datamine <path>`. Never `cat` or read a raw file. Narrow
     down first, then read only the lines you need ([details](CONTRIBUTING.md#reading-the-datamine)):
     - `find <words>` lists files, `grep <regex>` finds code and English text,
@@ -179,8 +179,6 @@ report it.
 ## Safety
 
 The app runs against a real Discord account.
-- **Credentials:** never print or log the account token or anything from
-  `credentials.sh`.
 - **Account writes:** don't send messages, reactions, reorders or other
   writes to the account to test something unless you are asked to.
 - **Devices:** ask before taking a screenshot of a device or emulator, or
@@ -190,7 +188,7 @@ The app runs against a real Discord account.
 - **Outside the project:** stay inside the project and the reference
   checkout. Ask before reading anything else, such as home folders, other
   projects, `~/.gradle` or other caches. Say what you want to read and why.
-- **Git:** don't commit, push or run `./upload.sh` unless you are asked.
+- **Git:** don't commit or push unless you are asked.
   Commit messages get no `Co-Authored-By` trailer and no other AI
   attribution.
 - **Large files:** don't dump big generated files such as

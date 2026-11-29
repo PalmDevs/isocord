@@ -13,7 +13,7 @@ import { muteOf } from './settings/userGuildSettings'
 import type { ThreadMember } from '../core/discord/threadMember'
 import type { GuildSettings, Mute } from './settings/userGuildSettings'
 
-// The Unread policy (GLOSSARY.md): UserGuildSettingsStore's answers for unread kinds, badges and the mute and opt-in
+// The Unread policy: UserGuildSettingsStore's answers for unread kinds, badges and the mute and opt-in
 // display. Whether something notifies is the Notify policy, in NotificationState.kt. The terms both answer
 // (mute, level, opt-in, mention) share test vectors in test-vectors/notification-policy. Every call that compares
 // a mute's end takes `now`, so a timed mute ends when read, not when parsed.

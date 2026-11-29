@@ -14,8 +14,8 @@ class Mute(val end: Long?) {
 }
 
 /**
- * The account's notification settings for one guild, or for direct messages. The rules here are the Notify policy
- * (GLOSSARY.md). They take the clock as an argument and touch no Android classes.
+ * The account's notification settings for one guild, or for direct messages. The rules here are the Notify policy.
+ * They take the clock as an argument and touch no Android classes.
  */
 @Serializable
 class GuildSettings(

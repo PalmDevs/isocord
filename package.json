@@ -10,7 +10,7 @@
     "lint": "biome check",
     "format": "biome check --write",
     "nitrogen": "nitrogen",
-    "extract": "bun scripts/extract-tokens.ts ../discord-mobile-datamining",
+    "extract": "bun scripts/extract-tokens.ts",
     "twemoji": "bash scripts/fetch-twemoji.sh",
     "postinstall": "(test -f android/app/src/main/assets/twemoji/Twemoji.ttf || bun run twemoji) && bun run nitrogen"
   },
