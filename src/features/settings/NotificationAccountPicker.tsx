@@ -5,7 +5,6 @@ import { createStore } from 'zustand/vanilla'
 import { accountsStore, switchAccount } from '../../core/accounts'
 import { useSession } from '../../core/react'
 import { Avatar } from '../../design/components/avatars/Avatar'
-import { RipplePressable } from '../../design/components/buttons/RipplePressable'
 import {
     ActionSheet,
     BottomSheetTitleHeader,
@@ -147,22 +146,19 @@ export function NotificationAccountHeader() {
                                 {subText}
                                 {!isActive && SEPARATOR}
                                 {!isActive && (
-                                    <RipplePressable
+                                    // Nested Text link: a View inside Text sits off the baseline.
+                                    <Text
+                                        variant="text-xs/medium"
+                                        color="TEXT_LINK"
                                         accessibilityRole="button"
-                                        hitSlop={4}
                                         onPress={() =>
                                             switchAccount(selectedAccount.id)
                                         }
                                     >
-                                        <Text
-                                            variant="text-xs/medium"
-                                            color="TEXT_LINK"
-                                        >
-                                            {t(
-                                                'settings.notifications.switchToAccount',
-                                            )}
-                                        </Text>
-                                    </RipplePressable>
+                                        {t(
+                                            'settings.notifications.switchToAccount',
+                                        )}
+                                    </Text>
                                 )}
                             </Text>
                         ) : undefined
