@@ -117,19 +117,29 @@ export function EmojiGrid({
     }, [unicodeReady])
 
     // An explicit memo: the store values below are only rebuild triggers, which the compiler would not see.
-    const { sections, json, byKey } = useMemo(() => {
-        const byKey = new Map<string, { emoji: SearchEmoji; locked: boolean }>()
+    // Kept across searches, so listEmojis' cache (keyed by the context) serves every keystroke.
+    const context = useMemo((): ExpressionContext | undefined => {
         // The grid is drawn once, with the Unicode emojis in it, not first without them.
-        if (!unicodeReady)
-            return { sections: [] as Section[], json: '[]', byKey }
+        if (!unicodeReady) return undefined
         void guildsKey
         void emojis
         void premiumType
         void channelGuildId
-        const context: ExpressionContext = {
-            ...getExpressionContext(session, channelId),
-            skinTone: tone,
-        }
+        return { ...getExpressionContext(session, channelId), skinTone: tone }
+    }, [
+        session,
+        channelId,
+        tone,
+        guildsKey,
+        emojis,
+        premiumType,
+        channelGuildId,
+        unicodeReady,
+    ])
+
+    const { sections, json, byKey } = useMemo(() => {
+        const byKey = new Map<string, { emoji: SearchEmoji; locked: boolean }>()
+        if (!context) return { sections: [] as Section[], json: '[]', byKey }
         const sections = buildSections(session, context, query, tone)
         const grid: GridSection[] = sections.map(section => ({
             key: section.key,
@@ -137,18 +147,7 @@ export function EmojiGrid({
             items: gridItems(section, context, animate, byKey),
         }))
         return { sections, json: JSON.stringify(grid), byKey }
-    }, [
-        session,
-        channelId,
-        query,
-        tone,
-        animate,
-        guildsKey,
-        emojis,
-        premiumType,
-        channelGuildId,
-        unicodeReady,
-    ])
+    }, [session, context, query, tone, animate])
 
     const searching = query.trim() !== ''
     return (
