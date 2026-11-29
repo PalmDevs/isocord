@@ -513,6 +513,17 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 - [ ] Strip the signed params (`ex`, `is`, `hm`) from Coil's cache keys for attachment URLs, as `FrescoConfigKt` (DefaultCacheKeyFactory) does. A re-signed URL misses the cache today.
 - [ ] Chat images use Coil on React Native's shared OkHttp client with its 10MB `http-cache`. The reference sends image requests with `CacheControl noStore` (`ReactOkHttpNetworkFetcher`) on a separate client. Check the double caching.
 
+### Performance (2026-11-30), built, untested on device
+
+- [ ] Verify on the low-end phone: profile guild/global switch, voice member rows in the channel list (check the `-PX_4` top margin on the first voice user row for clipping), Links/Files predictive back with native card shadows, OverlaySpacer, far jump last leg, composer with 20+ mentions, emoji search.
+- [ ] Other CSS `boxShadow` users (ContextMenu, Menu, ToastHost, RowButton, AlertPile, Coachmark, InAppNotificationHost, composer Suggestions, FilterSuggestions) should use `theme.nativeShadows` like the reference.
+- [ ] Predictive back frames reach the preview through the JS thread (`IsocordBack.onBackPreview` to `offset.set(withTiming)` in `usePanelBackPreview`). A busy JS thread stalls the gesture. Drive the offset natively or from a worklet.
+- [ ] Composer: SendButton's `unchanged` selector (`builtins.tsx`) runs `serializeMessage` and `parseContext` on every composer store update while editing. Compute it once per text change.
+- [ ] Composer: cache `mentionRuns` per sent string (`parse.ts`), so a restyle doesn't re-run the markdown parser for every mention.
+- [ ] Composer emoji suggestions build a new expression context per keystroke (`suggestions/search.ts`), so the `listEmojis` and `matchNames` caches always miss. Reuse one context per channel. `StickerGrid` does the same (low priority).
+- [ ] Chat list far jump: leg one's rows are composed and thrown away, and the snap frame composes about 2 viewports. Consider `LazyLayoutCacheWindow` or skipping leg one on slow devices.
+- [ ] Voice members in the channel list aren't animated. Reanimated `entering`/`exiting` fires on recycling, not on joins, and FlashList v2 has no item layout animation.
+
 ## Chat write path (phase 5)
 
 - [ ] Composer: "Message #channel" input, `+` (attachments), gift, emoji, mic buttons as in the reference.
