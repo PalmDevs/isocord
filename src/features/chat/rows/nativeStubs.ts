@@ -2,7 +2,10 @@
 import { mock } from 'bun:test'
 
 /** Native constants the row builders read at import. */
-const CONSTANTS: Record<string, unknown> = { avatarSize: 40 }
+const CONSTANTS: Record<string, unknown> = {
+    avatarSize: 40,
+    discord: { cdnBase: 'https://cdn.test' },
+}
 
 /** A value that stands in for any native API: every property and call returns it again. */
 const anything: unknown = new Proxy(function stub() {}, {

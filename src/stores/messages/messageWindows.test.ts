@@ -9,9 +9,12 @@ await stubNativeModules()
 const { addPendingMessage, messagesStore, setAtBottom } = await import(
     './messages'
 )
-const { jumpToMessage, loadMessages, nearestMessageIndex } = await import(
-    './messageWindows'
-)
+const {
+    jumpToMessage,
+    loadMessages,
+    nearestMessageIndex,
+    refreshExpiredHistory,
+} = await import('./messageWindows')
 
 const CHANNEL = 'channel'
 const author = { id: 'author', username: 'author' } as Message['author']
@@ -197,4 +200,56 @@ test('a refresh drops the newest message when the server no longer has it', asyn
             ?.messages.map(message => message.id)
             .slice(0, 2),
     ).toEqual(['12', '10'])
+})
+
+/** A signed attachment URL whose `ex` lies `fromNow` ms away. */
+const signed = (fromNow: number) =>
+    `https://media.discordapp.net/attachments/1/2/a.png?ex=${Math.floor((Date.now() + fromNow) / 1000).toString(16)}&is=0&hm=0`
+const withImage = (id: number, url: string): Message => ({
+    ...message(id),
+    attachments: [
+        { id: String(id), filename: 'a.png', size: 1, url, proxy_url: url },
+    ],
+})
+const DAY_MS = 24 * 60 * 60 * 1000
+
+test('opening a chat whose attachment URLs expired loads it again with fresh ones', async () => {
+    const fresh = signed(DAY_MS)
+    const { session, requests, channel, loaded } = chat(() => [
+        withImage(2, fresh),
+        message(1),
+    ])
+    loaded([withImage(2, signed(-DAY_MS)), message(1)])
+    refreshExpiredHistory(session, CHANNEL)
+    await loadMessages(session, CHANNEL)
+    expect(requests.length).toBe(1)
+    expect(channel()?.messages[0]?.attachments?.[0]?.url).toBe(fresh)
+})
+
+test('opening a chat whose attachment URLs are still valid asks for nothing', async () => {
+    const { session, requests, loaded } = chat()
+    loaded([withImage(2, signed(DAY_MS)), message(1)])
+    refreshExpiredHistory(session, CHANNEL)
+    await loadMessages(session, CHANNEL)
+    expect(requests.length).toBe(0)
+})
+
+test('an embed of a proxied external image never counts as expired', async () => {
+    const { session, requests, loaded } = chat()
+    loaded([
+        {
+            ...message(1),
+            embeds: [
+                {
+                    type: 'image',
+                    image: {
+                        url: 'https://images-ext-1.discordapp.net/external/abc/https/example.com/a.png',
+                    },
+                },
+            ],
+        },
+    ])
+    refreshExpiredHistory(session, CHANNEL)
+    await loadMessages(session, CHANNEL)
+    expect(requests.length).toBe(0)
 })

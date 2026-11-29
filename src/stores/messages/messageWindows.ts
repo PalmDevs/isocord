@@ -1,3 +1,7 @@
+import {
+    isAttachmentUrlExpired,
+    isEmbedMediaUrlExpired,
+} from '../../core/api/attachmentUrls'
 import { Endpoint } from '../../core/api/paths'
 import { ApiError } from '../../core/api/rest'
 import { compareSnowflakes } from '../../core/discord/snowflake'
@@ -6,7 +10,7 @@ import { usersStore } from '../users'
 import { messagesStore, PAGE_SIZE } from './messages'
 import type { Session } from '../../core/session'
 import type { Message } from '../readStates'
-import type { ChannelMessages } from './messageTypes'
+import type { ChannelMessages, EmbedMedia } from './messageTypes'
 
 /**
  * Returns which sides of an `around` page may have more, for the target at `index` (newest first). The counts of
@@ -140,6 +144,38 @@ function patchChannel(
             },
         },
     }))
+}
+
+const embedMediaExpired = (media: EmbedMedia | undefined) =>
+    media !== undefined && isEmbedMediaUrlExpired(media.url)
+
+/** AttachmentUrlUtils.messageHasExpiredAttachmentUrl. Messages still sending have no signed URLs yet. */
+function hasExpiredAttachmentUrl(message: Message): boolean {
+    if (message.state !== undefined) return false
+    return (
+        (message.attachments ?? []).some(attachment =>
+            isAttachmentUrlExpired(attachment.url),
+        ) ||
+        (message.embeds ?? []).some(
+            embed =>
+                embedMediaExpired(embed.image) ||
+                embedMediaExpired(embed.video),
+        )
+    )
+}
+
+/**
+ * MessageManager.fetchMessages: opening a chat whose history holds an expired attachment URL loads it again.
+ * Signed URLs expire, and the media proxy refuses an expired one, so its image would never load.
+ */
+export function refreshExpiredHistory(
+    session: Session,
+    channelId: string,
+): void {
+    const channel = session.get(messagesStore).getState().channels[channelId]
+    if (!channel || channel.stale) return
+    if (channel.messages.some(hasExpiredAttachmentUrl))
+        patchChannel(session, channelId, { stale: true })
 }
 
 /** Loads the newest page of a channel, or the page before what is already loaded. */

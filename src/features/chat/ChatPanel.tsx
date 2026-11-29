@@ -169,7 +169,7 @@ function ChatPanelMessages({
 > & {
     waitForDraw?: boolean
 }) {
-    const history = useChatHistory(channelId)
+    const history = useChatHistory(channelId, visible)
     const reportDrawn = useEffectEvent((id: string) => onRowsDrawn?.(id))
     const messages = history.messages
     const settledEmpty =

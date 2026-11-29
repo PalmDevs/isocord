@@ -12,7 +12,10 @@ import { invitesStore } from '../../../stores/invites'
 import { subscribeToGuild } from '../../../stores/memberList'
 import { membersStore, requestMembers } from '../../../stores/members'
 import { messagesStore } from '../../../stores/messages/messages'
-import { loadMessages } from '../../../stores/messages/messageWindows'
+import {
+    loadMessages,
+    refreshExpiredHistory,
+} from '../../../stores/messages/messageWindows'
 import { relationshipsStore } from '../../../stores/relationships'
 import {
     fetchUserProfile,
@@ -29,8 +32,8 @@ import { pollStateStore, refreshPollsAt } from '../polls/pollState'
 import { callParticipantIds, isInDmCall } from '../system/callInputs'
 import { chatRowsFor, dmRecipientId, prepareChatRows } from './preparedChatRows'
 
-/** Loads and watches a channel's history, and what its guild needs to show it. */
-export function useChatHistory(channelId: string) {
+/** Loads and watches a channel's history, and what its guild needs to show it. `visible`: the user sees the chat. */
+export function useChatHistory(channelId: string, visible: boolean) {
     const session = useSession()
     const channel = useSessionStore(
         channelsStore,
@@ -50,6 +53,10 @@ export function useChatHistory(channelId: string) {
     useEffect(() => {
         if (channelId) clearFailedInteractions(session)
     }, [session, channelId])
+    // MessageManager CHANNEL_SELECT: a chat coming into view drops history with expired attachment URLs.
+    useEffect(() => {
+        if (visible) refreshExpiredHistory(session, channelId)
+    }, [session, channelId, visible])
     // Large servers only send live events for guilds the client has subscribed to, per gateway session
     // (GuildSubscriptionsStore.handleChannelSelect). Asked for again after a reconnect with the guild's member lists.
     useEffect(() => {
