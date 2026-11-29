@@ -2,6 +2,7 @@ package me.palmdevs.isocord.chat.list
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatorMutex
@@ -43,9 +44,18 @@ private val Decelerate = CubicBezierEasing(0f, 0f, 0.2f, 1f)
 /** A target within this many viewports of what is laid out is reached with one animation. */
 private const val SHORT_VIEWPORTS = 2f
 
-/** The first leg of a long scroll runs at constant speed over one viewport; the last one slows down into place. */
+/**
+ * LinearSmoothScroller's DecelerateInterpolator, for the last leg of a long scroll. Starts at twice its average speed,
+ * where [Decelerate] starts at five times.
+ */
+private val DecelerateQuad = Easing { 1f - (1f - it) * (1f - it) }
+
+/**
+ * The first leg of a long scroll runs at constant speed over one viewport. The last leg slows down over one viewport
+ * into place, starting at the first leg's speed. Near LinearSmoothScroller's 25 ms per inch for a phone's viewport.
+ */
 private const val LEG_ONE_MS = 140
-private const val LEG_TWO_MS = 260
+private const val LEG_TWO_MS = 2 * LEG_ONE_MS
 
 /** A near scroll lasts [NEAR_BASE_MS] plus [NEAR_PER_VIEWPORT_MS] per viewport, then settles in [NEAR_REST_MS]. */
 private const val NEAR_BASE_MS = 180
@@ -114,10 +124,10 @@ suspend fun LazyListState.scrollToRow(index: Int, center: Boolean, margin: Float
 
   animateScrollBy(direction * viewport, tween(LEG_ONE_MS, easing = LinearEasing))
   scrollToItem(index)
-  val item = laidOut() ?: return
-  // Back up a viewport from the target, then the remaining distance is what is left plus what was backed up.
-  val backedUp = scrollBy(-direction * viewport)
-  animateScrollBy(distanceTo(item) - backedUp, tween(LEG_TWO_MS, easing = Decelerate))
+  val rest = distanceTo(laidOut() ?: return)
+  // Jump to one viewport short of where the target rests, whatever its alignment, then animate that viewport.
+  val jumped = scrollBy(rest - direction * viewport)
+  animateScrollBy(rest - jumped, tween(LEG_TWO_MS, easing = DecelerateQuad))
 }
 
 /**
