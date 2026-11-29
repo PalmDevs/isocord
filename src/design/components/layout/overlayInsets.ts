@@ -21,8 +21,7 @@ const overlayInsetsStore = create<OverlayInsetsState>(() => ({
 
 /**
  * Returns the bottom space that overlays float over a page: the voice dock, and whatever docks above the tab bar
- * later. Pages end their scrolling content with `OverlaySpacer`, which animates it. This number is for what can
- * only take one, such as a native list's padding prop.
+ * later. Pages end their scrolling content with `OverlaySpacer`, or pass it as a native list's padding prop.
  */
 export function useOverlayInset(): number {
     return overlayInsetsStore(state => {
