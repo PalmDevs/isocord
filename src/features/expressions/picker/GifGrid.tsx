@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { StyleSheet } from 'react-native-unistyles'
 import { SheetDrag } from '../../../design/components/sheets/SheetDrag'
@@ -29,7 +30,7 @@ export interface GifGridProps {
     tiles: string
     /** Pauses animated GIFs while the grid is hidden. */
     paused?: boolean
-    /** Shown instead of the grid (no results). */
+    /** Shown over the grid, which is then empty (no results). */
     empty?: ReactNode
     bottomPadding?: number
     onPressItem: (key: string, flightId: string) => void
@@ -58,26 +59,25 @@ export function GifGrid({
 
     return (
         <SheetDrag scrollAtTop={atTop} style={styles.fill}>
-            {shown ? (
-                <NativeGifGrid
-                    style={styles.fill}
-                    tiles={tiles}
-                    theme={themeJson}
-                    paused={paused}
-                    bottomPadding={bottomPadding}
-                    onPressItem={e =>
-                        onPressItem(e.nativeEvent.key, e.nativeEvent.flightId)
-                    }
-                    onLongPressItem={e => onLongPressItem(e.nativeEvent.key)}
-                    onAtTop={e => atTop.set(e.nativeEvent.atTop)}
-                />
-            ) : (
-                empty
-            )}
+            {/* Stays mounted under `empty`, as in ExpressionGrid. */}
+            <NativeGifGrid
+                style={styles.fill}
+                tiles={tiles}
+                theme={themeJson}
+                paused={paused}
+                bottomPadding={bottomPadding}
+                onPressItem={e =>
+                    onPressItem(e.nativeEvent.key, e.nativeEvent.flightId)
+                }
+                onLongPressItem={e => onLongPressItem(e.nativeEvent.key)}
+                onAtTop={e => atTop.set(e.nativeEvent.atTop)}
+            />
+            {!shown && <View style={styles.empty}>{empty}</View>}
         </SheetDrag>
     )
 }
 
 const styles = StyleSheet.create({
     fill: { flex: 1 },
+    empty: { ...StyleSheet.absoluteFillObject },
 })

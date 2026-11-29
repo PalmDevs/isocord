@@ -39,7 +39,7 @@ export interface ExpressionGridProps {
     animate: boolean
     /** Pauses animated items while the grid is hidden. */
     paused?: boolean
-    /** Shown instead of the grid (no results, still loading). */
+    /** Shown over the grid, which is then empty (no results, still loading). */
     empty?: ReactNode
     bottomPadding?: number
     onPressItem: (key: string, flightId: string) => void
@@ -77,33 +77,26 @@ export function ExpressionGrid({
     return (
         <View style={styles.fill}>
             <SheetDrag scrollAtTop={atTop} style={styles.fill}>
-                {shown ? (
-                    <NativeExpressionGrid
-                        ref={grid}
-                        style={styles.fill}
-                        kind={kind}
-                        sections={sections}
-                        theme={themeJson}
-                        animate={animate}
-                        paused={paused}
-                        bottomPadding={bottomPadding}
-                        onPressItem={e =>
-                            onPressItem(
-                                e.nativeEvent.key,
-                                e.nativeEvent.flightId,
-                            )
-                        }
-                        onLongPressItem={e =>
-                            onLongPressItem?.(e.nativeEvent.key)
-                        }
-                        onActiveSection={e =>
-                            setActive.current?.(e.nativeEvent.index)
-                        }
-                        onAtTop={e => atTop.set(e.nativeEvent.atTop)}
-                    />
-                ) : (
-                    empty
-                )}
+                {/* Stays mounted under `empty`: a search with no results would otherwise rebuild the native grid. */}
+                <NativeExpressionGrid
+                    ref={grid}
+                    style={styles.fill}
+                    kind={kind}
+                    sections={sections}
+                    theme={themeJson}
+                    animate={animate}
+                    paused={paused}
+                    bottomPadding={bottomPadding}
+                    onPressItem={e =>
+                        onPressItem(e.nativeEvent.key, e.nativeEvent.flightId)
+                    }
+                    onLongPressItem={e => onLongPressItem?.(e.nativeEvent.key)}
+                    onActiveSection={e =>
+                        setActive.current?.(e.nativeEvent.index)
+                    }
+                    onAtTop={e => atTop.set(e.nativeEvent.atTop)}
+                />
+                {!shown && <View style={styles.empty}>{empty}</View>}
             </SheetDrag>
             {rail && rail.length > 0 && (
                 <GridRail
@@ -143,4 +136,5 @@ function GridRail({
 
 const styles = StyleSheet.create({
     fill: { flex: 1 },
+    empty: { ...StyleSheet.absoluteFillObject },
 })
