@@ -80,8 +80,14 @@ class ChatInputView(context: Context) : FrameLayout(context) {
   private val density = resources.displayMetrics.density
   private val editText = ChatInputEditText(context)
 
-  /** Spans added from style blocks, so they can be removed again without touching anything else. */
-  private val managedSpans = ArrayList<Any>()
+  /**
+   * Spans added from style blocks, so they can be removed again without touching anything else.
+   * Markdown in the order it was added, since the last added wins where spans overlap.
+   */
+  private val styleSpans = ArrayList<AppliedBlock>()
+
+  /** Mention pills and custom emoji: they never overlap, so their order does not matter. */
+  private val nodeSpans = ArrayList<AppliedBlock>()
   private var blocks: List<StyleBlock> = emptyList()
 
   /** Bumped by every change of the text. A command or style update that carries an older id is stale and ignored. */
@@ -314,7 +320,8 @@ class ChatInputView(context: Context) : FrameLayout(context) {
       editText.setSelection(editText.text?.length ?: 0)
     }
     // setText drops every span, ours included.
-    managedSpans.clear()
+    styleSpans.clear()
+    nodeSpans.clear()
     blocks = emptyList()
   }
 
@@ -496,45 +503,85 @@ class ChatInputView(context: Context) : FrameLayout(context) {
     }
   }
 
+  /**
+   * Applies the blocks JS sent and keeps the spans of blocks that did not change.
+   * Each span added or removed lays out the paragraph again, pills included.
+   * Rebuilding every span made a restyle cost the number of mentions squared.
+   */
   private fun applyBlocks(next: List<StyleBlock>) {
     val text = editText.text ?: return
+    blocks = next.filter { it.location >= 0 && it.end <= text.length }
+    val (nodes, styles) = blocks.partition { it.isNode }
     editText.beginBatchEdit()
     try {
-      managedSpans.forEach(text::removeSpan)
-      managedSpans.clear()
-      blocks = next.filter { it.location >= 0 && it.end <= text.length }
-      for (block in blocks) {
-        fun add(span: Any) {
-          text.setSpan(span, block.location, block.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-          managedSpans.add(span)
-        }
-        if (block.imageUrl != null) {
-          add(InlineImageSpan(block.imageUrl, (editText.textSize * 1.25f).roundToInt(), imageCache[block.imageUrl]))
-          loadImage(block.imageUrl)
-          continue
-        }
-        val background = if (block.roleTint && block.color != null) ColorUtils.setAlphaComponent(block.color, ROLE_MENTION_ALPHA) else block.backgroundColor
-        val pill = background != null && block.cornerRadius > 0f
-        if (pill) {
-          add(PillSpan(block.runs, block.color, background, block.cornerRadius * density, 2 * density, ::mentionIconDrawable))
-        } else {
-          block.color?.let { add(ForegroundColorSpan(it)) }
-          background?.let { add(BackgroundColorSpan(it)) }
-        }
-        if (block.monospace) add(RelativeSizeSpan(CODE_SCALE))
-        when {
-          block.monospace -> add(FontSpan(fonts.mono))
-          pill -> add(FontSpan(fonts.mention))
-          block.bold && block.italic -> add(FontSpan(fonts.boldItalic))
-          block.bold -> add(FontSpan(fonts.bold))
-          block.italic -> add(FontSpan(fonts.italic))
-        }
-        if (block.strikethrough) add(StrikethroughSpan())
-        if (block.underline) add(UnderlineSpan())
+      // Markdown is rebuilt whole when any of it changed, to keep its drawing order.
+      if (styleSpans.map { it.now(text) } != styles) {
+        styleSpans.forEach { it.remove(text) }
+        styleSpans.clear()
+        styles.mapTo(styleSpans) { addSpans(text, it) }
       }
+      // Nodes are matched by where their spans are now. The text moved them with each edit.
+      val previous = HashMap<StyleBlock, AppliedBlock>()
+      for (node in nodeSpans) {
+        val now = node.now(text)
+        if (now == null) node.remove(text) else previous.put(now, node)?.remove(text)
+      }
+      val kept = nodes.map { previous.remove(it) }
+      previous.values.forEach { it.remove(text) }
+      nodeSpans.clear()
+      nodes.forEachIndexed { index, block -> nodeSpans.add(kept[index] ?: addSpans(text, block)) }
     } finally {
       editText.endBatchEdit()
     }
+  }
+
+  /** A pill's background, or a plain highlight's. */
+  private val StyleBlock.background: Int?
+    get() = if (roleTint && color != null) ColorUtils.setAlphaComponent(color, ROLE_MENTION_ALPHA) else backgroundColor
+
+  /** A mention pill or custom emoji, drawn whole by one span. */
+  private val StyleBlock.isNode: Boolean
+    get() = imageUrl != null || (background != null && cornerRadius > 0f)
+
+  private fun addSpans(text: Editable, block: StyleBlock): AppliedBlock {
+    val spans = ArrayList<Any>()
+    fun add(span: Any) {
+      text.setSpan(span, block.location, block.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+      spans.add(span)
+    }
+    val background = block.background
+    if (block.imageUrl != null) {
+      add(InlineImageSpan(block.imageUrl, (editText.textSize * 1.25f).roundToInt(), imageCache[block.imageUrl]))
+      loadImage(block.imageUrl)
+    } else if (background != null && block.cornerRadius > 0f) {
+      // The pill sets its own typeface, so markdown around it can't change its weight.
+      add(PillSpan(block.runs, block.color, background, block.cornerRadius * density, 2 * density, fonts.mention, ::mentionIconDrawable))
+    } else {
+      block.color?.let { add(ForegroundColorSpan(it)) }
+      background?.let { add(BackgroundColorSpan(it)) }
+      if (block.monospace) add(RelativeSizeSpan(CODE_SCALE))
+      when {
+        block.monospace -> add(FontSpan(fonts.mono))
+        block.bold && block.italic -> add(FontSpan(fonts.boldItalic))
+        block.bold -> add(FontSpan(fonts.bold))
+        block.italic -> add(FontSpan(fonts.italic))
+      }
+      if (block.strikethrough) add(StrikethroughSpan())
+      if (block.underline) add(UnderlineSpan())
+    }
+    return AppliedBlock(block, spans)
+  }
+
+  /** The spans one style block added. */
+  private class AppliedBlock(val block: StyleBlock, val spans: List<Any>) {
+    /** Returns the block at the range its spans cover now, or null once the text dropped them. */
+    fun now(text: Spanned): StyleBlock? {
+      val first = spans.firstOrNull() ?: return null
+      val start = text.getSpanStart(first)
+      return if (start < 0) null else block.copy(location = start, length = text.getSpanEnd(first) - start)
+    }
+
+    fun remove(text: Editable) = spans.forEach(text::removeSpan)
   }
 
   /** Returns a pill's icon, the message list's drawable (MessageText.kt `mentionIcon`), tinted by the pill. */
@@ -553,7 +600,7 @@ class ChatInputView(context: Context) : FrameLayout(context) {
           pendingImages.remove(url)
           val drawable = image.asDrawable(resources)
           imageCache[url] = drawable
-          managedSpans.forEach { if (it is InlineImageSpan && it.url == url) it.drawable = drawable }
+          forEachImageSpan { if (it.url == url) it.drawable = drawable }
           redrawImageSpans(drawable)
           if (drawable is Animatable) {
             drawable.callback = animationCallback
@@ -571,11 +618,14 @@ class ChatInputView(context: Context) : FrameLayout(context) {
    */
   private fun redrawImageSpans(drawable: Drawable) {
     val text = editText.text ?: return
-    for (span in managedSpans) {
-      if (span !is InlineImageSpan || span.drawable !== drawable) continue
+    forEachImageSpan { span ->
       val start = text.getSpanStart(span)
-      if (start >= 0) text.setSpan(span, start, text.getSpanEnd(span), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+      if (span.drawable === drawable && start >= 0) text.setSpan(span, start, text.getSpanEnd(span), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
+  }
+
+  private inline fun forEachImageSpan(action: (InlineImageSpan) -> Unit) {
+    for (node in nodeSpans) (node.spans.firstOrNull() as? InlineImageSpan)?.let(action)
   }
 
   /** Animated emoji: each new frame redraws its spans. Kept here because a drawable holds its callback weakly. */

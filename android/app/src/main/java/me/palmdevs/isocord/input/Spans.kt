@@ -14,6 +14,7 @@ import me.palmdevs.isocord.chat.rows.mentionIconWidth
 /**
  * Draws a mention over a rounded background: user, role and channel mentions.
  * [runs] are drawn in place of the text, as the message list draws the mention. [icon] loads a run's icon.
+ * Always in [typeface], whatever spans the pill sits inside.
  */
 class PillSpan(
   private val runs: List<MentionRun>?,
@@ -21,12 +22,19 @@ class PillSpan(
   private val background: Int,
   private val radius: Float,
   private val horizontalPadding: Float,
+  private val typeface: Typeface,
   private val icon: (String) -> Drawable?,
 ) : ReplacementSpan() {
   private val rect = RectF()
 
   override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int =
-    (width(paint, text, start, end) + 2 * horizontalPadding).roundToInt()
+    withTypeface(paint) { (width(paint, text, start, end) + 2 * horizontalPadding).roundToInt() }
+
+  private inline fun <T> withTypeface(paint: Paint, measure: () -> T): T {
+    val previous = paint.typeface
+    paint.typeface = typeface
+    return measure().also { paint.typeface = previous }
+  }
 
   /** Icons are as tall as the text, as in the message list. */
   private fun runWidth(paint: Paint, run: MentionRun): Float =
@@ -35,7 +43,10 @@ class PillSpan(
   private fun width(paint: Paint, text: CharSequence, start: Int, end: Int) =
     runs?.sumOf { runWidth(paint, it).toDouble() }?.toFloat() ?: paint.measureText(text, start, end)
 
-  override fun draw(canvas: Canvas, text: CharSequence, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
+  override fun draw(canvas: Canvas, text: CharSequence, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) =
+    withTypeface(paint) { drawPill(canvas, text, start, end, x, y, paint) }
+
+  private fun drawPill(canvas: Canvas, text: CharSequence, start: Int, end: Int, x: Float, y: Int, paint: Paint) {
     val metrics = paint.fontMetrics
     rect.set(x, y + metrics.ascent - 1f, x + width(paint, text, start, end) + 2 * horizontalPadding, y + metrics.descent + 1f)
     val previousColor = paint.color
