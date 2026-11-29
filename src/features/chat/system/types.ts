@@ -17,6 +17,8 @@ export interface SystemEnv {
     channel: (channelId: string) => Channel | undefined
     /** The chat's server. */
     guild: Guild | undefined
+    /** A server the client is in, by id. */
+    guildOf: (guildId: string) => Guild | undefined
     /** Building plain text for a preview rather than the chat row. */
     plain: boolean
     /** The signed in user. */

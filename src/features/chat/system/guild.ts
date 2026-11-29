@@ -21,9 +21,13 @@ const discovery = (
 ): SystemHandler => ({
     icon,
     tint,
-    // The chat's server. The reference falls back to the server the reference names, which is the same one.
-    content: (_message, env): SystemContent => {
-        const guildName = env.guild?.name
+    // The channel's server, else the one the message references: in a DM from the system user only the reference
+    // names it (createGuildDiscovery*SystemMessage).
+    content: (message, env): SystemContent => {
+        const guildId =
+            env.channel(message.channel_id)?.guild_id ??
+            message.message_reference?.guild_id
+        const guildName = guildId ? env.guildOf(guildId)?.name : undefined
         return guildName
             ? { key: named, values: { guildName } }
             : { key: unknown, values: {} }

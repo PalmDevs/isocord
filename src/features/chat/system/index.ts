@@ -81,6 +81,7 @@ const PLAIN_ENV: SystemEnv = {
     userLink: user => ({ url: chatLink.user(user.id) }),
     channel: () => undefined,
     guild: undefined,
+    guildOf: () => undefined,
     plain: true,
     userId: '',
     user: () => undefined,

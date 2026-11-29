@@ -438,6 +438,7 @@ function makeEnv(context: RowContext, canView: RowEnv['canView']): RowEnv {
             }),
             channel: id => context.channels[id],
             guild,
+            guildOf: id => (id === guild?.id ? guild : context.guilds?.[id]),
             plain: false,
             userId: context.session.userId,
             user: id => users[id],
