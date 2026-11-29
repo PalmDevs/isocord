@@ -8,11 +8,11 @@
 > Isocord is not affiliated with, endorsed by, or supported by Discord Inc. See [NOTICE.md](NOTICE.md) before using or redistributing it.
 
 <p>
-  <img src="./assets/servers.png" width="15%" />
-  <img src="./assets/chat_input.png" width="15%" />
-  <img src="./assets/search.png" width="15%" />
-  <img src="./assets/voice.png" width="15%" />
-  <img src="./assets/notifications.png" width="15%" />
+  <img src="./assets/servers.png" width="19%" />
+  <img src="./assets/chat_input.png" width="19%" />
+  <img src="./assets/search.png" width="19%" />
+  <img src="./assets/voice.png" width="19%" />
+  <img src="./assets/notifications.png" width="19%" />
 </p>
 
 ## Features
@@ -57,11 +57,11 @@ Full Discord feature parity, which includes:
 
 **Is this faster than Discord Phoenix (Rust rewrite)?** No, Isocord is not faster and won't be faster than Discord Phoenix.
 
-Isocord is a React Native app, made to prove that React Native apps can be performant, and a Rust rewrite may be unnecessary.[^1]  
+Isocord is a React Native app, made to prove that React Native apps can be performant, and that a Rust rewrite may not have been necessary.[^1]  
 It starts up slightly slower than Phoenix, but once loaded, it is pretty much on par with it.
 
 [^1]: If the Rust rewrite was solely for performance, it was unnecessary. Performance issues came from years of tech debt and bad usage of current technologies.
-    But a rewrite could've also solved multiple other architectural and implementation issues. I don't know the exact reasons, but I'm sure they know what they're doing, hopefully.
+    But a rewrite could've also solved multiple other architectural and implementation issues. I don't know the exact reasons, but I just hope they know what they're doing.
 
 ## AI assistance
 
@@ -112,7 +112,7 @@ scripts/extract-fonts.sh <base.apk>
 As for Twemoji, we build our own fonts and extract the images from the Twemoji repository.
 
 ```sh
-bun run twemoji                                                    # re-fetch Twemoji after a version bump
+bun run twemoji   # re-fetch Twemoji after a version bump
 ```
 
 Twemoji isn't committed. Everything extracted from Discord is, so a clone builds without the reference material.
