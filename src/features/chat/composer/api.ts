@@ -33,11 +33,14 @@ interface ApiParts {
 
 /** Returns the text half of the API: reading and changing the input's text. */
 function textApi(store: LocalStore, input: ComposerInput, drafts: DraftSync) {
+    /** Whether the input takes text: every insert path (mentions, emojis, suggestions) stops while it is disabled. */
+    const editable = () => store.getState().canSend
     const replace: ComposerApi['replaceRange'] = (
         { location, length },
         text,
         options,
     ) => {
+        if (!editable()) return
         const next = input.replaceRange(
             location,
             length,
@@ -51,6 +54,7 @@ function textApi(store: LocalStore, input: ComposerInput, drafts: DraftSync) {
         getSelection: () => store.getState().selection,
         flushText: input.flushText,
         insertText: ((text, options) => {
+            if (!editable()) return
             const range = options?.range ?? store.getState().selection
             replace(
                 { location: range.start, length: range.end - range.start },
@@ -58,7 +62,9 @@ function textApi(store: LocalStore, input: ComposerInput, drafts: DraftSync) {
             )
         }) satisfies ComposerApi['insertText'],
         replaceRange: replace,
-        setText: input.setText,
+        setText: (text: string) => {
+            if (editable()) input.setText(text)
+        },
         setSelection: (start: number, end = start) =>
             input.setSelection(start, Math.max(0, end - start)),
         focus: () => input.focus(),
@@ -96,7 +102,7 @@ function panelApi(store: LocalStore, input: ComposerInput) {
 }
 
 /** Returns the reply and edit half of the API. */
-function messageApi({ session, input, drafts, channelId }: ApiParts) {
+function messageApi({ session, store, input, drafts, channelId }: ApiParts) {
     return {
         setReplyTo: ((message, options) => {
             setReply(
@@ -121,6 +127,7 @@ function messageApi({ session, input, drafts, channelId }: ApiParts) {
         setEditing: (message => {
             // handleCancelEditing: the edit ends, and the draft shows again.
             if (!message) return endEdit(session.get(composerStore), channelId)
+            if (!store.getState().canSend) return
             // The draft stays saved while the message is edited. Only the field shows the message, which the
             // edit subscription (`followEdits`) puts in it.
             drafts.keep(channelId)
