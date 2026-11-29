@@ -128,8 +128,14 @@ export async function fetchUserProfile(
         const key = profileKey(userId, guildId)
         session.get(userProfilesStore).setState(state => {
             // Re-added last, so the cache keeps the most recently opened.
-            const { [key]: _previous, ...rest } = state.profiles
-            return { profiles: { ...rest, [key]: profile } }
+            const {
+                [key]: _previous,
+                [userId]: _main,
+                ...rest
+            } = state.profiles
+            // UserProfileStore.handleProfileFetch: a server's profile fills the main one too. Its view skips the
+            // server fields.
+            return { profiles: { ...rest, [userId]: profile, [key]: profile } }
         })
     } catch (error) {
         log.warn('Fetching a profile failed', error)

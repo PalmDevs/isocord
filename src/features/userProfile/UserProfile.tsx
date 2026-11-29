@@ -36,6 +36,8 @@ export interface UserProfileProps {
     userId: string
     /** The server whose profile is shown, undefined for the main profile. */
     guildId: string | undefined
+    /** The server the profile is fetched in, `guildId` when left out. A server's fetch fills the main profile too. */
+    fetchGuildId?: string
     /** The plain background behind the profile, for the avatar's cutout. */
     background: string
     /** The button at the banner's top right, such as the more menu. None when left out. */
@@ -53,6 +55,7 @@ export interface UserProfileProps {
 export function UserProfile({
     userId,
     guildId,
+    fetchGuildId = guildId,
     background,
     action,
     afterIdentity,
@@ -65,8 +68,10 @@ export function UserProfile({
     useEffect(() => {
         setFailed(false)
         if (!hasProfile) return
-        fetchUserProfile(session, userId, guildId).catch(() => setFailed(true))
-    }, [session, userId, guildId, hasProfile])
+        fetchUserProfile(session, userId, fetchGuildId).catch(() =>
+            setFailed(true),
+        )
+    }, [session, userId, fetchGuildId, hasProfile])
     if (!view) return null
     return (
         <ProfileThemeScope colors={view.themeColors} active={active}>

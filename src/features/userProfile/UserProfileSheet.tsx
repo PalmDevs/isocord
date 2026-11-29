@@ -71,6 +71,8 @@ export function UserProfileSheet({
                 <UserProfile
                     userId={userId}
                     guildId={guildId}
+                    // Fetched once in the opening server, so switching profiles draws from the cache.
+                    fetchGuildId={contextGuildId}
                     background={theme.colors.MOBILE_ACTIONSHEET_BACKGROUND}
                     active={!closing}
                     action={
