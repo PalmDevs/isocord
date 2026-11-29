@@ -11,7 +11,10 @@ import { useSession } from '../../../core/react'
 import { showToast } from '../../../design/components/overlays/toastStore'
 import { t } from '../../../i18n'
 import { messagesStore, revealMessage } from '../../../stores/messages/messages'
-import { jumpToMessage } from '../../../stores/messages/messageWindows'
+import {
+    jumpToMessage,
+    nearestMessageIndex,
+} from '../../../stores/messages/messageWindows'
 import { readStatesStore } from '../../../stores/readStates'
 import { relationshipsStore } from '../../../stores/relationships'
 import { hiddenReasonOf } from '../rows/buildRows'
@@ -83,18 +86,26 @@ export function useChatScroll(channelId: string, jump?: { messageId: string }) {
         })
     }
     // Keeps its identity: the jump effect below depends on it.
-    /** Scrolls to a message, loading the window around it first when it is not loaded; a toast when it is gone. */
+    /**
+     * Scrolls to a message, loading the window around it first when it is not loaded. A message that is gone lands
+     * on the nearest one in time. A toast when nothing around it loads.
+     */
     const scrollToMessage = useCallback(
         async (messageId: string) => {
             const result = await jumpToMessage(session, channelId, messageId)
             if (current.current !== scope) return
             if (result !== 'loaded') return toastJumpFailure(result)
-            revealIfHidden(session, channelId, messageId)
+            const loaded =
+                session.get(messagesStore).getState().channels[channelId]
+                    ?.messages ?? []
+            const target = loaded[nearestMessageIndex(loaded, messageId)]?.id
+            if (!target) return
+            revealIfHidden(session, channelId, target)
             setScrollTarget({
                 scrollKey: channelId,
-                messageId,
+                messageId: target,
                 nonce: ++scrollNonce,
-                flash: true,
+                flash: target === messageId,
             })
         },
         [session, channelId, scope],

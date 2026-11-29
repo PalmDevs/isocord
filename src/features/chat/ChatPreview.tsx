@@ -20,6 +20,7 @@ import {
     revealPreviewMessage,
     togglePreviewRevealed,
 } from '../../stores/messages/messages'
+import { nearestMessageIndex } from '../../stores/messages/messageWindows'
 import { relationshipsStore } from '../../stores/relationships'
 import { usersStore } from '../../stores/users'
 import { ChatHeader } from './ChatPanel'
@@ -83,12 +84,22 @@ export function ChatPreview({
     }, [session, channelId, messageId])
 
     const scrollKey = `preview:${channelId}:${messageId}`
-    const [scrollTarget, setScrollTarget] = useState(() => ({
+    // A message that is gone: the one nearest to its time is shown instead.
+    const anchorId =
+        (preview && !preview.loading
+            ? preview.messages[nearestMessageIndex(preview.messages, messageId)]
+                  ?.id
+            : undefined) ?? messageId
+    const [pendingTarget, setScrollTarget] = useState(() => ({
         scrollKey,
         messageId,
         nonce: ++scrollNonce,
         flash: true,
     }))
+    const scrollTarget =
+        pendingTarget.messageId === messageId && anchorId !== messageId
+            ? { ...pendingTarget, messageId: anchorId, flash: false }
+            : pendingTarget
     const scrollTo = (id: string) => {
         const target = preview?.messages.find(message => message.id === id)
         if (!target) return onJump(channelId, id)
@@ -179,7 +190,7 @@ export function ChatPreview({
                     style={styles.chat}
                     scrollKey={scrollKey}
                     scrollTarget={scrollTarget}
-                    jumpTarget={messageId}
+                    jumpTarget={anchorId}
                     rows={rowsJson}
                     theme={themeJson}
                     onLoadOlder={() => loadPreviewPage(session, true)}

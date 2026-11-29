@@ -23,6 +23,21 @@ export function aroundEdges(
         hasMoreAfter: index + 1 >= half,
     }
 }
+
+/**
+ * Returns the index, in newest-first `messages`, of the message with `messageId`, or of the one nearest to its time
+ * when it is not there (a deleted message): the newest one not after it, else the oldest. -1 when empty.
+ */
+export function nearestMessageIndex(
+    messages: Message[],
+    messageId: string,
+): number {
+    const index = messages.findIndex(
+        message => compareSnowflakes(message.id, messageId) <= 0,
+    )
+    return index === -1 ? messages.length - 1 : index
+}
+
 /** Wait after a failed history request before the scroll position asks again. */
 const FAILURE_BACKOFF_MS = 5000
 
@@ -215,7 +230,8 @@ export async function loadMessages(
 /**
  * Makes sure a message is loaded so the list can scroll to it: when it is not, the window around it replaces what
  * the channel has loaded (the reference's jump: `around`, then `hasMoreBefore`/`hasMoreAfter` from how many messages
- * came back on each side). `missing` when the message does not exist or cannot be read.
+ * came back on each side). A message that is gone still loads the messages around its time (`nearestMessageIndex`).
+ * `missing` when nothing around it can be read.
  */
 export async function jumpToMessage(
     session: Session,
@@ -244,7 +260,7 @@ export async function jumpToMessage(
             return 'cancelled'
         const messages = [...page].sort((a, b) => compareSnowflakes(b.id, a.id))
         // The API answers with the messages near a deleted one as well.
-        const index = messages.findIndex(message => message.id === messageId)
+        const index = nearestMessageIndex(messages, messageId)
         if (index === -1) {
             giveUp()
             return 'missing'

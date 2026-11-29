@@ -3,7 +3,7 @@ import { ApiError } from '../../core/api/rest'
 import { compareSnowflakes } from '../../core/discord/snowflake'
 import { isBlockedOrIgnored, relationshipsStore } from '../relationships'
 import { messagesStore, PAGE_SIZE } from './messages'
-import { aroundEdges, upsertUsers } from './messageWindows'
+import { aroundEdges, nearestMessageIndex, upsertUsers } from './messageWindows'
 import type { Session } from '../../core/session'
 import type { Message } from '../readStates'
 import type { MessagePreview } from './messageTypes'
@@ -57,12 +57,16 @@ export async function loadPreview(
         if (!current()) return
         const messages = [...page].sort((a, b) => compareSnowflakes(b.id, a.id))
         upsertUsers(session, messages)
-        // As jumpToMessage: more on a side when that side came back full.
-        const index = messages.findIndex(message => message.id === messageId)
-        const target = index >= 0 ? messages[index] : undefined
-        const relationship = target
-            ? session.get(relationshipsStore).getState().byId[target.author.id]
-            : undefined
+        // As jumpToMessage: more on a side when that side came back full. The API answers with the messages near a
+        // deleted one as well, and the preview shows those around its time.
+        const index = nearestMessageIndex(messages, messageId)
+        const target = messages[index]
+        const relationship =
+            target?.id === messageId
+                ? session.get(relationshipsStore).getState().byId[
+                      target.author.id
+                  ]
+                : undefined
         store.setState({
             preview: {
                 ...preview,
@@ -74,7 +78,6 @@ export async function loadPreview(
                 ...(isBlockedOrIgnored(relationship)
                     ? { revealedId: messageId }
                     : {}),
-                // The API answers with the messages near a deleted one as well.
                 error: target ? undefined : 'missing',
             },
         })

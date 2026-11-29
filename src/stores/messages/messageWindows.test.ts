@@ -9,7 +9,9 @@ await stubNativeModules()
 const { addPendingMessage, messagesStore, setAtBottom } = await import(
     './messages'
 )
-const { jumpToMessage, loadMessages } = await import('./messageWindows')
+const { jumpToMessage, loadMessages, nearestMessageIndex } = await import(
+    './messageWindows'
+)
 
 const CHANNEL = 'channel'
 const author = { id: 'author', username: 'author' } as Message['author']
@@ -128,6 +130,18 @@ test('a jump knows which sides have more, as the reference counts them', async (
     const recent = chat(() => range(1, 25))
     await jumpToMessage(recent.session, CHANNEL, '15')
     expect(recent.channel()?.hasMoreAfter).toBe(false)
+})
+
+test('a jump to a deleted message loads the window around its time', async () => {
+    // 20 is gone: the page holds 1 to 19 and 21 to 26.
+    const page = [...range(21, 26), ...range(1, 19)]
+    const { session, channel } = chat(() => page)
+    expect(await jumpToMessage(session, CHANNEL, '20')).toBe('loaded')
+    expect(channel()?.messages.length).toBe(page.length)
+    expect(nearestMessageIndex(channel()?.messages ?? [], '20')).toBe(6)
+    expect(await jumpToMessage(chat(() => []).session, CHANNEL, '20')).toBe(
+        'missing',
+    )
 })
 
 test('an older page that a trim overtook is not merged across the gap', async () => {
