@@ -169,7 +169,6 @@ const styles = StyleSheet.create((theme, runtime) => ({
         marginHorizontal: theme.space.PX_16,
     },
     list: {
-        paddingTop: theme.space.PX_16,
         paddingHorizontal: theme.space.PX_16,
         paddingBottom: runtime.insets.bottom + theme.space.PX_16,
     },
@@ -177,7 +176,7 @@ const styles = StyleSheet.create((theme, runtime) => ({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        marginTop: theme.space.PX_24,
+        paddingTop: theme.space.PX_24,
         paddingBottom: theme.space.PX_8,
         borderRadius: theme.radii.md,
     },
