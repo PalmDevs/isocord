@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { useSession, useSessionStore } from '../../../core/react'
@@ -8,12 +7,9 @@ import { Text } from '../../../design/components/Text'
 import { Icon } from '../../../design/icons/Icon'
 import { t } from '../../../i18n'
 import { guildsStore } from '../../../stores/guilds'
-import { membersStore, requestMembers } from '../../../stores/members'
+import { membersStore } from '../../../stores/members'
 import { displayName, usersStore } from '../../../stores/users'
-import {
-    channelVoiceStates,
-    voiceStatesStore,
-} from '../../../stores/voiceStates'
+import { guildVoiceState, voiceStatesStore } from '../../../stores/voiceStates'
 import { authorStyle } from '../../chat/author'
 import { openProfileSheet } from '../../userProfile/openProfileSheet'
 import { localVolumesStore } from '../localVolumes'
@@ -22,7 +18,6 @@ import { watchStream } from '../streamActions'
 import { LiveTag } from './LiveTag'
 import { VoiceStateIcons } from './VoiceStateIcons'
 import { VoiceUserName } from './VoiceUserName'
-import type { VoiceState } from '../../../stores/voiceStates'
 
 /** VoiceChannel's `voiceStates` margin, before the row's own margin. */
 const PARTICIPANTS_MARGIN = 36
@@ -38,56 +33,69 @@ const SPEAKING_RING = 2
 const STATE_ICON_SIZE = 14
 
 /**
- * VoiceUserItem: avatar, name and server tag, then mute, deafen, video and LIVE. Tapping opens the user's profile
+ * VoiceUserItem: avatar, name and server tag, then mute, deafen, video and LIVE, as a channel list row under its
+ * voice channel (VoiceChannel's voiceStates margins on the first and last). Tapping opens the user's profile
  * (our addition; the reference leaves taps on the channel). A streaming user in our channel can be watched.
  */
-function VoiceParticipant({ voice }: { voice: VoiceState }) {
+export function VoiceParticipant({
+    guildId,
+    userId,
+    first,
+    last,
+}: {
+    guildId: string
+    userId: string
+    first: boolean
+    last: boolean
+}) {
     const session = useSession()
-    const user = useSessionStore(usersStore, state => state.users[voice.userId])
-    const member = useSessionStore(membersStore, state =>
-        voice.guildId
-            ? state.members[voice.guildId]?.[voice.userId]
-            : undefined,
+    const voice = useSessionStore(voiceStatesStore, state =>
+        guildVoiceState(state, guildId, userId),
     )
-    const guild = useSessionStore(guildsStore, state =>
-        voice.guildId ? state.guilds[voice.guildId] : undefined,
+    const user = useSessionStore(usersStore, state => state.users[userId])
+    const member = useSessionStore(
+        membersStore,
+        state => state.members[guildId]?.[userId],
     )
+    const guild = useSessionStore(guildsStore, state => state.guilds[guildId])
     const localMute = useSessionStore(
         localVolumesStore,
-        state => state.default[voice.userId]?.muted === true,
+        state => state.default[userId]?.muted === true,
     )
     const speaking = useSessionStore(rtcStore, state =>
-        state.speaking.includes(voice.userId),
+        state.speaking.includes(userId),
     )
     const watchable = useSessionStore(
         rtcStore,
         state =>
-            voice.selfStream &&
-            voice.userId !== session.userId &&
+            voice?.selfStream === true &&
+            userId !== session.userId &&
             state.channelId === voice.channelId,
     )
+    // The row outlives the voice state by a render when the user leaves.
+    if (!voice) return null
     const name = displayName(user, member?.nick)
     return (
         <RipplePressable
             accessibilityRole="button"
             accessibilityLabel={name}
-            onPress={() =>
-                openProfileSheet(
-                    session,
-                    voice.userId,
-                    voice.guildId ?? undefined,
-                )
-            }
-            style={styles.participant}
+            onPress={() => openProfileSheet(session, userId, guildId)}
+            style={[
+                styles.participant,
+                first && styles.first,
+                last && styles.last,
+            ]}
         >
             <View>
                 <Avatar
-                    user={user ?? { id: voice.userId, avatar: null }}
+                    user={user ?? { id: userId, avatar: null }}
                     size={AVATAR_SIZE}
                 />
                 {speaking && <View style={styles.speaking} />}
             </View>
             <VoiceUserName
+                // Remounted when the row is recycled for another user, so the tag is measured again.
+                key={userId}
                 user={user}
                 name={name}
                 color={authorStyle(guild, member).color}
@@ -126,42 +134,11 @@ function VoiceParticipant({ voice }: { voice: VoiceState }) {
     )
 }
 
-/** VoiceUsers: who is in a voice channel, under its row in the channel list. */
-export function VoiceParticipants({
-    guildId,
-    channelId,
-}: {
-    guildId: string
-    channelId: string
-}) {
-    const session = useSession()
-    const states = useSessionStore(voiceStatesStore, state =>
-        channelVoiceStates(state, channelId),
-    )
-    const userIds = states.map(state => state.userId).join()
-    // Voice states carry no names, so members the client has not loaded are asked for.
-    useEffect(() => {
-        if (userIds) requestMembers(session, guildId, userIds.split(','))
-    }, [session, guildId, userIds])
-    if (states.length === 0) return null
-    return (
-        <View style={styles.list}>
-            {states.map(voice => (
-                <VoiceParticipant key={voice.userId} voice={voice} />
-            ))}
-        </View>
-    )
-}
-
 const styles = StyleSheet.create(theme => ({
-    // VoiceChannel voiceStates (VOICE_USERS_MARGIN_TOP and _BOTTOM); left/right padding lives on each row's ripple.
-    list: {
-        marginLeft: PARTICIPANTS_MARGIN + theme.space.PX_4,
-        marginTop: -theme.space.PX_4,
-        marginBottom: PARTICIPANTS_MARGIN_BOTTOM,
-        marginRight: theme.space.PX_8,
-    },
+    // VoiceChannel voiceStates; left/right padding lives on the ripple.
     participant: {
+        marginLeft: PARTICIPANTS_MARGIN + theme.space.PX_4,
+        marginRight: theme.space.PX_8,
         flexDirection: 'row',
         alignItems: 'center',
         paddingVertical: PARTICIPANT_PADDING,
@@ -169,6 +146,9 @@ const styles = StyleSheet.create(theme => ({
         paddingRight: theme.space.PX_8,
         borderRadius: theme.modules.mobile.CHANNEL_ITEM_RADIUS,
     },
+    // VOICE_USERS_MARGIN_TOP and VOICE_USERS_MARGIN_BOTTOM.
+    first: { marginTop: -theme.space.PX_4 },
+    last: { marginBottom: PARTICIPANTS_MARGIN_BOTTOM },
     speaking: {
         position: 'absolute',
         top: -SPEAKING_RING,

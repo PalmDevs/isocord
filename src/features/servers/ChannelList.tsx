@@ -31,16 +31,24 @@ import { Icon } from '../../design/icons/Icon'
 import { t } from '../../i18n'
 import { channelsStore, isVoice } from '../../stores/channels/channels'
 import { guildsStore } from '../../stores/guilds'
+import { requestMembers } from '../../stores/members'
 import { isUnread, readStatesStore } from '../../stores/readStates'
 import { setCategoryCollapsed } from '../../stores/settings/settingsActions'
 import { settingsStore } from '../../stores/settings/settingsStore'
 import { isChannelMuted, resolveUnreadSetting } from '../../stores/unreadPolicy'
+import { voiceStatesStore } from '../../stores/voiceStates'
 import { openChannelActionSheet } from '../channelActions'
 import { tapVoiceChannel } from '../voice/prejoin/preJoinActions'
-import { VoiceParticipants } from '../voice/rows/VoiceParticipants'
+import { VoiceParticipant } from '../voice/rows/VoiceParticipants'
 import { ConnectedUserLimit } from '../voice/rows/VoiceUserLimit'
 import { channelIcon } from './channelIcon'
-import { buildBarRows, buildChannelRows, readFlags } from './channelList'
+import {
+    buildBarRows,
+    buildChannelRows,
+    readFlags,
+    voiceUserIds,
+    withVoiceUsers,
+} from './channelList'
 import { serversUiStore } from './store'
 import { UnreadBar } from './UnreadBar'
 import { useServersPanels } from './useServersPanels'
@@ -211,67 +219,58 @@ function ChannelItem({ guildId, id, joinedAck, thread }: ChannelRowProps) {
 
     // Reference: Cozy layout paddingThread/marginThread; the spine and unread badge sit beside the pressable, not inside it.
     return (
-        <>
-            <View style={styles.row}>
-                {unread && !muted && (
-                    <View
-                        style={[
-                            styles.unreadPill,
-                            // Muted unless unread indicator is all messages or there are mentions.
-                            (!fullUnread || mentions > 0) &&
-                                styles.lessImportant,
-                        ]}
-                    />
-                )}
-                {thread && <ThreadSpine {...thread} />}
-                <RipplePressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={onPress}
-                    onLongPress={onLongPress}
+        <View style={styles.row}>
+            {unread && !muted && (
+                <View
                     style={[
-                        styles.channel,
-                        selected && styles.channelSelected,
-                        muted && !selected && styles.muted,
+                        styles.unreadPill,
+                        // Muted unless unread indicator is all messages or there are mentions.
+                        (!fullUnread || mentions > 0) && styles.lessImportant,
                     ]}
-                >
-                    {!thread && (
-                        <Icon
-                            name={channelIcon(channel.type)}
-                            size="sm"
-                            color={
-                                highlighted
-                                    ? 'INTERACTIVE_ICON_ACTIVE'
-                                    : 'CHANNEL_ICON'
-                            }
-                        />
-                    )}
-                    <Text
-                        variant={
-                            fullUnread ? 'text-md/semibold' : 'text-md/medium'
-                        }
+                />
+            )}
+            {thread && <ThreadSpine {...thread} />}
+            <RipplePressable
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={onPress}
+                onLongPress={onLongPress}
+                style={[
+                    styles.channel,
+                    selected && styles.channelSelected,
+                    muted && !selected && styles.muted,
+                ]}
+            >
+                {!thread && (
+                    <Icon
+                        name={channelIcon(channel.type)}
+                        size="sm"
                         color={
                             highlighted
-                                ? 'INTERACTIVE_TEXT_ACTIVE'
-                                : 'CHANNELS_DEFAULT'
+                                ? 'INTERACTIVE_ICON_ACTIVE'
+                                : 'CHANNEL_ICON'
                         }
-                        lineClamp={1}
-                        style={styles.channelName}
-                    >
-                        {channel.name}
-                    </Text>
-                    <Badge count={mentions} lowImportance={lowMentions} />
-                    {/* ChannelInfo: the mention badge takes the user limit's place. */}
-                    {isVoice(channel) && mentions === 0 && (
-                        <ConnectedUserLimit guildId={guildId} channelId={id} />
-                    )}
-                </RipplePressable>
-            </View>
-            {/* VoiceChannel: participant rows open profiles, unlike the reference's channel pressable. */}
-            {isVoice(channel) && (
-                <VoiceParticipants guildId={guildId} channelId={id} />
-            )}
-        </>
+                    />
+                )}
+                <Text
+                    variant={fullUnread ? 'text-md/semibold' : 'text-md/medium'}
+                    color={
+                        highlighted
+                            ? 'INTERACTIVE_TEXT_ACTIVE'
+                            : 'CHANNELS_DEFAULT'
+                    }
+                    lineClamp={1}
+                    style={styles.channelName}
+                >
+                    {channel.name}
+                </Text>
+                <Badge count={mentions} lowImportance={lowMentions} />
+                {/* ChannelInfo: the mention badge takes the user limit's place. */}
+                {isVoice(channel) && mentions === 0 && (
+                    <ConnectedUserLimit guildId={guildId} channelId={id} />
+                )}
+            </RipplePressable>
+        </View>
     )
 }
 
@@ -413,15 +412,30 @@ export function ChannelList({
             ),
         ),
     )
-    const rows = buildChannelRows(
-        guild,
-        ids ?? [],
-        channels,
-        settings,
-        session,
-        selectedChannelId,
-        reads,
+    const voiceUsers = useSessionStore(
+        voiceStatesStore,
+        useShallow(state => voiceUserIds(state, ids ?? [])),
     )
+    const rows = withVoiceUsers(
+        buildChannelRows(
+            guild,
+            ids ?? [],
+            channels,
+            settings,
+            session,
+            selectedChannelId,
+            reads,
+        ),
+        voiceUsers,
+    )
+    // Voice states carry no names, so members the client has not loaded are asked for.
+    const listedVoiceUsers = rows.flatMap(row =>
+        row.type === 'voiceUser' ? [row.userId] : [],
+    )
+    useEffect(() => {
+        if (listedVoiceUsers.length > 0)
+            requestMembers(session, guild.id, listedVoiceUsers)
+    }, [session, guild.id, listedVoiceUsers])
 
     // ChannelsUnreadBars: the rows a bar can point at, with each channel's unread kind.
     const barRows = buildBarRows(
@@ -476,6 +490,15 @@ export function ChannelList({
         if (item.type === 'browse') return <BrowseChannelsRow guild={guild} />
         if (item.type === 'divider') return <View style={styles.divider} />
         if (item.type === 'pinned') return <PinnedHeader />
+        if (item.type === 'voiceUser')
+            return (
+                <VoiceParticipant
+                    guildId={guild.id}
+                    userId={item.userId}
+                    first={item.first}
+                    last={item.last}
+                />
+            )
         if (item.type === 'category')
             return (
                 <CategoryRow

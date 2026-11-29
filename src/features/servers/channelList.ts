@@ -21,12 +21,21 @@ import type { Channel } from '../../stores/channels/channels'
 import type { Guild } from '../../stores/guilds'
 import type { ReadStatesState } from '../../stores/readStates'
 import type { GuildSettings } from '../../stores/settings/userGuildSettings'
+import type { VoiceStatesState } from '../../stores/voiceStates'
 import type { BarRow } from './useUnreadBars'
 
 export type ChannelRow =
     | { type: 'category'; id: string; collapsed: boolean }
     | { type: 'channel'; id: string }
     | { type: 'thread'; id: string; first: boolean; last: boolean }
+    /** VoiceUserItem: a user in the voice channel above, its own row so joins re-lay out the list at once. */
+    | {
+          type: 'voiceUser'
+          id: string
+          userId: string
+          first: boolean
+          last: boolean
+      }
     /** GuildRolesAndChannelsRow, the "Browse Channels" row of community servers. */
     | { type: 'browse'; id: 'browse' }
     /** The Divider under the guild actions, and under the pinned channels when more channels follow. */
@@ -287,6 +296,55 @@ export function buildChannelRows(
     if (rows.length === pinnedEnd && rows.at(-1)?.id === 'pinnedDivider')
         rows.pop()
     return rows
+}
+
+/** Joins the user ids of one voice channel. */
+const USER_ID_SEPARATOR = ','
+
+/**
+ * Returns the users in each voice channel of `ids`, in join order, as one string per channel. A shallow selector
+ * over it ignores mutes and other voice state changes.
+ */
+export function voiceUserIds(
+    state: VoiceStatesState,
+    ids: readonly string[],
+): Record<string, string> {
+    const users: Record<string, string> = {}
+    for (const id of ids) {
+        const states = state.byChannel[id]
+        if (states)
+            users[id] = states
+                .map(voice => voice.userId)
+                .join(USER_ID_SEPARATOR)
+    }
+    return users
+}
+
+/**
+ * Puts each voice channel's users under its row (VoiceChannel's voiceStates). The other rows keep their identity,
+ * so a join re-renders only the voice rows.
+ */
+export function withVoiceUsers(
+    rows: ChannelRow[],
+    users: Record<string, string>,
+): ChannelRow[] {
+    return rows.flatMap(row => {
+        const joined = row.type === 'channel' ? users[row.id] : undefined
+        if (!joined) return [row]
+        const userIds = joined.split(USER_ID_SEPARATOR)
+        return [
+            row,
+            ...userIds.map(
+                (userId, index): ChannelRow => ({
+                    type: 'voiceUser',
+                    id: `${row.id}:${userId}`,
+                    userId,
+                    first: index === 0,
+                    last: index === userIds.length - 1,
+                }),
+            ),
+        ]
+    })
 }
 
 /**
