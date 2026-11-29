@@ -519,7 +519,7 @@ interface LoadingRow {
 }
 
 /** The start of a channel's history ("Welcome to #channel"); the last row of the list. */
-interface WelcomeRow {
+export interface WelcomeRow {
     type: 'welcome'
     key: string
     /** Round avatar of the other user in a 1:1 DM. */
@@ -535,6 +535,36 @@ interface WelcomeRow {
     subtitle?: string
     /** A forum post's applied tags. */
     tags?: WelcomeTag[]
+    /** DM: ChatBeginningRowDM's mutual servers, the icons shown. */
+    mutualGuilds?: WelcomeGuild[]
+    /** DM: servers left out of the pile, drawn as "+N". */
+    mutualMore?: number
+    /** DM: the mutual servers' label ("3 Mutual Servers"), and the link that lists them. */
+    mutualLabel?: string
+    mutualUrl?: string
+    /** DM: the other user's pending friend request ("{name} sent you a friend request."), `requestName` in bold. */
+    request?: string
+    requestName?: string
+    /** DM: RelationshipButtons, in order. */
+    actions?: WelcomeAction[]
+    /** DM: opens the other user's profile. */
+    profileUrl?: string
+}
+
+/** A mutual server's icon in the welcome row's pile (GuildIconPile). */
+interface WelcomeGuild {
+    name: string
+    iconUrl?: string
+    acronym: string
+}
+
+/** A Button of the DM welcome row (size sm). */
+export interface WelcomeAction {
+    text: string
+    url: string
+    /** The primary variant (brand fill), else secondary. */
+    primary?: boolean
+    disabled?: boolean
 }
 
 /** An applied forum tag (ForumPostAppliedTags): its name and emoji image. */

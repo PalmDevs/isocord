@@ -32,6 +32,7 @@ import { openReactionPicker } from '../sheets/openReactionPicker'
 import { showReactionsSheet } from '../sheets/reactionsSheet'
 import { openRoleMembers } from '../sheets/roleMembersSheet'
 import { PostLinkAction, parseChatLink } from './chatLink'
+import { handleDmLink } from './dmActions'
 import { openMaskedLink } from './maskedLink'
 import { openChannelBrowser, openInvite, openStackedChat } from './openChannel'
 import { openMessageSticker } from './openSticker'
@@ -240,6 +241,9 @@ export function handleChatLink(url: string, context: LinkContext): void {
             return
         case 'post':
             handlePostLink(session, link.channelId, link.action)
+            return
+        case 'dm':
+            handleDmLink(session, link.userId, link.action)
             return
         case 'inlineCode':
             // onTapInlineCode: copies the code, unless turned off in Settings → Chat.

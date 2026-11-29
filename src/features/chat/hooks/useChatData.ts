@@ -13,6 +13,10 @@ import { membersStore, requestMembers } from '../../../stores/members'
 import { messagesStore } from '../../../stores/messages/messages'
 import { loadMessages } from '../../../stores/messages/messageWindows'
 import { relationshipsStore } from '../../../stores/relationships'
+import {
+    fetchUserProfile,
+    userProfilesStore,
+} from '../../../stores/userProfiles'
 import { usersStore } from '../../../stores/users'
 import { voiceStatesStore } from '../../../stores/voiceStates'
 import { useForumFirstMessage } from '../../forum/useForumPost'
@@ -22,7 +26,7 @@ import {
 } from '../messageComponents/interactionStore'
 import { pollStateStore, refreshPollsAt } from '../polls/pollState'
 import { callParticipantIds, isInDmCall } from '../system/callInputs'
-import { chatRowsFor, prepareChatRows } from './preparedChatRows'
+import { chatRowsFor, dmRecipientId, prepareChatRows } from './preparedChatRows'
 
 /** Loads and watches a channel's history, and what its guild needs to show it. */
 export function useChatHistory(channelId: string) {
@@ -118,6 +122,18 @@ export function useChatRows({
         relationshipsStore,
         state => state.byId,
     )
+    // A DM's welcome row lists the mutual servers of the other user, fetched with their profile once it shows
+    // (ChatBeginningRowDM's maybeFetchUserProfile).
+    const recipientId = dmRecipientId(channel)
+    const dmProfile = useSessionStore(userProfilesStore, state =>
+        recipientId ? state.profiles[recipientId] : undefined,
+    )
+    const showsWelcome = !!messages && !messages.loading && !messages.hasMore
+    useEffect(() => {
+        // fetchUserProfile logs its own failure.
+        if (recipientId && showsWelcome)
+            fetchUserProfile(session, recipientId).catch(() => {})
+    }, [session, recipientId, showsWelcome])
     // Buttons and selects waiting on their interaction, failed ones, and select picks.
     const interactions = useSessionStore(
         componentInteractionsStore,
@@ -152,6 +168,7 @@ export function useChatRows({
                 interactions,
                 forumPostStarter,
                 relationships,
+                dmProfile,
                 call: { participants: callParticipants, inDmCall },
             }),
         [
@@ -172,6 +189,7 @@ export function useChatRows({
             interactions,
             forumPostStarter,
             relationships,
+            dmProfile,
             callParticipants,
             inDmCall,
         ],

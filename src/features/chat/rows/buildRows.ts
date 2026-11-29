@@ -11,10 +11,7 @@ import {
     snowflakeTimestamp,
 } from '../../../core/discord/snowflake'
 import { MINUTE } from '../../../core/time'
-import {
-    avatarUrl,
-    cdnSize,
-} from '../../../design/components/avatars/avatarUrl'
+import { cdnSize } from '../../../design/components/avatars/avatarUrl'
 import { t } from '../../../i18n'
 import { avatarSize } from '../../../native/IsocordConstants'
 import { computeChannelName } from '../../../stores/channels/channelName'
@@ -44,6 +41,7 @@ import { NO_POLL_STATE } from '../polls/pollState'
 import { keyOf } from '../reactions'
 import { systemRow } from '../system'
 import { calendarTimestamp, formatLongDate, sameDay } from '../timestamp'
+import { dmWelcomeRow } from './dmWelcome'
 import { isJumbo, parseEmbedTitle, parseMarkdown, toSpans } from './markdown'
 import { messagePreview } from './messagePreview'
 import { richParts } from './rich'
@@ -59,6 +57,7 @@ import type {
 } from '../../../stores/messages/messageTypes'
 import type { Message } from '../../../stores/readStates'
 import type { Relationship } from '../../../stores/relationships'
+import type { UserProfile } from '../../../stores/userProfiles'
 import type { User } from '../../../stores/users'
 import type { EmbedSpans } from '../media'
 import type { ComponentInteractions } from '../messageComponents/interactionStore'
@@ -112,6 +111,10 @@ export interface RowContext {
     hiddenReason?: (userId: string) => HiddenReason | undefined
     /** A message of the loaded history, by id. Set by `buildRows` from the channel's messages. */
     loadedMessage?: (messageId: string) => Message | undefined
+    /** The user's relationships, by user id. The DM welcome row's buttons follow them. */
+    relationships?: Record<string, Relationship>
+    /** The profile of the DM's other user, for the welcome row's mutual servers. */
+    dmProfile?: UserProfile
     /** The users connected to a channel's call, ids joined by commas (ChannelRTCStore.getParticipants). */
     callParticipants?: (channelId: string) => string
     /** Whether the user is in a DM or group DM call (VoiceStateStore.getUserVoiceChannelId(ME, id)). */
@@ -174,20 +177,12 @@ export const hasSpoilerLink = (nodes: MarkdownNode[]) =>
 /** "Welcome to #channel" / "the beginning of your DM history", shown once all history is loaded. */
 function welcomeRow(
     channel: Channel,
-    users: Record<string, User>,
-    channels: Record<string, Channel>,
+    context: RowContext,
 ): ChatRow | undefined {
+    const { users, channels } = context
     if (channel.type === ChannelType.DM) {
         const recipient = users[channel.recipient_ids?.[0] ?? '']
-        if (!recipient) return undefined
-        return {
-            type: 'welcome',
-            key: 'welcome',
-            avatarUrl: avatarUrl(recipient, 256),
-            title: displayName(recipient),
-            handle: recipient.username,
-            subtitle: t('chat.beginning.dm', { name: recipient.username }),
-        }
+        return recipient ? dmWelcomeRow(recipient, context) : undefined
     }
     if (channel.type === ChannelType.GROUP_DM) {
         const name = computeChannelName(channel, users)
@@ -805,11 +800,7 @@ function addEdgeRows(
             placeholder: rows.length === 0 || undefined,
         })
     else if (context.channel) {
-        const welcome = welcomeRow(
-            context.channel,
-            context.users,
-            context.channels,
-        )
+        const welcome = welcomeRow(context.channel, context)
         if (welcome) rows.push(welcome)
     }
     // A detached window (a jump): a spinner at the newest end while newer pages are loaded.

@@ -38,6 +38,7 @@ const jsKind = {
     component: 'component',
     post: 'post',
     reveal: 'reveal',
+    dm: 'dm',
 } as const
 
 /** What a forum post's action bar link does (ForumPostActionBar). */
@@ -51,6 +52,24 @@ export type PostLinkAction =
 const postActions: string[] = Object.values(PostLinkAction)
 const isPostAction = (value: string | undefined): value is PostLinkAction =>
     value !== undefined && postActions.includes(value)
+
+/** What a button of the DM welcome row does (ChatBeginningRowDM). */
+export const DmLinkAction = {
+    /** Send Friend Request. */
+    add: 'add',
+    /** Accept Request. */
+    accept: 'accept',
+    /** Ignore Request, and Remove Friend. */
+    remove: 'remove',
+    block: 'block',
+    unblock: 'unblock',
+    /** The mutual servers pile. */
+    mutuals: 'mutuals',
+} as const
+export type DmLinkAction = (typeof DmLinkAction)[keyof typeof DmLinkAction]
+const dmActions: string[] = Object.values(DmLinkAction)
+const isDmAction = (value: string | undefined): value is DmLinkAction =>
+    value !== undefined && dmActions.includes(value)
 
 /** What a poll link does (PollsActionCreators.handlePollAnswerTapped and handlePollActionTapped). */
 export const PollLinkAction = {
@@ -103,6 +122,8 @@ export type ChatLink =
     | { kind: 'component'; messageId: string; componentId: string }
     /** A button of a forum post's action bar: Follow, Unfollow or Copy Link. */
     | { kind: 'post'; channelId: string; action: PostLinkAction }
+    /** A button of a DM's welcome row, on the other user. */
+    | { kind: 'dm'; userId: string; action: DmLinkAction }
     | { kind: 'addReaction'; messageId: string }
     /** A message that failed to send, by its nonce. */
     | { kind: 'retry'; nonce: string }
@@ -226,6 +247,9 @@ export const chatLink = {
     /** A forum post's action bar button. */
     post: (channelId: string, action: PostLinkAction) =>
         `${linkScheme}${jsKind.post}/${channelId}/${action}`,
+    /** A DM welcome row's button. */
+    dm: (userId: string, action: DmLinkAction) =>
+        `${linkScheme}${jsKind.dm}/${userId}/${action}`,
 }
 
 /** Decodes an emoji link's path: `custom/<id>/<name>/<animated>` or `unicode/<characters>`. */
@@ -473,6 +497,11 @@ export function parseChatLink(url: string): ChatLink | undefined {
             // <channelId>/<action>
             return first && isPostAction(second)
                 ? { kind: 'post', channelId: first, action: second }
+                : undefined
+        case jsKind.dm:
+            // <userId>/<action>
+            return first && isDmAction(second)
+                ? { kind: 'dm', userId: first, action: second }
                 : undefined
         case linkKind.result:
             return first && second

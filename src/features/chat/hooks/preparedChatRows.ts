@@ -1,3 +1,4 @@
+import { ChannelType } from '../../../core/discord/channelType'
 import { traced } from '../../../core/trace'
 import { channelsStore } from '../../../stores/channels/channels'
 import { threadsStore } from '../../../stores/channels/threads'
@@ -7,6 +8,7 @@ import { membersStore } from '../../../stores/members'
 import { messagesStore, PAGE_SIZE } from '../../../stores/messages/messages'
 import { readStatesStore } from '../../../stores/readStates'
 import { relationshipsStore } from '../../../stores/relationships'
+import { userProfilesStore } from '../../../stores/userProfiles'
 import { usersStore } from '../../../stores/users'
 import { voiceStatesStore } from '../../../stores/voiceStates'
 import { canReact, messageSwipeActions } from '../longPress/actions'
@@ -21,6 +23,7 @@ import {
 import { encodeRows } from '../rows/rowEncoder'
 import { callParticipantIds, isInDmCall } from '../system/callInputs'
 import type { Session } from '../../../core/session'
+import type { Channel } from '../../../stores/channels/channels'
 import type { ChannelMessages } from '../../../stores/messages/messageTypes'
 import type { Relationship } from '../../../stores/relationships'
 import type { RowContext } from '../rows/buildRows'
@@ -42,6 +45,7 @@ export interface ChatRowInputs
         | 'polls'
         | 'interactions'
         | 'forumPostStarter'
+        | 'dmProfile'
     > {
     messages: ChannelMessages | undefined
     swipeOpensDetails: boolean | undefined
@@ -54,6 +58,10 @@ export interface ChatRowInputs
 
 /** Spare JS time held for input and frame work. */
 const IDLE_ROW_MARGIN_MS = 3
+
+/** Returns the other user of a 1:1 DM, whose welcome row shows their mutual servers. */
+export const dmRecipientId = (channel: Channel | undefined) =>
+    channel?.type === ChannelType.DM ? channel.recipient_ids?.[0] : undefined
 
 function rowContext(
     inputs: ChatRowInputs,
@@ -101,6 +109,7 @@ function readInputs(
     const { guilds } = session.get(guildsStore).getState()
     const channel = channels[channelId]
     const guildId = channel?.guild_id
+    const recipientId = dmRecipientId(channel)
     const { active, mostRecent } = session.get(threadsStore).getState()
     const { polls, clock } = session.get(pollStateStore).getState()
     return {
@@ -125,6 +134,9 @@ function readInputs(
             channelId
         ],
         relationships: session.get(relationshipsStore).getState().byId,
+        dmProfile: recipientId
+            ? session.get(userProfilesStore).getState().profiles[recipientId]
+            : undefined,
         call: {
             participants: callParticipantIds(
                 session.get(voiceStatesStore).getState(),

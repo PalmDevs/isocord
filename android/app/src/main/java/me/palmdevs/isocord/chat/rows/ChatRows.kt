@@ -360,6 +360,17 @@ sealed interface ChatRow {
     val subtitle: String? = null,
     /** A forum post's applied tags. */
     val tags: List<WelcomeTag> = emptyList(),
+    /** DM: ChatBeginningRowDM's mutual servers pile, "+N" for [mutualMore], the label, and the link that lists them. */
+    val mutualGuilds: List<WelcomeGuild> = emptyList(),
+    val mutualMore: Int = 0,
+    val mutualLabel: String? = null,
+    val mutualUrl: String? = null,
+    /** DM: the other user's friend request ([requestName] in bold), and RelationshipButtons. */
+    val request: String? = null,
+    val requestName: String? = null,
+    val actions: List<WelcomeAction> = emptyList(),
+    /** DM: opens the other user's profile. */
+    val profileUrl: String? = null,
   ) : ChatRow
 
   /**
@@ -396,3 +407,18 @@ data class PostActionButton(val label: String = "", val url: String = "", val te
 @Immutable
 @Serializable
 data class WelcomeTag(val id: String = "", val name: String = "", val emojiUrl: String? = null)
+
+/** A mutual server's icon in the DM welcome row's pile (GuildIconPile). */
+@Immutable
+@Serializable
+data class WelcomeGuild(val name: String = "", val iconUrl: String? = null, val acronym: String = "")
+
+/** A Button (size sm) of the DM welcome row. */
+@Immutable
+@Serializable
+data class WelcomeAction(
+  val text: String = "",
+  val url: String = "",
+  val primary: Boolean = false,
+  val disabled: Boolean = false,
+)

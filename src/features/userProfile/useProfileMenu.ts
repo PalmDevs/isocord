@@ -1,21 +1,17 @@
 import * as Clipboard from 'expo-clipboard'
 import { RelationshipType } from '../../core/discord/relationships'
 import { useSession } from '../../core/react'
-import { showConfirmModal } from '../../design/components/modals/showAlert'
 import { showToast } from '../../design/components/overlays/toastStore'
 import { t } from '../../i18n'
 import {
-    removeFriend,
-    unblockUser,
     unignoreUser,
     useIsIgnored,
     useRelationshipType,
 } from '../../stores/relationships'
+import { confirmRemoveFriend, unblockWithToast } from './relationshipActions'
 import { openRestrictionConfirmation } from './safety/RestrictionConfirmationSheet'
 import type { ContextMenuItemDef } from '../../design/components/overlays/ContextMenu'
 import type { ProfileView } from './useProfileView'
-
-const CONFIRM_KEY = 'user-profile-confirm'
 
 /**
  * UserProfileOverflowMenu: the server profile switch, copy actions, Remove Friend for a friend, then ignore and block.
@@ -42,28 +38,6 @@ export function useProfileMenu(
             }),
         )
     }
-    // showUnblockSuccessToast.
-    const unblock = () =>
-        unblockUser(session, id).then(() =>
-            showToast({
-                content: t('userProfile.unblocked', { username: view.name }),
-                variant: 'success',
-            }),
-        )
-    const confirm = (
-        title: string,
-        content: string,
-        confirmText: string,
-        onConfirm: () => Promise<void>,
-    ) =>
-        showConfirmModal({
-            key: CONFIRM_KEY,
-            title,
-            content,
-            confirmText,
-            onConfirm,
-        })
-
     const items: ContextMenuItemDef[] = []
     if (contextGuildId)
         items.push({
@@ -96,13 +70,7 @@ export function useProfileMenu(
             label: t('userProfile.removeFriend'),
             icon: 'UserMinusIcon',
             variant: 'destructive',
-            onPress: () =>
-                confirm(
-                    t('userProfile.removeFriend'),
-                    t('userProfile.removeFriendBody', { name: view.name }),
-                    t('userProfile.removeFriend'),
-                    () => removeFriend(session, id),
-                ),
+            onPress: () => confirmRemoveFriend(session, id, view.name),
         })
     // A blocked user can be neither ignored nor unignored here.
     if (!blocked && isNotSelf)
@@ -123,7 +91,7 @@ export function useProfileMenu(
             variant: 'destructive',
             onPress: () =>
                 blocked
-                    ? unblock()
+                    ? unblockWithToast(session, id, view.name)
                     : openRestrictionConfirmation('block', id, view.name),
         })
     return items
