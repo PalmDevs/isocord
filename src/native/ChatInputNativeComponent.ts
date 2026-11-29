@@ -66,6 +66,9 @@ export interface NativeProps extends ViewProps {
     /** Hardware Enter. */
     // biome-ignore lint/complexity/noBannedTypes: codegen needs an object type for an event without data
     onRequestSend?: CodegenTypes.DirectEventHandler<{}>
+    /** The system keyboard was asked for, but no soft keyboard will show (a hardware keyboard is in use). */
+    // biome-ignore lint/complexity/noBannedTypes: codegen needs an object type for an event without data
+    onSystemKeyboardUnavailable?: CodegenTypes.DirectEventHandler<{}>
 }
 
 type ComponentType = HostComponent<NativeProps>

@@ -1,6 +1,7 @@
 package me.palmdevs.isocord.input
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.Drawable
@@ -8,6 +9,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.SystemClock
 import android.os.Trace
+import android.provider.Settings
 import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
@@ -20,6 +22,7 @@ import android.text.style.ReplacementSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.UnderlineSpan
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
@@ -60,6 +63,9 @@ import me.palmdevs.isocord.notifications.notify.title
  * Every text or selection change is reported with an `editId`, so JS can tell if its answer still fits.
  */
 private const val TAG = "IsocordChatInput"
+
+/** Secure setting that keeps the soft keyboard up beside a hardware one. Hidden in Settings.Secure. */
+private const val SHOW_IME_WITH_HARD_KEYBOARD = "show_ime_with_hard_keyboard"
 
 /** The input text's base line height, text-md/medium. JS reserves the first line from it. */
 const val INPUT_LINE_HEIGHT_DP = 20
@@ -278,6 +284,21 @@ class ChatInputView(context: Context) : FrameLayout(context) {
   fun openSystemKeyboard() {
     editText.requestFocus()
     showKeyboard()
+    if (!softKeyboardShows()) emit("topSystemKeyboardUnavailable")
+  }
+
+  /** Returns whether an IME will draw a soft keyboard. Copies AOSP InputMethodService.onEvaluateInputViewShown. */
+  private fun softKeyboardShows(): Boolean {
+    val showWithHardKeyboard = try {
+      Settings.Secure.getInt(context.contentResolver, SHOW_IME_WITH_HARD_KEYBOARD, 0) == 1
+    } catch (e: SecurityException) {
+      Log.w(TAG, "show_ime_with_hard_keyboard unreadable", e)
+      true
+    }
+    val config = resources.configuration
+    return showWithHardKeyboard ||
+      config.keyboard == Configuration.KEYBOARD_NOKEYS ||
+      config.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_YES
   }
 
   fun backspace() {

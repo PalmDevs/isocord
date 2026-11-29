@@ -109,7 +109,7 @@ export function ChatInput({
 }: {
     animateInitialHeight?: boolean
 }) {
-    const { attachNative, onSelectionOrTextChange, onTextFlushed } =
+    const { attachNative, onSelectionOrTextChange, onTextFlushed, store } =
         useComposerInternals()
     const composer = useComposer()
     const editable = useComposerState(state => state.canSend)
@@ -177,6 +177,9 @@ export function ChatInput({
                     ])
                 }}
                 onRequestSend={() => composer.send()}
+                onSystemKeyboardUnavailable={() =>
+                    store.setState({ awaitingKeyboard: false })
+                }
             />
         </Animated.View>
     )

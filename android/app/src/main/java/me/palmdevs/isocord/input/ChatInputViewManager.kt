@@ -92,7 +92,7 @@ class ChatInputViewManager : SimpleViewManager<ChatInputView>(), IsocordChatInpu
   override fun getExportedCustomDirectEventTypeConstants(): Map<String, Any> =
     listOf(
       "ChangeContentSize", "EndBlur", "BeginFocus", "SelectionOrTextChange", "TextFlushed",
-      "PasteImage", "PasteCommand", "RequestSend",
+      "PasteImage", "PasteCommand", "RequestSend", "SystemKeyboardUnavailable",
     ).associate { "top$it" to mapOf("registrationName" to "on$it") }
 
   companion object {
