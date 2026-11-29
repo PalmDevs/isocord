@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard'
+import { ChannelType } from '../../../core/discord/channelType'
 import { GuildFeature } from '../../../core/discord/guild'
 import { channelPermalink } from '../../../core/discord/permalink'
 import { logger } from '../../../core/log'
@@ -19,6 +20,7 @@ import {
 import { chatGesturesStore } from '../../../stores/settings/chatGestures'
 import { handleTapCall } from '../../calls/tapCall'
 import { openMediaViewer } from '../../mediaViewer/store'
+import { tapVoiceChannel } from '../../voice/prejoin/preJoinActions'
 import { retryMessage } from '../composer/outbox/outbox'
 import { toast } from '../composer/toast'
 import { handleHeaderPress, openUserProfile } from '../headerActions'
@@ -323,6 +325,16 @@ async function openLinkedChannel(
         // Another server's channel we are not in, or one we cannot see. The reference lurks the server; here the
         // channel cannot be shown.
         toast(t('chat.mention.noAccess'), 'no-access')
+        return
+    }
+    // VoiceChannel's press: a voice channel opens its pre-join card (tapVoiceChannel), not its text chat.
+    const voice = session.get(channelsStore).getState().channels[target]
+    if (
+        voice?.type === ChannelType.GUILD_VOICE &&
+        voice.guild_id &&
+        !messageId
+    ) {
+        tapVoiceChannel(session, voice.guild_id, target)
         return
     }
     if (!scrollToMessage) {

@@ -507,7 +507,8 @@ export function styleBlocks(
                     resolver,
                 ),
                 backgroundColor: argb(colors.MENTION_BACKGROUND),
-                roleTint: token.type === nodeType.ROLE_HIGHLIGHT && !!token.color,
+                roleTint:
+                    token.type === nodeType.ROLE_HIGHLIGHT && !!token.color,
                 cornerRadius: 4,
                 deleteNodeOnBackspace: false,
                 editDisabled: false,
