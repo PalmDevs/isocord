@@ -73,12 +73,18 @@ export function useSearchInput(context: SearchContext, scope?: ResolvedFilter) {
     const [draft, setDraft] = useState('')
     /** Enter while a picker is open: set by the picker (adds the typed value, or the first match). */
     const pickerSubmit = useRef<(() => void) | null>(null)
+    /**
+     * The last conversion's text before and after. The input still holds `before` until it takes the new text, so
+     * what is typed in between arrives on top of it. `changeText` moves that typing onto `after`.
+     */
+    const converted = useRef<{ before: string; after: string } | null>(null)
 
     // Keeps its identity: the host's back handler depends on it, and must stay registered before the picker's.
     const reset = useCallback(() => {
         setDraft('')
         setText('')
         setFilters(initial)
+        converted.current = null
         setPicking(null)
         setEditing(null)
     }, [initial])
@@ -140,6 +146,9 @@ export function useSearchInput(context: SearchContext, scope?: ResolvedFilter) {
             }
         }
         const rest = withoutTokens(next, done)
+        const shown = open ? open.query : rest
+        converted.current =
+            shown === next ? null : { before: next, after: shown }
         if (added.length > 0) setFilters(list => added.reduce(addFilter, list))
         if (open) openPicker(open.kind, rest, open.query)
         else setText(rest)
@@ -156,7 +165,15 @@ export function useSearchInput(context: SearchContext, scope?: ResolvedFilter) {
         queryText: picking === null ? text : draft,
 
         /** Sets the text as typed: filter tokens become tags. */
-        changeText(next: string) {
+        changeText(typed: string) {
+            const stale = converted.current
+            converted.current = null
+            const next =
+                stale &&
+                typed.length > stale.before.length &&
+                typed.startsWith(stale.before)
+                    ? stale.after + typed.slice(stale.before.length)
+                    : typed
             if (picking !== null) return setText(next)
             convert(next, next.length > text.length + 1)
         },
