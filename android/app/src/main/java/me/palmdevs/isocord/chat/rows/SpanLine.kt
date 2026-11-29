@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import coil3.SingletonImageLoader
 import coil3.asDrawable
@@ -98,7 +97,7 @@ internal class SpanLine(private val view: View) {
           val id = placeholderIds[index]
           if (rect == null || isEmojiPlaceholder(id)) return@forEachIndexed
           inset(rect.left, rect.top, this.size.width - rect.right, this.size.height - rect.bottom) {
-            drawSpanPlaceholder(id, input.theme, view.resources, TextUnit.Unspecified)
+            drawSpanPlaceholder(id, input.theme, view.resources, input.lineHeight.sp)
           }
         }
       }

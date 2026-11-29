@@ -45,7 +45,9 @@ fun SpanText(
     )
     if (prefix == null) body else buildAnnotatedString { append(prefix); append(body) }
   }
-  val inline = remember(spans, style.fontSize, theme) { spanInlineContent(spans, style.fontSize * INLINE_EMOJI_SCALE, theme) }
+  val inline = remember(spans, style.fontSize, style.lineHeight, theme) {
+    spanInlineContent(spans, style.fontSize * INLINE_EMOJI_SCALE, theme, style.lineHeight)
+  }
   BasicText(
     text = text,
     inlineContent = inline,
