@@ -10,6 +10,8 @@ import { t } from '../../../i18n'
 import {
     SHEET_HANDLE_HEIGHT,
     useComposer,
+    useComposerInternals,
+    useComposerState,
     usePanelSheet,
 } from '../../chat/composer'
 import { toast } from '../../chat/composer/toast'
@@ -43,6 +45,9 @@ export const ExpressionPicker = memo(function ExpressionPicker({
 }: ComposerSlotProps) {
     const session = useSession()
     const composer = useComposer()
+    const { active } = useComposerInternals()
+    const open =
+        useComposerState(state => state.panel === 'expression') && active
     const sheet = usePanelSheet()
     const items = TAB_IDS.map(id => ({ id, label: t(`expressions.tab.${id}`) }))
     const control = useSegmentedControlState({ items })
@@ -167,6 +172,7 @@ export const ExpressionPicker = memo(function ExpressionPicker({
                         <EmojiGrid
                             channelId={channelId}
                             query={queries.emoji}
+                            paused={!open || tab !== 'emoji'}
                             onSelect={pickEmoji}
                             onSelectLocked={() =>
                                 toast(t('expressions.locked'))
@@ -180,6 +186,7 @@ export const ExpressionPicker = memo(function ExpressionPicker({
                             view={gifView}
                             query={queries.gifs}
                             favoritesQuery={favoritesQuery}
+                            paused={!open || tab !== 'gifs'}
                             onSearch={query => {
                                 setQueries(current => ({
                                     ...current,
@@ -203,6 +210,7 @@ export const ExpressionPicker = memo(function ExpressionPicker({
                         <StickerGrid
                             channelId={channelId}
                             query={queries.stickers}
+                            paused={!open || tab !== 'stickers'}
                             onSelect={pickSticker}
                             onSelectLocked={() =>
                                 toast(t('expressions.stickerLocked'))

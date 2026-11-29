@@ -14,6 +14,8 @@ export interface NativeProps extends ViewProps {
     theme: string
     /** Whether animated items play (the user's `animate_emoji`); they hold still while the grid scrolls. */
     animate: boolean
+    /** Pauses animated items while the grid is hidden. */
+    paused?: boolean
     /** dp below the last row. */
     bottomPadding?: CodegenTypes.Float
     /** An item was tapped. */

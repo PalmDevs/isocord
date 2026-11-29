@@ -37,6 +37,8 @@ export interface ExpressionGridProps {
     rail?: RailSection[]
     /** The user's `animate_emoji`. */
     animate: boolean
+    /** Pauses animated items while the grid is hidden. */
+    paused?: boolean
     /** Shown instead of the grid (no results, still loading). */
     empty?: ReactNode
     bottomPadding?: number
@@ -54,6 +56,7 @@ export function ExpressionGrid({
     sections,
     rail,
     animate,
+    paused = false,
     empty,
     bottomPadding,
     onPressItem,
@@ -82,6 +85,7 @@ export function ExpressionGrid({
                         sections={sections}
                         theme={themeJson}
                         animate={animate}
+                        paused={paused}
                         bottomPadding={bottomPadding}
                         onPressItem={e =>
                             onPressItem(

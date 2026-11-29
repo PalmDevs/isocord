@@ -30,6 +30,8 @@ import type { GridSection } from './ExpressionGrid'
 export interface StickerGridProps {
     channelId: string
     query?: string
+    /** Pauses animated stickers while the grid is hidden. */
+    paused?: boolean
     /** Called with a sendable sticker when it is tapped. */
     onSelect: (sticker: Sticker, flightId: string) => void
     /** Called when a sticker the user cannot send (needs Nitro or a boost) is tapped. */
@@ -43,6 +45,7 @@ export interface StickerGridProps {
 export function StickerGrid({
     channelId,
     query: liveQuery = '',
+    paused = false,
     onSelect,
     onSelectLocked,
 }: StickerGridProps) {
@@ -155,6 +158,7 @@ export function StickerGrid({
             sections={json}
             rail={rail}
             animate={animate}
+            paused={paused}
             // The rail keeps clear of the system bar itself.
             bottomPadding={rail?.length ? 0 : bottom}
             empty={

@@ -43,12 +43,14 @@ export function useSheetBounds(imeHeight: number) {
  */
 export function useKeyboardAreaMotion({
     store,
+    active,
     sheet,
     bottomOffset,
     expanded,
     onClosed,
 }: {
     store: LocalStore
+    active: boolean
     sheet: PanelSheet
     bottomOffset: number
     expanded: boolean
@@ -99,15 +101,17 @@ export function useKeyboardAreaMotion({
     )
 
     // An open sheet at rest follows `min` (an IME of another height). An expanded one stays.
+    // So does one whose search holds the IME: its expansion may not have reached `expanded` yet.
     const expandedNow = useRef(expanded)
     expandedNow.current = expanded
     useEffect(() => {
-        if (store.getState().panel !== null && !expandedNow.current)
+        const { panel, panelTyping } = store.getState()
+        if (panel !== null && !panelTyping && !expandedNow.current)
             animateTo(height, min)
     }, [store, min, height])
 
     return useAnimatedStyle(() => {
-        const ime = Math.max(0, -keyboard.height.get())
+        const ime = active ? Math.max(0, -keyboard.height.get()) : 0
         const panel = Math.min(height.get(), min)
         return {
             height: Math.max(

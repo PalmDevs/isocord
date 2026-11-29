@@ -27,6 +27,8 @@ export interface GifTile {
 export interface GifGridProps {
     /** The tiles, already serialized, so the grid gets them again only when they change. */
     tiles: string
+    /** Pauses animated GIFs while the grid is hidden. */
+    paused?: boolean
     /** Shown instead of the grid (no results). */
     empty?: ReactNode
     bottomPadding?: number
@@ -40,6 +42,7 @@ export interface GifGridProps {
  */
 export function GifGrid({
     tiles,
+    paused = false,
     empty,
     bottomPadding,
     onPressItem,
@@ -60,6 +63,7 @@ export function GifGrid({
                     style={styles.fill}
                     tiles={tiles}
                     theme={themeJson}
+                    paused={paused}
                     bottomPadding={bottomPadding}
                     onPressItem={e =>
                         onPressItem(e.nativeEvent.key, e.nativeEvent.flightId)

@@ -35,6 +35,8 @@ interface Props {
     onRowsDrawn?: (channelId: string) => void
     /** Whether the user can actually see this chat right now. Only visible chats are marked as read. */
     visible: boolean
+    /** Whether this panel tracks global keyboard state and animations. */
+    keyboardActive?: boolean
     panelX: SharedValue<number>
     /** Mounts the primary chat's composer before the slide. */
     prepareComposer?: boolean
@@ -60,7 +62,10 @@ interface Props {
 /** A channel or conversation: header, the native message list and the composer. */
 export function ChatPanel(props: Props) {
     return (
-        <ComposerProvider channelId={props.channelId}>
+        <ComposerProvider
+            channelId={props.channelId}
+            active={props.keyboardActive ?? props.visible}
+        >
             <ChatPanelContent {...props} />
         </ComposerProvider>
     )

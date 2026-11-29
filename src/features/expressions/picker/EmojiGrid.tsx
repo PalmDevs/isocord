@@ -62,6 +62,8 @@ export interface EmojiGridProps {
     channelId?: string | null
     /** Search text; empty shows the sections. */
     query?: string
+    /** Pauses animated emojis while the grid is hidden. */
+    paused?: boolean
     /** Called with the emoji (the skin toned variant when one was chosen) when an unlocked emoji is tapped. */
     onSelect: (emoji: SearchEmoji) => void
     /** Called when a locked emoji is tapped. */
@@ -76,6 +78,7 @@ export interface EmojiGridProps {
 export function EmojiGrid({
     channelId,
     query: liveQuery = '',
+    paused = false,
     onSelect,
     onSelectLocked,
 }: EmojiGridProps) {
@@ -154,6 +157,7 @@ export function EmojiGrid({
             sections={json}
             rail={searching ? undefined : sections}
             animate={animate}
+            paused={paused}
             empty={
                 sections.length === 0 ? (
                     <View style={styles.empty}>

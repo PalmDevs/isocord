@@ -123,6 +123,7 @@ fun GifGrid(
   tiles: List<GifTile>,
   theme: ChatTheme,
   fonts: ChatFonts,
+  paused: Boolean = false,
   bottomPadding: Dp,
   onPress: (String, String) -> Unit,
   onLongPress: (String) -> Unit,
@@ -132,9 +133,9 @@ fun GifGrid(
     val columns = if (maxWidth >= WIDE) 3 else 2
     val state = rememberLazyStaggeredGridState()
     val watch = remember { ScrollWatch() }
-    var playing by remember { mutableStateOf(true) }
+    var playing by remember { mutableStateOf(!paused) }
 
-    GifGridEffects(state, watch, tiles.firstOrNull()?.key, onAtTop) { playing = it }
+    GifGridEffects(state, watch, tiles.firstOrNull()?.key, paused, onAtTop) { playing = it }
 
     CompositionLocalProvider(LocalIndication provides remember(theme.ripple) { ChatRipple(theme.ripple) }) {
       LazyVerticalStaggeredGrid(
@@ -159,11 +160,16 @@ private fun GifGridEffects(
   state: LazyStaggeredGridState,
   watch: ScrollWatch,
   firstKey: String?,
+  paused: Boolean,
   onAtTop: (Boolean) -> Unit,
   setPlaying: (Boolean) -> Unit,
 ) {
   val atTop by rememberUpdatedState(onAtTop)
-  LaunchedEffect(state) {
+  LaunchedEffect(state, paused) {
+    if (paused) {
+      setPlaying(false)
+      return@LaunchedEffect
+    }
     snapshotFlow { state.isScrollInProgress }.collectLatest { moving ->
       if (moving) {
         setPlaying(false)

@@ -42,6 +42,11 @@ class ExpressionGridViewManager :
     view.animate = value
   }
 
+  @ReactProp(name = "paused", defaultBoolean = false)
+  override fun setPaused(view: ExpressionGridView, value: Boolean) {
+    view.paused = value
+  }
+
   @ReactProp(name = "bottomPadding", defaultFloat = 0f)
   override fun setBottomPadding(view: ExpressionGridView, value: Float) {
     view.bottomPadding = value

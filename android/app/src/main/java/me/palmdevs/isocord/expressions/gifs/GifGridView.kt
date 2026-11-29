@@ -26,6 +26,7 @@ import me.palmdevs.isocord.core.DisposeAfterDetach
 class GifGridView(context: Context) : FrameLayout(context) {
   var tiles by mutableStateOf<List<GifTile>>(emptyList())
   var theme by mutableStateOf(ChatTheme())
+  var paused by mutableStateOf(false)
   var bottomPadding by mutableFloatStateOf(0f)
 
   private var layoutPosted = false
@@ -51,6 +52,7 @@ class GifGridView(context: Context) : FrameLayout(context) {
             tiles = tiles,
             theme = theme,
             fonts = fonts,
+            paused = paused,
             bottomPadding = bottomPadding.dp,
             onPress = { key, flightId ->
               emit("topPressItem") {

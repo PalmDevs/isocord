@@ -5,6 +5,8 @@ import type { ComposerApi, ComposerState, LocalStore } from './ComposerContext'
 
 export interface Internals {
     store: LocalStore
+    /** Whether this composer tracks global keyboard animations and events. */
+    active: boolean
     /** The ref callback of the native input. */
     attachNative: (view: NativeInput | null) => void
     onSelectionOrTextChange: (event: { nativeEvent: ChangeEvent }) => void

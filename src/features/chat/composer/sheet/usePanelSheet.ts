@@ -1,4 +1,5 @@
 import { createContext, use, useMemo } from 'react'
+import { Keyboard } from 'react-native'
 import { useSharedValue, withSpring } from 'react-native-reanimated'
 import { KEYBOARD_SHEET_SPRING } from '../../../../design/tokens/motion'
 import type { SharedValue } from 'react-native-reanimated'
@@ -60,7 +61,11 @@ export function useSheetController({
             max,
             close,
             expand: () => animateTo(height, max),
-            collapse: () => animateTo(height, min),
+            collapse: () => {
+                Keyboard.dismiss()
+
+                animateTo(height, min)
+            },
         }),
         [height, closingFrom, min, max, close],
     )

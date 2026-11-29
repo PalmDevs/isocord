@@ -386,6 +386,7 @@ export function useChatPanel({
         hasChannel,
         built,
         listChannelId,
+        position,
         drawn: rowsVisible,
         showSkeleton: awaitingRows && skeletonChannel === channelId,
         settled,

@@ -33,6 +33,11 @@ class GifGridViewManager :
     view.theme = parseTheme(value)
   }
 
+  @ReactProp(name = "paused", defaultBoolean = false)
+  override fun setPaused(view: GifGridView, value: Boolean) {
+    view.paused = value
+  }
+
   @ReactProp(name = "bottomPadding", defaultFloat = 0f)
   override fun setBottomPadding(view: GifGridView, value: Float) {
     view.bottomPadding = value

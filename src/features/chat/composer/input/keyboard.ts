@@ -35,8 +35,13 @@ export function lastKeyboardHeight(): number {
  * Keyboard bookkeeping: its height is remembered for the panel area, and a keyboard that comes up replaces an open
  * panel.
  */
-export function useKeyboardTracking(store: LocalStore): void {
+export function useKeyboardTracking(store: LocalStore, active = true): void {
     useEffect(() => {
+        if (!active) {
+            if (store.getState().keyboardOpen)
+                store.setState({ keyboardOpen: false })
+            return
+        }
         const subscriptions = [
             KeyboardEvents.addListener('keyboardWillShow', event =>
                 store.setState(state => ({
@@ -64,7 +69,7 @@ export function useKeyboardTracking(store: LocalStore): void {
         return () => {
             for (const subscription of subscriptions) subscription.remove()
         }
-    }, [store])
+    }, [store, active])
 }
 
 /** Swiping the chat away or leaving it blurs the input (Keyboard.dismiss does not know the native input). */

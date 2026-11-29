@@ -1,10 +1,7 @@
 import { memo, useEffect, useRef } from 'react'
-import { ScrollView } from 'react-native'
+import { ScrollView, useWindowDimensions, View } from 'react-native'
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
-import Animated, {
-    useAnimatedStyle,
-    useSharedValue,
-} from 'react-native-reanimated'
+import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet } from 'react-native-unistyles'
 import { useSessionStore } from '../../../core/react'
@@ -13,11 +10,14 @@ import { RipplePressable } from '../../../design/components/buttons/RipplePressa
 import { Emoji } from '../../../design/components/Emoji'
 import { Icon } from '../../../design/icons/Icon'
 import { guildsStore } from '../../../stores/guilds'
-import { usePanelSheet } from '../../chat/composer'
+import { useComposerInternals, usePanelSheet } from '../../chat/composer'
 import { twemojiUrl } from './emojiImage'
 import { RAIL_HEIGHT } from './railHeight'
 import type { ComponentRef } from 'react'
+import type { StyleProp, ViewStyle } from 'react-native'
+import type { AnimatedStyle } from 'react-native-reanimated'
 import type { IconName } from '../../../design/icons/Icon'
+import type { PanelSheet } from '../../chat/composer/sheet/usePanelSheet'
 
 const ITEM_WIDTH = 36
 const PADDING = 8
@@ -32,39 +32,83 @@ export interface RailSection {
     railImage?: string
 }
 
-/**
- * The category strip under a picker grid. It stays at the bottom of the sheet the picker is in while the sheet
- * is dragged (the grid is laid out at the sheet's resting or full height, not every height in between), and
- * scrolls the active category into view. It keeps clear of the system bar, except while the keyboard covers that.
- */
-export function CategoryRail({
-    sections,
-    active,
-    onPress,
-}: {
+interface CategoryRailProps {
     sections: RailSection[]
     active: number
     onPress: (index: number) => void
-}) {
-    const { bottom } = useSafeAreaInsets()
-    const keyboard = useReanimatedKeyboardAnimation()
+}
+
+/**
+ * The category strip under a picker grid. Inside a composer sheet, it follows the sheet drag and the IME
+ * with transforms only, so keyboard animations never resize the grid. Outside a sheet, its bottom inset shrinks with the keyboard.
+ */
+export function CategoryRail(props: CategoryRailProps) {
     const sheet = usePanelSheet()
-    const fallback = useSharedValue(0)
-    const height = sheet?.height ?? fallback
-    const min = sheet?.min ?? 0
-    const max = sheet?.max ?? 0
+    return sheet ? (
+        <SheetCategoryRail {...props} sheet={sheet} />
+    ) : (
+        <KeyboardCategoryRail {...props} />
+    )
+}
+
+function SheetCategoryRail({
+    sheet,
+    ...props
+}: CategoryRailProps & { sheet: PanelSheet }) {
+    const { bottom } = useSafeAreaInsets()
+    const { active } = useComposerInternals()
+    const keyboard = useReanimatedKeyboardAnimation()
+    const { height, closingFrom, min, max } = sheet
+
     const sticky = useAnimatedStyle(() => {
-        // The keyboard sits over the system bar, so the rail on top of it (a sheet the keyboard lifts) needs no inset.
-        const inset = bottom * (1 - keyboard.progress.get())
-        const size = { height: RAIL_HEIGHT + inset, paddingBottom: inset }
-        if (max === 0 || (sheet?.closingFrom.get() ?? 0) > 0) return size
+        // Rides on the IME of the panel's search. Its system bar inset goes behind the IME.
+        const lift = active ? Math.max(0, -keyboard.height.get() - bottom) : 0
+        if (max === 0 || closingFrom.get() > 0)
+            return { transform: [{ translateY: -lift }] }
         const current = height.get()
         // The content is `max` tall once the sheet leaves its resting height (see KeyboardArea's SheetFrame).
         const content = current > min + 1 ? max : min
         const shown = Math.min(max, Math.max(min, current))
-        return { ...size, transform: [{ translateY: shown - content }] }
+        return { transform: [{ translateY: shown - content - lift }] }
     })
 
+    return (
+        <CategoryRailBar
+            {...props}
+            style={[
+                { height: RAIL_HEIGHT + bottom, paddingBottom: bottom },
+                sticky,
+            ]}
+        />
+    )
+}
+
+function KeyboardCategoryRail(props: CategoryRailProps) {
+    const { bottom } = useSafeAreaInsets()
+    const { height: windowHeight } = useWindowDimensions()
+    const keyboard = useReanimatedKeyboardAnimation()
+
+    const sticky = useAnimatedStyle(() => {
+        // The keyboard sits over the system bar, so the rail on top of it (a sheet the keyboard lifts) needs no inset.
+        const inset = bottom * (1 - keyboard.progress.get())
+        return { height: RAIL_HEIGHT + inset, paddingBottom: inset }
+    })
+
+    return (
+        <CategoryRailBar {...props} style={sticky} bleedHeight={windowHeight} />
+    )
+}
+
+function CategoryRailBar({
+    sections,
+    active,
+    onPress,
+    style,
+    bleedHeight,
+}: CategoryRailProps & {
+    style: StyleProp<AnimatedStyle<ViewStyle>>
+    bleedHeight?: number
+}) {
     const ref = useRef<ComponentRef<typeof ScrollView>>(null)
     const view = useRef({ x: 0, width: 0 })
     useEffect(() => {
@@ -80,7 +124,7 @@ export function CategoryRail({
     }, [active])
 
     return (
-        <Animated.View style={[styles.rail, sticky]}>
+        <Animated.View style={[styles.rail, style]}>
             <ScrollView
                 ref={ref}
                 horizontal
@@ -105,6 +149,13 @@ export function CategoryRail({
                     />
                 ))}
             </ScrollView>
+            {/* Extends past the rail's bottom so Sheet.tsx's predictive-back clip never exposes the sheet behind it. */}
+            {bleedHeight !== undefined && (
+                <View
+                    pointerEvents="none"
+                    style={[styles.bleed, { height: bleedHeight }]}
+                />
+            )}
         </Animated.View>
     )
 }
@@ -156,6 +207,13 @@ const styles = StyleSheet.create(theme => ({
     rail: {
         borderTopWidth: 1,
         borderTopColor: theme.colors.BORDER_SUBTLE,
+        backgroundColor: theme.colors.MOBILE_KEYBOARD_PANEL_BACKGROUND,
+    },
+    bleed: {
+        position: 'absolute',
+        top: '100%',
+        left: 0,
+        right: 0,
         backgroundColor: theme.colors.MOBILE_KEYBOARD_PANEL_BACKGROUND,
     },
     content: { paddingHorizontal: PADDING, alignItems: 'center' },

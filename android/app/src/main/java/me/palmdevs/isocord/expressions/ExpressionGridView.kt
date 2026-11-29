@@ -35,6 +35,7 @@ class ExpressionGridView(context: Context) : FrameLayout(context) {
   var kind by mutableStateOf(GridKind.Emoji)
   var theme by mutableStateOf(ChatTheme())
   var animate by mutableStateOf(true)
+  var paused by mutableStateOf(false)
   var bottomPadding by mutableFloatStateOf(0f)
   private var scrollRequest by mutableStateOf<ScrollRequest?>(null)
   private var generation = 0
@@ -81,6 +82,7 @@ class ExpressionGridView(context: Context) : FrameLayout(context) {
             theme = theme,
             fonts = fonts,
             animate = animate,
+            paused = paused,
             bottomPadding = bottomPadding.dp,
             scrollRequest = scrollRequest,
             onPress = { key, flightId ->

@@ -190,6 +190,8 @@ export interface GifPickerProps {
     view: GifView
     query: string
     favoritesQuery: string
+    /** Pauses animated GIFs while the picker is hidden. */
+    paused?: boolean
     /** A category was tapped: its name is searched. */
     onSearch: (query: string) => void
     onView: (view: GifView) => void
@@ -203,6 +205,7 @@ export function GifPicker({
     view,
     query,
     favoritesQuery,
+    paused = false,
     onSearch,
     onView,
     onSelect,
@@ -265,6 +268,7 @@ export function GifPicker({
     return (
         <GifGrid
             tiles={json}
+            paused={paused}
             bottomPadding={bottom}
             empty={
                 empty ? (

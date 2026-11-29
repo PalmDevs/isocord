@@ -85,6 +85,7 @@ function StackedPanelLayer({
                 onBack={() => onBack(entry.key)}
                 onRowsDrawn={id => onRowsDrawn(entry.key, id)}
                 visible={visible}
+                keyboardActive={accessible}
                 panelX={entry.x}
                 jump={entry.jump}
                 onOpenDetails={onOpenDetails}
@@ -162,6 +163,11 @@ export function PanelLayers({
                                     chat.drawn &&
                                     chat.open &&
                                     active &&
+                                    !stack.open
+                                }
+                                keyboardActive={
+                                    active &&
+                                    (chat.open || chat.position !== 'closed') &&
                                     !stack.open
                                 }
                                 panelX={chat.x}

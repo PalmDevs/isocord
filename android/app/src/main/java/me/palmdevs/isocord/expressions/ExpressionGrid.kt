@@ -180,6 +180,7 @@ fun ExpressionGrid(
   theme: ChatTheme,
   fonts: ChatFonts,
   animate: Boolean,
+  paused: Boolean = false,
   bottomPadding: Dp,
   scrollRequest: ScrollRequest?,
   onPress: (String, String) -> Unit,
@@ -198,11 +199,13 @@ fun ExpressionGrid(
     val watch = remember { ScrollWatch() }
     val context = LocalContext.current
     val pixels = layout.image.roundToInt()
-    val images = remember(context, pixels) { GridImages(context, SingletonImageLoader.get(context), pixels) { watch.fast } }
+    val images = remember(context, pixels) {
+      GridImages(context, SingletonImageLoader.get(context), pixels) { watch.fast }.apply { playing = !paused }
+    }
     val accessible = rememberAccessibilityEnabled()
     val lock = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_lock))
 
-    GridEffects(listState, images, watch, grid, sections.firstOrNull()?.key, scrollRequest, onActiveSection, onAtTop)
+    GridEffects(listState, images, watch, grid, sections.firstOrNull()?.key, paused, scrollRequest, onActiveSection, onAtTop)
 
     val defaultFling = ScrollableDefaults.flingBehavior()
     val fling = remember(defaultFling) { CappedFling(defaultFling) }
@@ -235,6 +238,7 @@ private fun GridEffects(
   watch: ScrollWatch,
   grid: GridRows,
   firstKey: String?,
+  paused: Boolean,
   scrollRequest: ScrollRequest?,
   onActiveSection: (Int) -> Unit,
   onAtTop: (Boolean) -> Unit,
@@ -242,8 +246,12 @@ private fun GridEffects(
   val currentGrid by rememberUpdatedState(grid)
   val active by rememberUpdatedState(onActiveSection)
   val atTop by rememberUpdatedState(onAtTop)
-// Animations hold still while the grid moves; fast scrolling ends as soon as it stops.
-LaunchedEffect(listState) {
+// Animations hold still while hidden or scrolling; fast scrolling ends as soon as it stops.
+LaunchedEffect(listState, paused) {
+  if (paused) {
+    images.playing = false
+    return@LaunchedEffect
+  }
   snapshotFlow { listState.isScrollInProgress }.collectLatest { moving ->
     if (moving) {
       images.playing = false

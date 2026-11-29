@@ -9,6 +9,8 @@ export interface NativeProps extends ViewProps {
     tiles: string
     /** JSON object of `ChatTheme` (src/features/chat/theme.ts). */
     theme: string
+    /** Pauses animated GIFs while the grid is hidden. */
+    paused?: boolean
     /** dp below the last row. */
     bottomPadding?: CodegenTypes.Float
     /** A tile was tapped. */

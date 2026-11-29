@@ -238,11 +238,13 @@ function useLocalStore(
  */
 export function ComposerProvider({
     channelId,
+    active = true,
     thread,
     attached,
     children,
 }: {
     channelId: string
+    active?: boolean
     thread?: ThreadCreation
     attached?: AttachedMessage
     children: ReactNode
@@ -298,7 +300,7 @@ export function ComposerProvider({
     // A theme change recolours the highlights.
     // biome-ignore lint/correctness/useExhaustiveDependencies: the theme is the trigger
     useEffect(() => input.restyle(), [theme, input])
-    useKeyboardTracking(store)
+    useKeyboardTracking(store, active)
     useDismissal(store, input)
     useBackClosesPanel(
         store,
@@ -335,13 +337,14 @@ export function ComposerProvider({
     const internals = useMemo<Internals>(
         () => ({
             store,
+            active,
             attachNative: input.attach,
             onSelectionOrTextChange: ({ nativeEvent }) =>
                 input.change(nativeEvent, drafts.changed),
             onTextFlushed: ({ nativeEvent }) =>
                 input.flushed(nativeEvent.requestId, nativeEvent.text),
         }),
-        [store, input, drafts],
+        [store, active, input, drafts],
     )
 
     return (

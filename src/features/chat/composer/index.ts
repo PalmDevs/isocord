@@ -7,7 +7,11 @@ export { registerComposerSlots } from './parsing/slots'
 export { SHEET_HANDLE_HEIGHT } from './sheet/keyboardAreaMetrics'
 export { usePanelSheet } from './sheet/usePanelSheet'
 export { ComposerProvider } from './state/ComposerContext'
-export { useComposer, useComposerState } from './state/useComposer'
+export {
+    useComposer,
+    useComposerInternals,
+    useComposerState,
+} from './state/useComposer'
 export type {
     ComposerActionButton,
     ComposerAttachment,

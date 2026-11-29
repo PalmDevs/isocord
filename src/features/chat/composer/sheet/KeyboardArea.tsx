@@ -77,7 +77,7 @@ export function KeyboardArea({ channelId }: { channelId: string }) {
         theme.modules.mobile.CHAT_INPUT_FLOATING_OFFSET_MINIMUM,
     )
     const composer = useComposer()
-    const { store } = useComposerInternals()
+    const { store, active } = useComposerInternals()
     const panel = useComposerState(state => state.panel)
     const imeHeight = useComposerState(state => state.keyboardHeight)
     const panels = useComposerSlots(state => state.panels)
@@ -97,6 +97,7 @@ export function KeyboardArea({ channelId }: { channelId: string }) {
     const expanded = useExpanded(sheet, panel !== null)
 
     const room = useKeyboardAreaMotion({
+        active,
         store,
         sheet,
         bottomOffset,
@@ -164,6 +165,7 @@ function useExpanded(sheet: PanelSheet, open: boolean) {
     }, [expanded, open, sheet])
     return expanded
 }
+
 /** Dims the chat behind an expanded sheet; tapping it collapses the sheet. */
 function SheetBackdrop({
     sheet,

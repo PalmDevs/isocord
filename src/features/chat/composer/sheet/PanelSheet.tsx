@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Keyboard } from 'react-native'
 import { scheduleOnRN } from 'react-native-worklets'
 import { SheetDragContext } from '../../../../design/components/sheets/sheetDragContext'
 import { animateTo, PanelSheetContext } from './usePanelSheet'
@@ -7,6 +8,11 @@ import type { PanelSheet } from './usePanelSheet'
 
 /** Release speed (px/s) above which a drag flings to the next snap point instead of the nearest. */
 const FLING_VELOCITY = 600
+
+/** Hides the IME a field of the panel holds. A plain function for `scheduleOnRN`. */
+function dismissKeyboard() {
+    Keyboard.dismiss()
+}
 
 /** Where a drag released at `current` should settle: closed (0), `min` or `max`. */
 function pickSnap(current: number, velocity: number, min: number, max: number) {
@@ -45,6 +51,8 @@ export function PanelSheetProvider({
                     scheduleOnRN(close)
                     return
                 }
+                // A collapsed sheet sits behind the IME, so its search lets the IME go.
+                if (target < max) scheduleOnRN(dismissKeyboard)
                 // The spring carries the finger's speed (positive is down, the sheet grows up).
                 animateTo(height, target, -velocityY)
             },
