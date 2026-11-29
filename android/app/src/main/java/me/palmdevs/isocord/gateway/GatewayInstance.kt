@@ -182,6 +182,7 @@ class GatewayInstance(
   fun pause(closeCode: Int) {
     inbox.trySend {
       if (closed.get() || paused) return@trySend
+      Log.i(TAG, "Pausing gateway (state=$state)")
       paused = true
       teardown(closeCode)
       setState(GatewayStateWire.DISCONNECTED)
@@ -191,6 +192,7 @@ class GatewayInstance(
   fun resumeFromPause() {
     inbox.trySend {
       if (closed.get() || !paused) return@trySend
+      Log.i(TAG, "Resuming gateway from pause (hasSession=${sessionId != null})")
       paused = false
       backoffMs = GatewayConfig.MIN_BACKOFF_MS
       open()
@@ -218,7 +220,10 @@ class GatewayInstance(
   }
 
   fun send(payload: String): Boolean {
-    if (closed.get() || paused || state != GatewayStateWire.CONNECTED) return false
+    if (closed.get() || paused || state != GatewayStateWire.CONNECTED) {
+      Log.w(TAG, "Dropping outbound frame (closed=${closed.get()}, paused=$paused, state=$state)")
+      return false
+    }
     return socket?.send(payload) ?: false
   }
 
@@ -441,11 +446,12 @@ class GatewayInstance(
       }
       return
     }
-    emit(id, GatewayEventKind.DISPATCH, utf8.toString(StandardCharsets.UTF_8))
     if (type == "RESUMED") {
       backoffMs = GatewayConfig.MIN_BACKOFF_MS
+      // Emit CONNECTED before RESUMED so JS dispatch listeners see `gateway.state === 'connected'`.
       setState(GatewayStateWire.CONNECTED)
     }
+    emit(id, GatewayEventKind.DISPATCH, utf8.toString(StandardCharsets.UTF_8))
   }
 
   private fun startHeartbeat(intervalMs: Long) {

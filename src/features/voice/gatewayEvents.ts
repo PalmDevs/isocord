@@ -7,7 +7,7 @@ import {
     clearJoinTimer,
     leave,
     rejoinAfterReady,
-    syncAfterResume,
+    syncOnConnected,
 } from './actions'
 import { isStageChannel } from './joinChecks'
 import { rtcStore } from './rtc'
@@ -97,14 +97,16 @@ function onVoiceServer(session: Session, update: VoiceServerUpdate): void {
 
 /** Handles the gateway events of a call. Returns the cleanup. */
 export function registerGatewayHandlers(session: Session): () => void {
-    const { dispatch } = session.gateway
+    const { dispatch, events } = session.gateway
     const rtc = session.get(rtcStore)
     const offs = [
+        // Flushes held updates or retries an unacknowledged join once CONNECTED arrives after READY/RESUMED.
+        events.on('state', state => {
+            if (state === 'connected') syncOnConnected(session)
+        }),
         // A fresh IDENTIFY: the old session's voice state is gone. The call stays, as in GatewayConnectionStore.
         dispatch.on('ISOCORD_READY_COMPLETE', () => rejoinAfterReady(session)),
         dispatch.on('READY', () => rejoinAfterReady(session)),
-        // A resumed session keeps its old state, so only updates held while disconnected or resuming are sent.
-        dispatch.on('RESUMED', () => syncAfterResume(session)),
         dispatch.on('VOICE_STATE_UPDATE', update => {
             if (update.user_id === session.userId)
                 onOwnVoiceState(session, update)

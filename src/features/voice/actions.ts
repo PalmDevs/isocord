@@ -156,11 +156,8 @@ export function rejoinAfterReady(session: Session): void {
     armJoinTimer(session)
 }
 
-/**
- * Sends a voice state queued while the gateway was reconnecting or resuming, once RESUMED restores the session.
- * Re-arms the join timer when still waiting to enter a channel.
- */
-export function syncAfterResume(session: Session): void {
+/** Flushes a voice state queued while the gateway was disconnected, identifying or resuming once `connected`. */
+export function syncOnConnected(session: Session): void {
     const pending = pendingVoiceStates.get(session)
     if (!pending) return
     pendingVoiceStates.delete(session)

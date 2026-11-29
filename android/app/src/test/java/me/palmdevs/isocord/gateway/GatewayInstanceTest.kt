@@ -309,4 +309,44 @@ class GatewayInstanceTest {
     gw.destroy()
     scope.cancel()
   }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun resumedEmitsConnectedStateBeforeDispatch() {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    val transport = FakeTransport()
+    val delays = FakeDelays()
+    val events = mutableListOf<Triple<Int, String, String>>()
+    val gw =
+      GatewayInstance(
+        1,
+        { id, kind, payload -> events.add(Triple(id, kind, payload)) },
+        transport,
+        StubParser,
+        noOpDecompressor,
+        scope,
+        delayFn = delays::wait,
+      )
+
+    gw.connect("wss://gateway.discord.gg", "tok", true)
+    val (h1, l1) = transport.opened[0]
+    gw.prepareIdentify("""{"op":2}""")
+    l1.onMessage(h1, """{"op":10,"d":{"heartbeat_interval":41250}}""")
+    l1.onMessage(h1, """{"op":0,"s":1,"t":"READY","d":{"session_id":"sid-1"}}""")
+
+    l1.onClosed(h1, 1006, "Drop")
+    delays.triggerMatching { it <= 1_000L }
+    val (h2, l2) = transport.opened[1]
+    events.clear()
+    l2.onMessage(h2, """{"op":10,"d":{"heartbeat_interval":41250}}""")
+    l2.onMessage(h2, """{"op":0,"s":2,"t":"RESUMED","d":{}}""")
+
+    val connectedIndex = events.indexOfFirst { it.second == GatewayEventKind.STATE && it.third == GatewayStateWire.CONNECTED }
+    val resumedIndex = events.indexOfFirst { it.second == GatewayEventKind.DISPATCH && it.third.contains("RESUMED") }
+    assertTrue(connectedIndex >= 0)
+    assertTrue(resumedIndex > connectedIndex)
+
+    gw.destroy()
+    scope.cancel()
+  }
 }
