@@ -152,6 +152,9 @@ private val HEADING_SIZES = mapOf(1 to (24.sp to 32.sp), 2 to (20.sp to 24.sp), 
 /** Subtext is text-sm/normal in the muted colour. */
 private val SUBTEXT_SIZE = 14.sp to 18.sp
 
+/** Alpha (0 to 255) of a role mention's pill over its role colour (makeMentionBackgroundSpan). */
+internal const val ROLE_MENTION_ALPHA = 25
+
 /** The link tag of a hidden spoiler, which a tap reveals. */
 private const val SPOILER_TAG = "spoiler"
 
@@ -472,8 +475,8 @@ internal fun buildSpanText(
       background = when {
         span.spoiler -> if (hidden) theme.spoilerBackground else theme.cardBackground
         span.highlight -> theme.searchHighlight
-        // The reference tints a role mention with its colour at 10%.
-        span.mention -> span.color?.copy(alpha = 0.1f) ?: theme.mentionBackground
+        // The reference tints a role mention with its colour (makeMentionBackgroundSpan, f1.c.e(color, 25)).
+        span.mention -> span.color?.copy(alpha = ROLE_MENTION_ALPHA / 255f) ?: theme.mentionBackground
         span.timestamp -> theme.separator
         span.code -> theme.codeBackground
         else -> Color.Unspecified

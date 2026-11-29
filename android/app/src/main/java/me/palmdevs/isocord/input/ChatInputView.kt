@@ -32,6 +32,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.OnReceiveContentListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -53,6 +54,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import me.palmdevs.isocord.chat.media.buildImageLoader
+import me.palmdevs.isocord.chat.rows.ROLE_MENTION_ALPHA
 import me.palmdevs.isocord.chat.rows.mentionIcon
 import me.palmdevs.isocord.core.TwemojiFonts
 import me.palmdevs.isocord.notifications.notify.title
@@ -511,7 +513,7 @@ class ChatInputView(context: Context) : FrameLayout(context) {
           loadImage(block.imageUrl)
           continue
         }
-        val background = block.backgroundColor
+        val background = if (block.roleTint && block.color != null) ColorUtils.setAlphaComponent(block.color, ROLE_MENTION_ALPHA) else block.backgroundColor
         val pill = background != null && block.cornerRadius > 0f
         if (pill) {
           add(PillSpan(block.runs, block.color, background, block.cornerRadius * density, 2 * density, ::mentionIconDrawable))

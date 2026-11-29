@@ -30,6 +30,8 @@ interface StyleBlock {
     type: number
     color?: number
     backgroundColor?: number
+    /** A role mention: the pill is `color` tinted (StyleBlocks.kt `roleTint`). */
+    roleTint?: boolean
     cornerRadius?: number
     bold?: boolean
     italic?: boolean
@@ -505,6 +507,7 @@ export function styleBlocks(
                     resolver,
                 ),
                 backgroundColor: argb(colors.MENTION_BACKGROUND),
+                roleTint: token.type === nodeType.ROLE_HIGHLIGHT && !!token.color,
                 cornerRadius: 4,
                 deleteNodeOnBackspace: false,
                 editDisabled: false,

@@ -16,6 +16,8 @@ data class StyleBlock(
   val type: Int = NodeType.MARKDOWN,
   val color: Int? = null,
   val backgroundColor: Int? = null,
+  /** A role mention: its pill is [color] at [ROLE_MENTION_ALPHA] instead of [backgroundColor]. */
+  val roleTint: Boolean = false,
   /** dp. A background with a radius is drawn as a rounded pill; without one as a plain highlight. */
   val cornerRadius: Float = 0f,
   val bold: Boolean = false,
