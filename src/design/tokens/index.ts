@@ -7,7 +7,7 @@ import { modules } from './generated/modules'
 import { radii } from './generated/radii'
 import { rawColors } from './generated/rawColors'
 import { semanticColors } from './generated/semanticColors'
-import { shadows } from './generated/shadows'
+import { nativeShadows, shadows } from './generated/shadows'
 import { space } from './generated/space'
 import { textVariants } from './generated/typography'
 import {
@@ -144,6 +144,8 @@ function makeTheme(id: ThemeId) {
         /** The opaque colour floating surfaces are flattened over, set on the gradient theme only. */
         backdrop: undefined as string | undefined,
         shadows: shadows[id]!,
+        /** The shadows as the reference draws them on Android: an elevation, not a blurred CSS shadow. */
+        nativeShadows: nativeShadows[id]!,
         text: textVariants,
         // Component tokens at the default chat density, with mobile-visual-refresh applied.
         modules: modules.default,

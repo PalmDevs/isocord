@@ -296,12 +296,24 @@ for (const [name, value] of Object.entries(layoutValues)) {
 }
 emit('space.ts', `export const space = ${json(space)} as const;\n`)
 
-type ShadowDefinition = Partial<Record<ThemeId, { boxShadow: string }>>
+type ShadowDefinition = Partial<
+    Record<
+        ThemeId,
+        {
+            boxShadow: string
+            nativeStyles: { elevation: number; shadowColorAndroid: string }
+        }
+    >
+>
 const shadows: Record<string, ShadowDefinition> = load(
     'shadows/generated/shared/generated-definitions.tsx',
 )._private.Shadows
 const shadowsByTheme = Object.fromEntries(
     themeIds.map(id => [id, {} as Record<string, string>]),
+)
+type NativeShadow = { elevation: number; shadowColor: string }
+const nativeShadowsByTheme = Object.fromEntries(
+    themeIds.map(id => [id, {} as Record<string, NativeShadow>]),
 )
 for (const [name, definition] of Object.entries(shadows)) {
     for (const id of themeIds) {
@@ -315,6 +327,11 @@ for (const [name, definition] of Object.entries(shadows)) {
             'hsl(none ',
             'hsl(0 ',
         )
+        // tokens/native shadows on Android: an elevation in the Android shadow colour.
+        nativeShadowsByTheme[id]![name] = {
+            elevation: entry.nativeStyles.elevation,
+            shadowColor: entry.nativeStyles.shadowColorAndroid,
+        }
     }
 }
 emit(
@@ -322,7 +339,9 @@ emit(
     `export type ShadowName = ${Object.keys(shadows)
         .map(name => `'${name}'`)
         .join(' | ')};\n` +
-        `export const shadows: Record<string, Record<ShadowName, string>> = ${json(shadowsByTheme)};\n`,
+        `export const shadows: Record<string, Record<ShadowName, string>> = ${json(shadowsByTheme)};\n` +
+        `export type NativeShadow = { elevation: number; shadowColor: string };\n` +
+        `export const nativeShadows: Record<string, Record<ShadowName, NativeShadow>> = ${json(nativeShadowsByTheme)};\n`,
 )
 
 // Gradient themes: each semantic colour's `gradient` rule (SemanticColorContext), raw colours resolved to hex.

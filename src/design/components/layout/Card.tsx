@@ -121,8 +121,9 @@ const styles = StyleSheet.create(theme => ({
             : 'transparent'
         return {
             padding: theme.space.PX_16,
-            boxShadow:
-                shadow === 'none' ? undefined : theme.shadows[SHADOWS[shadow]],
+            // CardTokens.native: the token's native styles. An elevation is drawn by the GPU, where boxShadow
+            // repaints a blurred path on every frame the card moves.
+            ...(shadow === 'none' ? {} : theme.nativeShadows[SHADOWS[shadow]]),
             borderTopStartRadius: start ? radius : undefined,
             borderTopEndRadius: start ? radius : undefined,
             borderBottomStartRadius: end ? radius : undefined,
