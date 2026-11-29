@@ -1,5 +1,9 @@
 import { useMemo } from 'react'
-import { ScopedThemeScope } from '../../design/components/overlays/scopedTheme'
+import { useUnistyles } from 'react-native-unistyles'
+import {
+    ScopedThemeScope,
+    useScopedTheme,
+} from '../../design/components/overlays/scopedTheme'
 import { hexColor } from '../chat/color'
 import { profileThemeName } from './profileColors'
 import type { ReactNode } from 'react'
@@ -19,6 +23,8 @@ export function ProfileThemeScope({
     active?: boolean
     children: ReactNode
 }) {
+    const { rt } = useUnistyles()
+    const inherited = useScopedTheme() ?? rt.themeName
     const primary = colors?.[0]
     const name =
         primary !== undefined && profileThemeName(primary) === 'dark'
@@ -35,9 +41,15 @@ export function ProfileThemeScope({
                 : undefined,
         [primary, name],
     )
+    // Without colours the scope names the theme it inherits, so the tree keeps its shape when they arrive with the
+    // fetch. A changed shape remounts the children and closes the more menu.
     if (!colors) {
         return (
-            <ScopedThemeScope buttonTheme={null} active={false}>
+            <ScopedThemeScope
+                name={inherited}
+                buttonTheme={null}
+                active={false}
+            >
                 {children}
             </ScopedThemeScope>
         )
