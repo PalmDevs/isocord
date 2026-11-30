@@ -172,7 +172,7 @@ export const memberListStore = defineStore('memberList', session => {
         lists: {},
         threads: {},
     }))
-    const { dispatch } = session.gateway
+    const { dispatch, events } = session.gateway
 
     const learn = (
         guildId: string,
@@ -230,14 +230,14 @@ export const memberListStore = defineStore('memberList', session => {
 
     const reset = () => store.setState({ lists: {}, threads: {} })
     dispatch.on('ISOCORD_READY_START', reset)
-    dispatch.on('ISOCORD_READY_COMPLETE', () => resubscribe(session))
-    dispatch.on('READY', () => {
-        reset()
-        resubscribe(session)
-    })
+    dispatch.on('READY', reset)
     // GuildSubscriptionsStore.handleConnectionOpenOrResumed: a resumed session is sent the subscriptions held again
-    // too, since any asked for while the connection was down were never sent.
-    dispatch.on('RESUMED', () => resubscribe(session))
+    // too, since any asked for while the connection was down were never sent. On the state, not on READY and RESUMED:
+    // native tells it after READY's events, and a READY that takes a whole drain slice leaves time for `flush` to run
+    // before it and drop everything.
+    events.on('state', state => {
+        if (state === 'connected') resubscribe(session)
+    })
     // A guild back from an outage has its lists asked for again: GUILD_DELETE dropped them, and the open member list
     // does not ask again by itself. Only then: the GUILD_CREATE of a guild loading after READY would repeat what READY
     // just sent, and that repeat can leave the list without its first SYNC (GuildSubscriptionsStore.handleGuildCreate
@@ -403,7 +403,7 @@ const enqueue = (
 /**
  * GuildSubscriptions.flush. What is not sent for a guild is left as it was. As GatewayConnectionStore's
  * GUILD_SUBSCRIPTIONS_FLUSH, nothing is sent until the session is established: the server would drop it. What is
- * held is sent on the next READY or RESUMED instead (`resubscribe`).
+ * held is sent once connected instead (`resubscribe`).
  */
 function flush(session: Session): void {
     const held = subscriptionsOf(session)
