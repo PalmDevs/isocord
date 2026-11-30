@@ -39,13 +39,16 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -55,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import me.palmdevs.isocord.chat.ChatFonts
 import me.palmdevs.isocord.chat.ChatPlaceholder
@@ -190,6 +194,7 @@ private fun ChatListContent(
 ) {
   val state = rememberLazyListState()
   val scope = rememberCoroutineScope()
+  val jump = remember { ChatJump(scope) }
   // The rows shown: JS's, plus rows deleted on screen until they have left. Every index below is into these.
   val changes = remember { ChatRowChanges() }
   // A post's action bar without its first message is only drawn pinned, not in the list.
@@ -198,6 +203,7 @@ private fun ChatListContent(
   val rows = changes.update(listed) {
     Snapshot.withoutReadObservation { state.layoutInfo.visibleItemsInfo.mapTo(HashSet<Any>()) { it.key } }
   }
+  val shownRows by rememberUpdatedState(rows)
   // A message held on a link in its text reports the link (onLongPressLink).
   val held = remember { HeldLink() }
   val actions = remember(onLinkPress, onMessageLongPress, onMessageSwipe) {
@@ -206,6 +212,7 @@ private fun ChatListContent(
   val scrolledAway by remember { derivedStateOf { state.firstVisibleItemIndex >= JUMP_BUTTON_THRESHOLD } }
   // A detached window (JS jumped to an old message) ends in a loading row at the newest end: the present is not loaded.
   val hasNewer = (rows.firstOrNull() as? ChatRow.Loading)?.placeholder == false
+  val detached by rememberUpdatedState(hasNewer)
   val targetSide = jumpTargetSide(state, rows, changes, jumpTarget)
   val showJump = if (jumpTarget != null) targetSide != 0 else scrolledAway || hasNewer
   // The side the target was last on, so the arrow does not turn while the button fades out.
@@ -247,7 +254,8 @@ private fun ChatListContent(
     Box(Modifier.fillMaxSize().background(theme.background)) {
       val contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp + bottomInset)
       val keepStill = Modifier.fillMaxSize().keepStillUnderComposer(state, remember { ComposerSize() }, composerHeight, atBottomBuffer)
-      LazyColumn(state = state, reverseLayout = true, contentPadding = contentPadding, modifier = keepStill) {
+      val faded = Modifier.graphicsLayer { alpha = jump.fade.alpha }
+      LazyColumn(state = state, reverseLayout = true, contentPadding = contentPadding, modifier = faded.then(keepStill)) {
         items(rows, key = { changes.lazyKey(it.key) }, contentType = { it::class }) { row -> AnimatedRow(row, changes, arrivals) }
       }
       if (postActions != null && postActionsPinned) {
@@ -262,14 +270,18 @@ private fun ChatListContent(
         JumpToPresentButton(up = targetAbove[0]) {
           when {
             jumpTarget != null -> scope.launch {
-              val index = rows.indexOfFirst { it.key == jumpTarget }
-              if (index < 0) return@launch
-              state.scrollToRow(index, center = true, margin = scrollMargin)
+              if (shownRows.none { it.key == jumpTarget }) return@launch
+              jump.run {
+                state.scrollToRow(center = true, scrollMargin, jump.fade) { shownRows.indexOfFirst { it.key == jumpTarget } }
+              }
               highlight.flash(jumpTarget)
             }
             // A detached window has to load the newest page first; JS then asks for the scroll itself.
-            hasNewer -> onJumpToPresent()
-            else -> scope.launch { state.scrollToRow(0, center = false, margin = scrollMargin) }
+            hasNewer -> {
+              onJumpToPresent()
+              scope.launch { jump.run { state.leaveForPresent(jump.fade) { snapshotFlow { detached }.first { !it } } } }
+            }
+            else -> scope.launch { jump.run { state.scrollToRow(center = false, scrollMargin, jump.fade) { 0 } } }
           }
         }
       }
@@ -278,12 +290,12 @@ private fun ChatListContent(
 
   // Whether the list is easing down onto a present that replaced a detached window.
   val settling = remember { BooleanArray(1) }
-  val positioned = NewestRowsEffect(state, rows, changes, scrollKey, hasNewer, settling)
+  val positioned = NewestRowsEffect(state, rows, changes, scrollKey, hasNewer, settling, jump.fade)
   AtBottomEffect(state, scrollKey, atBottomBuffer, onAtBottomChange)
   ScrollMemoryEffect(state, scrollKey, positioned)
   RowsDrawnEffect(hasContent, scrollKey, onRowsDrawn)
-  ScrollRequestEffect(state, rows, scrollKey, scrollTarget, scrollMargin, highlight, scope, settling)
-  if (hasNewer) LoadNewerEffect(state, newerAnchorPending, onLoadNewer)
+  ScrollRequestEffect(state, rows, scrollKey, scrollTarget, scrollMargin, highlight, scope, settling, jump)
+  if (hasNewer) LoadNewerEffect(state, newerAnchorPending, jump, onLoadNewer)
   LoadOlderEffect(state, rows, onLoadOlder)
 }
 

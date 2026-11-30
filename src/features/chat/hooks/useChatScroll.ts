@@ -88,7 +88,7 @@ export function useChatScroll(channelId: string, jump?: { messageId: string }) {
     // Keeps its identity: the jump effect below depends on it.
     /**
      * Scrolls to a message, loading the window around it first when it is not loaded. A message that is gone lands
-     * on the nearest one in time. A toast when nothing around it loads.
+     * on the nearest one in time, with a toast that says so. A toast as well when nothing around it loads.
      */
     const scrollToMessage = useCallback(
         async (messageId: string) => {
@@ -100,6 +100,7 @@ export function useChatScroll(channelId: string, jump?: { messageId: string }) {
                     ?.messages ?? []
             const target = loaded[nearestMessageIndex(loaded, messageId)]?.id
             if (!target) return
+            if (target !== messageId) toastJumpFailure('missing')
             revealIfHidden(session, channelId, target)
             setScrollTarget({
                 scrollKey: channelId,

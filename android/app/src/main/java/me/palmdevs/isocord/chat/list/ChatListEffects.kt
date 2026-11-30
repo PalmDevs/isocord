@@ -3,10 +3,12 @@ package me.palmdevs.isocord.chat.list
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -44,12 +46,20 @@ internal fun NewestRowsEffect(
   scrollKey: String,
   hasNewer: Boolean,
   settling: BooleanArray,
+  fade: ChatJumpFade,
 ): Boolean {
   // When the rows were replaced wholesale (another window), follow the new ones; arrivals are handled above.
   // By list item key, so a folded group whose key moved is still the same newest row.
   val newestKey = rows.firstOrNull { it !is ChatRow.Loading }?.key?.let(changes::lazyKey)
   val previousNewest = remember { arrayOfNulls<String>(1) }
+  // A deletion of the newest message is not another window: the list stays where the user is.
+  val replacedWindow = { previous: String? ->
+    previous != null && newestKey != null && rows.none { changes.lazyKey(it.key) == previous } && !changes.deletedOnly
+  }
+  // Hidden in the frame that gets the new rows, before the effect below runs.
+  SideEffect { if (previousNewest[0] != newestKey && replacedWindow(previousNewest[0])) fade.cut() }
   val previousHasNewer = remember { BooleanArray(1) }
+  val scope = rememberCoroutineScope()
   // Positions are only recorded once the first rows have been placed, so the initial (0, 0) can't erase one.
   var positioned by remember { mutableStateOf(false) }
   LaunchedEffect(newestKey) {
@@ -64,8 +74,8 @@ internal fun NewestRowsEffect(
       // Fall through to the newest message when the saved row is no longer loaded.
       if (saved != null && index >= 0) return@LaunchedEffect state.scrollToItem(index, saved.offset)
     }
-    // A deletion of the newest message is not another window: the list stays where the user is.
-    val replaced = previous != null && rows.none { changes.lazyKey(it.key) == previous } && !changes.deletedOnly
+    val replaced = replacedWindow(previous)
+    if (replaced || fade.hidden) scope.launch { if (attached) fade.show(PRESENT_SHOW_MS) else fade.show() }
     if (newestKey == null || (previous != null && !replaced)) return@LaunchedEffect
     if (!replaced || !attached) return@LaunchedEffect state.scrollToItem(0)
     // A detached window gave way to the present: ends like a far jump does, not with a snap.
@@ -127,6 +137,7 @@ internal fun ScrollRequestEffect(
   highlight: ChatHighlight,
   scope: CoroutineScope,
   settling: BooleanArray,
+  jump: ChatJump,
 ) {
   // A scroll requested by JS. It waits for its row (rows can arrive after the request) and happens once per nonce.
   val handledNonce = remember { IntArray(1) }
@@ -137,12 +148,12 @@ internal fun ScrollRequestEffect(
     if (target == null || !targetLoaded || target.nonce == handledNonce[0]) return@LaunchedEffect
     // Lets a replaced window (see the newest key effect above) settle first.
     withFrameNanos {}
-    val index = if (target.messageId == null) 0 else latestRows.indexOfMessage(target.messageId)
-    if (index < 0) return@LaunchedEffect
+    val indexOf = { if (target.messageId == null) 0 else latestRows.indexOfMessage(target.messageId) }
+    if (indexOf() < 0) return@LaunchedEffect
     handledNonce[0] = target.nonce
     // Already on its way there: another scroll would cut it short.
     if (target.messageId == null && settling[0]) return@LaunchedEffect
-    state.scrollToRow(index, center = target.messageId != null, margin = scrollMargin)
+    jump.run { state.scrollToRow(center = target.messageId != null, scrollMargin, jump.fade, indexOf) }
     // Not tied to this effect: a recomposition that restarts it must not cut the flash short.
     if (target.flash && target.messageId != null) scope.launch { highlight.flash(target.messageId) }
   }
@@ -152,15 +163,17 @@ internal fun ScrollRequestEffect(
 internal fun LoadNewerEffect(
   state: LazyListState,
   anchorPending: () -> Boolean = { false },
+  jump: ChatJump,
   onLoadNewer: () -> Unit,
 ) {
+  // A jump under way holds it back: newer rows would move the list under it.
   // A detached window asks for newer messages when the newest visible row is close to the newest loaded one.
   val loadNewer by rememberUpdatedState(onLoadNewer)
   LaunchedEffect(state) {
     var requestedTotal = -1
     var requestedAt = 0L
     snapshotFlow {
-      if (anchorPending()) null
+      if (anchorPending() || jump.running) null
       else state.layoutInfo.totalItemsCount to state.firstVisibleItemIndex
     }.collect { pair ->
       val (total, first) = pair ?: return@collect

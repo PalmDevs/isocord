@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -11,11 +12,17 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import com.facebook.react.bridge.ReadableMap
 import me.palmdevs.isocord.expressions.FADE_MS
 
@@ -64,22 +71,27 @@ private const val NEAR_REST_MS = 120
 
 /** The longest [scrollToRow] runs, in ms. JS waits longer than this before it counts a jump as settled. */
 val LONGEST_SCROLL_MS = maxOf(
-  NEAR_BASE_MS + (NEAR_PER_VIEWPORT_MS * SHORT_VIEWPORTS).toInt() + NEAR_REST_MS,
+  NEAR_BASE_MS + (NEAR_PER_VIEWPORT_MS * SHORT_VIEWPORTS).toInt(),
   LEG_ONE_MS + LEG_TWO_MS,
-)
+) + MAX_CORRECTIONS * NEAR_REST_MS
+
+/** How often a landing is corrected while the rows around the target still change size or move. */
+private const val MAX_CORRECTIONS = 3
 
 /**
  * The one way the chat list scrolls to a row by code. Positions follow the layout direction: positive goes older.
  * Near targets get one animation. Far ones, like Telegram: animate a viewport, jump to a viewport short of the
- * target, animate the rest.
+ * target, animate the rest. The list is faded out around the jump ([fade]).
  * The newest row (`center = false`) ends flush with the bottom. Others are centred, or top-aligned with [margin] px if taller.
+ * [indexOf] is asked again at every step: newer messages that load on the way move the target. -1 once it is gone.
  */
-suspend fun LazyListState.scrollToRow(index: Int, center: Boolean, margin: Float) {
+suspend fun LazyListState.scrollToRow(center: Boolean, margin: Float, fade: ChatJumpFade, indexOf: () -> Int) {
   val info = layoutInfo
   val viewportStart = info.viewportStartOffset
   val viewportEnd = info.viewportEndOffset
   val viewport = (viewportEnd - viewportStart).toFloat()
   val visible = info.visibleItemsInfo
+  val index = indexOf()
   if (visible.isEmpty() || viewport <= 0f || index !in 0 until info.totalItemsCount) return
   val goal = if (center) (viewportStart + viewportEnd) / 2f else 0f
 
@@ -89,14 +101,31 @@ suspend fun LazyListState.scrollToRow(index: Int, center: Boolean, margin: Float
     else -> item.offset - goal
   }
 
-  fun laidOut(): LazyListItemInfo? = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+  fun laidOut(): LazyListItemInfo? = indexOf().let { at -> layoutInfo.visibleItemsInfo.firstOrNull { it.index == at } }
 
   fun millis(distance: Float) = (NEAR_BASE_MS + NEAR_PER_VIEWPORT_MS * (abs(distance) / viewport).coerceAtMost(SHORT_VIEWPORTS)).toInt()
+
+  // Lands exactly, wherever the legs before ended: estimates are off, and rows change size as they are composed.
+  suspend fun settle() {
+    repeat(MAX_CORRECTIONS) {
+      val item = laidOut()
+      if (item == null) {
+        val at = indexOf()
+        if (at !in 0 until layoutInfo.totalItemsCount) return
+        scrollToItem(at)
+        scrollBy(distanceTo(laidOut() ?: return))
+      } else {
+        val rest = distanceTo(item)
+        // A target near either end of the list can't reach its place.
+        if (abs(rest) <= 1f || animateScrollBy(rest, tween(NEAR_REST_MS, easing = Decelerate)) == 0f) return
+      }
+    }
+  }
 
   laidOut()?.let { item ->
     val distance = distanceTo(item)
     animateScrollBy(distance, tween(millis(distance), easing = Decelerate))
-    return
+    return settle()
   }
 
   // Not on screen: estimate the distance from the average row height until the target can be measured.
@@ -114,20 +143,100 @@ suspend fun LazyListState.scrollToRow(index: Int, center: Boolean, margin: Float
 
   if (abs(estimate) <= SHORT_VIEWPORTS * viewport) {
     animateScrollBy(estimate, tween(millis(estimate), easing = Decelerate))
-    // The estimate is off by the rows' size differences; now that the target is laid out, settle exactly.
-    laidOut()?.let { item ->
-      val rest = distanceTo(item)
-      if (abs(rest) > 1f) animateScrollBy(rest, tween(NEAR_REST_MS, easing = Decelerate))
-    }
-    return
+    return settle()
   }
 
+  fade.around {
+    // A list that was just replaced is hidden already: nothing to scroll away from.
+    if (!fade.hidden) {
+      leave(direction, fade)
+    }
+    val at = indexOf()
+    if (at !in 0 until layoutInfo.totalItemsCount) return@around
+    scrollToItem(at)
+    val rest = distanceTo(laidOut() ?: return@around)
+    // Jump to one viewport short of where the target rests, whatever its alignment, then animate that viewport.
+    val jumped = scrollBy(rest - direction * viewport)
+    coroutineScope {
+      launch { fade.show(LEG_TWO_MS) }
+      animateScrollBy(rest - jumped, tween(LEG_TWO_MS, easing = DecelerateQuad))
+    }
+  }
+  settle()
+}
+
+/** A far scroll's first leg: one viewport [direction]wards while the list fades out. */
+private suspend fun LazyListState.leave(direction: Float, fade: ChatJumpFade, fadeMs: Int = LEG_ONE_MS) = coroutineScope {
+  val viewport = (layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset).toFloat()
+  launch { fade.hide(fadeMs) }
   animateScrollBy(direction * viewport, tween(LEG_ONE_MS, easing = LinearEasing))
-  scrollToItem(index)
-  val rest = distanceTo(laidOut() ?: return)
-  // Jump to one viewport short of where the target rests, whatever its alignment, then animate that viewport.
-  val jumped = scrollBy(rest - direction * viewport)
-  animateScrollBy(rest - jumped, tween(LEG_TWO_MS, easing = DecelerateQuad))
+}
+
+/** A jump to the present fades faster than a scroll's legs: it also waits for the page in between. */
+private const val PRESENT_HIDE_MS = 100
+internal const val PRESENT_SHOW_MS = 140
+
+/** The longest a list that left for the present stays hidden. A slower page finds it shown. */
+private const val PRESENT_WAIT_MS = 1_500L
+
+/**
+ * Leaves a detached window while the newest page loads, as a far [scrollToRow] starts. [arrived] waits for the page,
+ * which replaces the rows and lands with [settleOnNewest].
+ */
+internal suspend fun LazyListState.leaveForPresent(fade: ChatJumpFade, arrived: suspend () -> Unit) = fade.around(PRESENT_SHOW_MS) {
+  leave(direction = -1f, fade, PRESENT_HIDE_MS)
+  withTimeoutOrNull(PRESENT_WAIT_MS) { arrived() }
+}
+
+/** The list's scrolls by code: whether one runs, and the fade around it. */
+class ChatJump(scope: CoroutineScope) {
+  val fade = ChatJumpFade(scope)
+
+  private var runs by mutableIntStateOf(0)
+  val running: Boolean get() = runs > 0
+
+  suspend fun run(scroll: suspend () -> Unit) {
+    runs++
+    try {
+      scroll()
+    } finally {
+      runs--
+    }
+  }
+}
+
+/** The list's opacity around a jump, which hides the cut from one set of rows to another. */
+class ChatJumpFade(private val scope: CoroutineScope) {
+  var alpha by mutableFloatStateOf(1f)
+    private set
+
+  private val mutex = MutatorMutex()
+
+  val hidden: Boolean get() = alpha < HIDDEN_BELOW
+
+  /** Hides the list at once, from the composition that replaces its rows. */
+  fun cut() {
+    alpha = 0f
+  }
+
+  suspend fun hide(millis: Int) = run(0f, millis)
+
+  suspend fun show(millis: Int = LEG_TWO_MS) = run(1f, millis)
+
+  /** Runs [jump], which hides and shows the list. One that is cut short still leaves it shown. */
+  suspend fun around(showMillis: Int = LEG_TWO_MS, jump: suspend () -> Unit) = try {
+    jump()
+  } finally {
+    if (alpha < 1f) scope.launch { show(showMillis) }
+  }
+
+  private suspend fun run(to: Float, millis: Int) = mutex.mutate {
+    animate(alpha, to, animationSpec = tween(millis, easing = LinearEasing)) { value, _ -> alpha = value }
+  }
+
+  private companion object {
+    const val HIDDEN_BELOW = 0.5f
+  }
 }
 
 /** Lands on the newest row as the last leg of a far [scrollToRow] does: from a viewport above it, slowing down. */
