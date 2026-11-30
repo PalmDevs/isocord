@@ -135,8 +135,8 @@ class ActiveFlight internal constructor(
   private var top: FlightTargetNode? = null
   private var lastRect: Rect? = null
 
-  /** Where it leaves the window, for a chip that isn't in view when it starts. */
-  private var exit: Rect? = null
+  /** Where it fades out, for a chip that isn't in view when it starts. */
+  private var exit: FlightExit? = null
 
   /** Landed, gave up or was cleared. */
   internal var done = false
@@ -158,20 +158,22 @@ class ActiveFlight internal constructor(
 
   /** Re-reads the target's window bounds in case an ancestor scrolled or resized. Its last ones once it is gone. */
   internal fun currentTarget(): Rect? {
-    exit?.let { return it }
+    exit?.let { return it.target() }
     top?.rect()?.let { lastRect = it }
     return lastRect
   }
 
   /**
-   * Returns whether there is something to start towards. A reaction whose chip is out of view leaves the window on
-   * the chip's side. [waited] long enough, one without a chip leaves towards its message.
+   * Returns whether there is something to start towards. A reaction whose chip is out of view fades out on the chip's
+   * side. [waited] long enough, so does one whose chip stays under the composer (a growing row starts there), and one
+   * without a chip fades out towards its message.
    */
   internal fun aim(waited: Boolean): Boolean {
     if (messageId == null) return currentTarget() != null
     val chip = top
-    if (chip?.isOnScreen() == true) return true
-    exit = chip?.exit() ?: if (chip == null && waited) FlightLists.exit(messageId, staged.origin) else null
+    val away = if (chip == null) FlightLists.exit(messageId, staged.origin) else chip.exit()
+    if (chip != null && away == null) return chip.isOnScreen()
+    if (waited || chip?.isOutOfView() == true) exit = away
     return exit != null
   }
 
@@ -184,6 +186,12 @@ class ActiveFlight internal constructor(
     reaction -> top?.isShown() == true
     else -> currentTarget() != null
   }
+
+  /** How much it has faded on the way to an edge. */
+  internal fun exitAlpha(): Float = exit?.alpha(staged.origin, currentRect()) ?: 1f
+
+  /** What its confetti stays in, for one that fades out at an edge. */
+  internal fun exitBounds(): Rect? = exit?.shown
 
   /** Where it is now, in window pixels. */
   internal fun currentRect(): Rect = lerp(staged.origin, currentTarget() ?: staged.origin, progress.value)
@@ -462,7 +470,7 @@ private fun FlyingItem(flight: ActiveFlight, offsetX: Int, offsetY: Int) {
       .graphicsLayer {
         val p = progress.value
         val targetAlpha = if (flight.targetSending) SENDING_ALPHA_MAX else 1f
-        alpha = lerp(1f, targetAlpha, p) * abortFade.value
+        alpha = lerp(1f, targetAlpha, p) * abortFade.value * flight.exitAlpha()
         val corner = lerp(staged.originCornerDp, staged.targetCornerDp, p)
         if (corner > 0f) {
           shape = RoundedCornerShape(corner.dp)

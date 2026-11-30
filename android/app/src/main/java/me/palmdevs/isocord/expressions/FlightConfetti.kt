@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -88,6 +89,11 @@ internal class FlightConfetti(private val flight: ActiveFlight, emoji: ImageBitm
   }
 
   fun DrawScope.draw(offsetX: Int, offsetY: Int) {
+    val bounds = flight.exitBounds() ?: return drawPieces(offsetX, offsetY)
+    clipRect(top = bounds.top - offsetY, bottom = bounds.bottom - offsetY) { drawPieces(offsetX, offsetY) }
+  }
+
+  private fun DrawScope.drawPieces(offsetX: Int, offsetY: Int) {
     val ms = timeMs.toFloat()
     for (piece in pieces) {
       val age = (ms - piece.bornMs).coerceAtLeast(0f)

@@ -18,7 +18,9 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.palmdevs.isocord.chat.rows.ChatRow
@@ -157,13 +159,14 @@ private fun LazyListState.sideOf(id: String, rows: List<ChatRow>, changes: ChatR
   }
 }
 
-/** Tells reaction flights where the list's messages are. */
+/** Tells reaction flights where the list's messages are, and that the composer covers [covered] of its bottom. */
 @Composable
-internal fun FlightListEffect(state: LazyListState, rows: List<ChatRow>, changes: ChatRowChanges) {
+internal fun FlightListEffect(state: LazyListState, rows: List<ChatRow>, changes: ChatRowChanges, covered: Dp) {
   val view = LocalView.current
   val shownRows by rememberUpdatedState(rows)
+  val coveredPx by rememberUpdatedState(with(LocalDensity.current) { covered.toPx() })
   DisposableEffect(view, state, changes) {
-    val entry = FlightLists.Entry(view) { id -> state.sideOf(id, shownRows, changes) }
+    val entry = FlightLists.Entry(view, { coveredPx }) { id -> state.sideOf(id, shownRows, changes) }
     FlightLists.add(entry)
     onDispose { FlightLists.remove(entry) }
   }

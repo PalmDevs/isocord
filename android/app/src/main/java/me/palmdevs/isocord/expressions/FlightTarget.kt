@@ -75,14 +75,16 @@ internal class FlightTargetNode(private var flight: ActiveFlight) :
   /** Returns whether its view is shown, wherever it scrolled to. */
   fun isShown(): Boolean = host?.isShown == true && rect() != null
 
-  /** Returns where to leave the window on its side when it is out of its view, else null. */
-  fun exit(): Rect? {
+  /** Returns where to fade out on its side when it is out of its view or under the composer, else null. */
+  fun exit(): FlightExit? {
     val view = host?.takeIf { it.isShown } ?: return null
     val rect = rect() ?: return null
-    val shown = view.windowRect().intersect(view.rootView.let { Rect(0f, 0f, it.width.toFloat(), it.height.toFloat()) })
-    if (rect.overlaps(shown)) return null
-    return rect.movedOut(view, above = rect.center.y < shown.center.y)
+    val shown = FlightLists.shownRect(view)
+    return if (rect.center.y in shown.top..shown.bottom) null else FlightExit(view, rect, above = rect.center.y < shown.top)
   }
+
+  /** Returns whether none of it is in its view, not even under the composer. */
+  fun isOutOfView(): Boolean = host?.let { view -> rect()?.overlaps(view.windowRect()) == false } == true
 
   /** Returns whether this draws over [other]: below their common ancestor, the later child is on top. */
   fun drawsOver(other: FlightTargetNode): Boolean {
@@ -96,8 +98,11 @@ internal class FlightTargetNode(private var flight: ActiveFlight) :
 
 /** The message lists, for a reaction to a message that its list doesn't show. */
 internal object FlightLists {
-  /** A list's view and the side a message is on: 1 above what is shown, -1 below, 0 shown, null without it. */
-  class Entry(val view: View, val sideOf: (messageId: String) -> Int?)
+  /**
+   * A list's view, how many px of its bottom the composer covers, and the side a message is on: 1 above what is shown,
+   * -1 below, 0 shown, null without it.
+   */
+  class Entry(val view: View, val covered: () -> Float, val sideOf: (messageId: String) -> Int?)
 
   private val entries = ArrayList<Entry>()
 
@@ -109,11 +114,19 @@ internal object FlightLists {
     entries -= entry
   }
 
-  /** Returns where [origin] leaves the window towards the message. None while a list shows it. */
-  fun exit(messageId: String, origin: Rect): Rect? {
+  /** Returns where [view] shows its rows in the window: without what the composer covers of a list. */
+  fun shownRect(view: View): Rect {
+    val window = view.rootView.let { Rect(0f, 0f, it.width.toFloat(), it.height.toFloat()) }
+    val rect = view.windowRect()
+    val covered = entries.firstOrNull { it.view === view }?.covered?.invoke() ?: 0f
+    return rect.copy(bottom = rect.bottom - covered).intersect(window)
+  }
+
+  /** Returns where [origin] fades out towards the message. None while a list shows it. */
+  fun exit(messageId: String, origin: Rect): FlightExit? {
     val found = entries.filter { it.view.isShown }.mapNotNull { list -> list.sideOf(messageId)?.let { list.view to it } }
     if (found.any { (_, side) -> side == 0 }) return null
-    return found.firstOrNull()?.let { (view, side) -> origin.movedOut(view, above = side > 0) }
+    return found.firstOrNull()?.let { (view, side) -> FlightExit(view, origin, above = side > 0) }
   }
 }
 
@@ -122,8 +135,28 @@ private fun View.windowRect(): Rect {
   return Rect(Offset(left.toFloat(), top.toFloat()), Size(width.toFloat(), height.toFloat()))
 }
 
-/** Moves it straight up or down past the edge of the window [view] is in. */
-private fun Rect.movedOut(view: View, above: Boolean): Rect =
-  Rect(Offset(left, if (above) -2 * height else view.rootView.height + height), size)
+/** Longest way to an edge over which a flight fades out, in dp. */
+private const val EXIT_FADE_DP = 120f
+
+/**
+ * Where a flight to something out of view ends: at the edge of what [view] shows, on its side, where it has faded out.
+ * Read live, as the composer may move meanwhile.
+ */
+internal class FlightExit(private val view: View, private val to: Rect, private val above: Boolean) {
+  val shown: Rect get() = FlightLists.shownRect(view)
+
+  fun target(): Rect = Rect(Offset(to.left, if (above) shown.top else shown.bottom - to.height), to.size)
+
+  /** How much of the flight from [origin] shows at [now]: nothing once it touches the edge, or before it crossed it. */
+  fun alpha(origin: Rect, now: Rect): Float {
+    val whole = room(origin)
+    val fade = EXIT_FADE_DP * view.resources.displayMetrics.density
+    val length = whole.coerceIn(-fade, fade)
+    return if (length == 0f) 0f else (room(now) / length).coerceIn(0f, 1f)
+  }
+
+  /** Px left before [rect] touches the edge. Negative past it. */
+  private fun room(rect: Rect): Float = shown.let { if (above) rect.top - it.top else it.bottom - rect.bottom }
+}
 
 private fun View.pathFromRoot(): List<View> = generateSequence(this) { it.parent as? View }.toList().asReversed()

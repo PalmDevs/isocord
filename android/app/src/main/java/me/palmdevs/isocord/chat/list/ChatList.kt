@@ -289,7 +289,7 @@ private fun ChatListContent(
   ScrollRequestEffect(state, rows, scrollKey, scrollTarget, scrollMargin, highlight, scope, settling, jump)
   if (hasNewer) LoadNewerEffect(state, newerAnchorPending, jump, onLoadNewer)
   LoadOlderEffect(state, rows, onLoadOlder)
-  FlightListEffect(state, rows, changes)
+  FlightListEffect(state, rows, changes, bottomInset + typingInset)
 }
 
 private val NOOP_LEFT: () -> Unit = {}
