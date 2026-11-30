@@ -13,7 +13,6 @@ import {
     voiceStatesStore,
 } from '../../../stores/voiceStates'
 import { channelVideoLimit } from '../joinChecks'
-import { rtcStore } from '../rtc'
 
 /** VoiceChannelUserLimit: the pill's height, also the slant's. */
 const PILL_HEIGHT = 20
@@ -93,7 +92,8 @@ function VoiceChannelUserLimit({
 
 /**
  * ChannelInfo's LimitAndDurationInfo with ConnectedUserLimit: the pill on a voice channel with a limit. Hidden
- * without CONNECT and on the channel we are in (useShowConnectedUserLimit). A stage shows it only with media.
+ * without CONNECT. A stage shows it only with media. Departs from useShowConnectedUserLimit, which also hides it on
+ * the channel we are in: it shows there too.
  */
 export function ConnectedUserLimit({
     guildId,
@@ -126,10 +126,6 @@ export function ConnectedUserLimit({
             type ?? ChannelType.GUILD_VOICE,
         ),
     )
-    const selected = useSessionStore(
-        rtcStore,
-        state => state.channelId === channelId,
-    )
     const locked =
         (useChannelPermissions(channelId) & Permission.CONNECT) === 0n
     const stage = type === ChannelType.GUILD_STAGE_VOICE
@@ -138,7 +134,7 @@ export function ConnectedUserLimit({
     // StageVoiceChannel: enableConnectedUserLimit only while the stage has media.
     if (stage && !video) return null
     const limit = connectedUserLimit(userLimit, videoLimit, video)
-    if (limit.total <= 0 || locked || selected) return null
+    if (limit.total <= 0 || locked) return null
     return (
         <VoiceChannelUserLimit
             users={users}
@@ -177,6 +173,8 @@ const styles = StyleSheet.create(theme => ({
         borderRightColor:
             theme.colors.VOICE_CHANNEL_USER_LIMIT_ACCENT_BACKGROUND,
         paddingRight: SLANT_GAP,
+        // Overlaps the right half: at some densities the two meet on half a pixel.
+        marginRight: -StyleSheet.hairlineWidth,
     },
     right: {
         height: PILL_HEIGHT,
