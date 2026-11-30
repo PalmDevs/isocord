@@ -44,6 +44,8 @@ class ReactionsView(context: Context) : FrameLayout(context) {
     layoutPosted = false
     if (!isAttachedToWindow) return@Runnable
     measureContent()
+    // Lays the child out itself: layout() skips onLayout when this view's frame is unchanged.
+    getChildAt(0)?.let { it.layout(0, 0, it.measuredWidth, it.measuredHeight) }
     layout(left, top, right, bottom)
   }
 
@@ -123,6 +125,12 @@ class ReactionsView(context: Context) : FrameLayout(context) {
       layoutPosted = true
       post(measureAndLayout)
     }
+  }
+
+  // A changed window configuration flags every view for layout (see ChatView).
+  override fun forceLayout() {
+    super.forceLayout()
+    requestLayout()
   }
 
   private class ReactionsEvent(surfaceId: Int, viewId: Int, private val name: String, private val data: WritableMap) :

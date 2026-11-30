@@ -160,6 +160,12 @@ class SearchResultsView(context: Context) : FrameLayout(context) {
     }
   }
 
+  // A changed window configuration flags every view for layout (see ChatView).
+  override fun forceLayout() {
+    super.forceLayout()
+    requestLayout()
+  }
+
   private class SearchEvent(surfaceId: Int, viewId: Int, private val name: String, private val data: WritableMap) :
     Event<SearchEvent>(surfaceId, viewId) {
     override fun getEventName(): String = name

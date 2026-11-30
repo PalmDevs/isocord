@@ -111,6 +111,12 @@ class GifGridView(context: Context) : FrameLayout(context) {
     }
   }
 
+  // A changed window configuration flags every view for layout (see ChatView).
+  override fun forceLayout() {
+    super.forceLayout()
+    requestLayout()
+  }
+
   private class GifGridEvent(surfaceId: Int, viewId: Int, private val name: String, private val data: WritableMap) :
     Event<GifGridEvent>(surfaceId, viewId) {
     override fun getEventName(): String = name

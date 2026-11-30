@@ -238,6 +238,12 @@ class SpanTextView(context: Context) : FrameLayout(context) {
     }
   }
 
+  // A changed window configuration flags every view for layout (see ChatView).
+  override fun forceLayout() {
+    super.forceLayout()
+    requestLayout()
+  }
+
   override fun dispatchTouchEvent(event: MotionEvent): Boolean {
     if (!markdown) return false
     if (event.actionMasked != MotionEvent.ACTION_DOWN) return linkTouch && super.dispatchTouchEvent(event)

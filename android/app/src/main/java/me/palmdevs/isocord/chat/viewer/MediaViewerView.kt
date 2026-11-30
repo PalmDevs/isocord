@@ -155,6 +155,12 @@ class MediaViewerView(context: Context) : FrameLayout(context) {
     }
   }
 
+  // A changed window configuration flags every view for layout (see ChatView).
+  override fun forceLayout() {
+    super.forceLayout()
+    requestLayout()
+  }
+
   private class ViewerEvent(surfaceId: Int, viewId: Int, private val name: String, private val data: WritableMap) :
     Event<ViewerEvent>(surfaceId, viewId) {
     override fun getEventName(): String = name

@@ -297,6 +297,15 @@ class ChatView(context: Context) : FrameLayout(context) {
     }
   }
 
+  /**
+   * Called on every view when the window's configuration changes, such as the system theme (ViewRootImpl.forceLayout).
+   * React Native never lays this view out afterwards, and Compose schedules nothing while its view is flagged.
+   */
+  override fun forceLayout() {
+    super.forceLayout()
+    requestLayout()
+  }
+
   private class ChatEvent(surfaceId: Int, viewId: Int, private val name: String, private val data: WritableMap) :
     Event<ChatEvent>(surfaceId, viewId) {
     override fun getEventName(): String = name

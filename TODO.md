@@ -55,6 +55,7 @@ Compared against the official client side by side (split-screen screenshot, 2026
 - [x] Reply preview content: 16px avatar of the replied-to author, `@` before the name, clan tag, and markdown-stripped text.
 - [x] Reply to a deleted / unloaded message ("Original message was deleted"), reply to an attachment-only message (icon + "Click to see attachment").
 - [x] Tapping a reply jumps to the replied-to message (scroll + highlight; loads the window `around` it when not loaded). Untested on device.
+  - [x] Changing the system theme during a message animation stopped the animations until that one played again. ViewRootImpl flags every view for layout, React Native never clears it, and Compose schedules nothing meanwhile. Every Compose host's `forceLayout` now lays it out. The chat's is confirmed on device (2026-11-30), the others untested.
 
 ### Layout and spacing
 - [x] Gutter and avatar gap: 12dp edge inset + 40dp avatar + 12dp gap = 64dp content start (`MESSAGE_EDGE_INSET` / `MESSAGE_AVATAR_GAP`). Group spacing and grouped-message top padding still *verify*.
