@@ -168,6 +168,7 @@ export function CardThumbnail({
             ) : (
                 <View style={styles.thumbnailIcon}>{icon}</View>
             )}
+            <View style={styles.thumbnailDivider} />
         </View>
     )
 }
@@ -368,13 +369,17 @@ const styles = StyleSheet.create(theme => ({
     },
     thumbnail: (ratio: number) => ({
         aspectRatio: 1 / ratio,
-        overflow: 'hidden',
-        borderTopLeftRadius: theme.radii.lg,
-        borderTopRightRadius: theme.radii.lg,
         backgroundColor: theme.colors.BACKGROUND_MOD_SUBTLE,
-        borderBottomWidth: 1,
-        borderBottomColor: theme.colors.BORDER_SUBTLE,
     }),
+    // The card clips the corners. A second, uneven rounded clip here costs a CPU-made mask per frame.
+    thumbnailDivider: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: 1,
+        backgroundColor: theme.colors.BORDER_SUBTLE,
+    },
     thumbnailIcon: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     cardPlaceholder: {
         borderRadius: theme.radii.lg,
