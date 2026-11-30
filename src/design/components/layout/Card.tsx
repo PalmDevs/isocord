@@ -121,9 +121,10 @@ const styles = StyleSheet.create(theme => ({
             : 'transparent'
         return {
             padding: theme.space.PX_16,
-            // CardTokens.native: the token's native styles. An elevation is drawn by the GPU, where boxShadow
-            // repaints a blurred path on every frame the card moves.
-            ...(shadow === 'none' ? {} : theme.nativeShadows[SHADOWS[shadow]]),
+            // Not CardTokens.native's elevation: Android draws it inside the outline too, and a gradient theme's
+            // see-through background shows it.
+            boxShadow:
+                shadow === 'none' ? undefined : theme.shadows[SHADOWS[shadow]],
             borderTopStartRadius: start ? radius : undefined,
             borderTopEndRadius: start ? radius : undefined,
             borderBottomStartRadius: end ? radius : undefined,
