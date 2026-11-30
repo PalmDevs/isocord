@@ -64,8 +64,11 @@ export interface EmojiGridProps {
     query?: string
     /** Pauses animated emojis while the grid is hidden. */
     paused?: boolean
-    /** Called with the emoji (the skin toned variant when one was chosen) when an unlocked emoji is tapped. */
-    onSelect: (emoji: SearchEmoji) => void
+    /**
+     * Called with the emoji (the skin toned variant when one was chosen) and the flight its tile staged, when an
+     * unlocked emoji is tapped.
+     */
+    onSelect: (emoji: SearchEmoji, flightId: string) => void
     /** Called when a locked emoji is tapped. */
     onSelectLocked?: (emoji: SearchEmoji) => void
 }
@@ -168,11 +171,11 @@ export function EmojiGrid({
                     </View>
                 ) : undefined
             }
-            onPressItem={key => {
+            onPressItem={(key, flightId) => {
                 const hit = byKey.get(key)
                 if (!hit) return
                 if (hit.locked) onSelectLocked?.(hit.emoji)
-                else onSelect(hit.emoji)
+                else onSelect(hit.emoji, flightId)
             }}
             onLongPressItem={key => {
                 const emoji = byKey.get(key)?.emoji

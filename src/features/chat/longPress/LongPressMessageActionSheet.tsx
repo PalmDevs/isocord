@@ -110,13 +110,20 @@ export function LongPressMessageActionSheet({
     // A spoiler stays covered: its rows are offered without the picture.
     const preview = held && !held.source.spoiler ? held.source : undefined
     const showEmojiRow = canReact(session, message)
-    const react = (emoji: SearchEmoji) => {
+    const react = (emoji: SearchEmoji, flightId: string) => {
         recordEmojiUsage(
             session,
             emoji.type === 'unicode' ? (emoji.parent ?? emoji) : emoji,
             { reaction: true },
         )
-        toggleReaction(session, channelId, messageId, toReactionEmoji(emoji))
+        toggleReaction(
+            session,
+            channelId,
+            messageId,
+            toReactionEmoji(emoji),
+            false,
+            flightId,
+        )
     }
     const openPicker = () => {
         close()
@@ -142,9 +149,9 @@ export function LongPressMessageActionSheet({
     const emojiRow = showEmojiRow && (
         <EmojiRow
             channelId={channelId}
-            onPressEmoji={emoji => {
+            onPressEmoji={(emoji, flightId) => {
                 close()
-                react(emoji)
+                react(emoji, flightId)
             }}
             onPressPicker={openPicker}
         />

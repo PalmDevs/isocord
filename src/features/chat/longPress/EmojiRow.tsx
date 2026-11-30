@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useWindowDimensions, View } from 'react-native'
+import { findNodeHandle, useWindowDimensions, View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import { useSession, useSessionStore } from '../../../core/react'
 import { Emoji } from '../../../design/components/Emoji'
 import { Icon } from '../../../design/icons/Icon'
 import { t } from '../../../i18n'
+import IsocordExpressionFlight from '../../../native/IsocordExpressionFlight'
 import { frecencyStore, loadFrecency } from '../../../stores/frecency'
 import {
     EmojiIntention,
@@ -15,6 +16,7 @@ import {
 } from '../../expressions'
 import { emojiImageUrl } from '../../expressions/picker/emojiImage'
 import { PressableOpacity } from '../composer/floating'
+import type { GestureResponderEvent } from 'react-native'
 import type { SearchEmoji } from '../../expressions'
 
 /** ACTION_SHEET_MAX_WIDTH: the row never counts more width than the sheet has. */
@@ -22,10 +24,16 @@ const SHEET_MAX_WIDTH = 500
 
 interface Props {
     channelId: string
-    /** Called with the tapped emoji; the sheet has closed by then. */
-    onPressEmoji: (emoji: SearchEmoji) => void
+    /** Called with the tapped emoji and the flight staged from its button. */
+    onPressEmoji: (emoji: SearchEmoji, flightId: string) => void
     /** Called by the last button, which opens the full emoji picker. */
     onPressPicker: () => void
+}
+
+/** Stages a button's emoji for its flight to the reaction's chip. Empty when there is nothing to fly. */
+function stageFlight(button: GestureResponderEvent['currentTarget']): string {
+    const tag = findNodeHandle(button)
+    return (tag != null && IsocordExpressionFlight?.stageImage(tag)) || ''
 }
 
 /**
@@ -96,7 +104,10 @@ export function EmojiRow({ channelId, onPressEmoji, onPressPicker }: Props) {
                     }
                     disabled={!emoji}
                     hitSlop={4}
-                    onPress={() => emoji && onPressEmoji(emoji)}
+                    onPress={event =>
+                        emoji &&
+                        onPressEmoji(emoji, stageFlight(event.currentTarget))
+                    }
                     style={styles.button(container)}
                 >
                     {emoji && (

@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
@@ -51,6 +52,9 @@ import me.palmdevs.isocord.chat.list.LocalChatTheme
 import me.palmdevs.isocord.chat.media.cachedPainter
 import me.palmdevs.isocord.core.LinkKind
 import me.palmdevs.isocord.core.Links
+import me.palmdevs.isocord.expressions.ActiveFlight
+import me.palmdevs.isocord.expressions.flightTarget
+import me.palmdevs.isocord.expressions.rememberReactionFlight
 
 /**
  * A message's reaction chips and the add reaction button. [addLabel] is drawn after the button's icon (the media
@@ -89,7 +93,7 @@ internal fun Reactions(
           visible = reaction.key in keys,
           startVisible = reaction.key in initialKeys,
           onGone = { shown = shown.filter { it.key != reaction.key } },
-        ) { ReactionChip(messageId, reaction, shape) }
+        ) { ReactionChip(messageId, reaction, shape, leaving = reaction.key !in keys) }
       }
     }
     if (moreCount > 0) Box(Modifier.padding(end = CHIP_GAP)) { MoreChip(moreCount, shape, onMore) }
@@ -175,9 +179,12 @@ private fun chipColors(reaction: Reaction, theme: ChatTheme): ChipColors {
   )
 }
 
-/** One reaction: tap reacts or unreacts, hold lists who reacted. A super reaction chip names itself with `/burst`. */
+/**
+ * One reaction: tap reacts or unreacts, hold lists who reacted. A super reaction chip names itself with `/burst`.
+ * The picked emoji flies onto it (ExpressionFlight.kt), unless it is a super reaction or [leaving].
+ */
 @Composable
-private fun ReactionChip(messageId: String, reaction: Reaction, shape: Shape) {
+private fun ReactionChip(messageId: String, reaction: Reaction, shape: Shape, leaving: Boolean) {
   val theme = LocalChatTheme.current
   val actions = LocalChatActions.current
   val colors = chipColors(reaction, theme)
@@ -196,15 +203,32 @@ private fun ReactionChip(messageId: String, reaction: Reaction, shape: Shape) {
       .widthIn(min = 40.dp)
       .padding(horizontal = 6.dp, vertical = 5.dp),
   ) {
-    if (reaction.emojiUrl != null) {
-      AsyncImage(model = reaction.emojiUrl, contentDescription = reaction.emoji, modifier = Modifier.size(20.dp))
-    } else {
-      BasicText(text = reaction.emoji, style = TextStyle(fontSize = 17.sp, lineHeight = 20.sp))
-    }
+    ReactionGlyph(reaction, if (reaction.burst || leaving) null else rememberReactionFlight(messageId, reaction.key))
     BasicText(
       text = reaction.count.toString(),
       style = chipTextStyle(colors.text),
       modifier = Modifier.padding(start = 6.dp),
+    )
+  }
+}
+
+/** The chip's emoji, where [flight] lands. */
+@Composable
+private fun ReactionGlyph(reaction: Reaction, flight: ActiveFlight?) {
+  // The picker's snapshot, until the new chip's own copy of the image has loaded.
+  val placeholder = remember { flight?.bitmap?.let(::BitmapPainter) }
+  if (reaction.emojiUrl != null) {
+    AsyncImage(
+      model = reaction.emojiUrl,
+      contentDescription = reaction.emoji,
+      placeholder = placeholder,
+      modifier = Modifier.size(20.dp).flightTarget(flight),
+    )
+  } else {
+    BasicText(
+      text = reaction.emoji,
+      style = TextStyle(fontSize = 17.sp, lineHeight = 20.sp),
+      modifier = Modifier.flightTarget(flight),
     )
   }
 }

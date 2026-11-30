@@ -27,8 +27,8 @@ const FOOTER_PADDING_EXTRA = 4
 interface Props {
     /** The channel whose server emojis are usable. None outside a chat, such as for a custom status. */
     channelId?: string
-    /** Called with the picked emoji; the sheet is closing by then. */
-    onPickEmoji: (emoji: SearchEmoji) => void
+    /** Called with the picked emoji and the flight its tile staged; the sheet is closing by then. */
+    onPickEmoji: (emoji: SearchEmoji, flightId: string) => void
     /** Called once the sheet has closed, picked or not. */
     onDismiss?: () => void
 }
@@ -93,9 +93,9 @@ export function ReactionPickerSheet({
                     <EmojiGrid
                         channelId={channelId}
                         query={query}
-                        onSelect={emoji => {
+                        onSelect={(emoji, flightId) => {
                             close()
-                            onPickEmoji(emoji)
+                            onPickEmoji(emoji, flightId)
                         }}
                         onSelectLocked={() => toast(t('expressions.locked'))}
                     />

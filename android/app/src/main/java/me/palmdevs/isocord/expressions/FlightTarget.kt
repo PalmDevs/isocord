@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -66,6 +67,10 @@ internal class FlightTargetNode(private var flight: ActiveFlight) :
     val center = coords.localToWindow(Offset(size.width / 2, size.height / 2))
     return Rect(Offset(center.x - size.width / 2, center.y - size.height / 2), size)
   }
+
+  /** Returns whether any of it is shown: attached, in a shown view and not clipped away by the list. */
+  fun isOnScreen(): Boolean =
+    host?.isShown == true && placed?.takeIf { it.isAttached }?.boundsInWindow()?.isEmpty == false
 
   /** Returns whether this draws over [other]: below their common ancestor, the later child is on top. */
   fun drawsOver(other: FlightTargetNode): Boolean {

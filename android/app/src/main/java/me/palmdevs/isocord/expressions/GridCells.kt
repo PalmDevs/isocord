@@ -144,8 +144,8 @@ internal fun Cells(
         onClick = {
           val index = column(source.position.x, layout, items.size)
           val item = items.getOrNull(index) ?: return@chatPress
-          val flightId = if (kind == GridKind.Sticker && !item.locked) {
-            stageStickerFlight(placed[0], layout, index, images.images.getOrNull(index), item.url)
+          val flightId = if (!item.locked) {
+            stageFlight(placed[0], kind, layout, index, images.images.getOrNull(index), item.url)
           } else {
             ""
           }
@@ -162,8 +162,9 @@ internal fun Cells(
   }
 }
 
-private fun stageStickerFlight(
+private fun stageFlight(
   coords: LayoutCoordinates?,
+  kind: GridKind,
   layout: GridLayout,
   index: Int,
   image: ItemImage?,
@@ -177,7 +178,7 @@ private fun stageStickerFlight(
   val bitmap = image?.still ?: snapshotDrawable(image?.moving)
   return ExpressionFlightRegistry.stage(
     origin = rect,
-    originCornerDp = STICKER_RADIUS.value,
+    originCornerDp = if (kind == GridKind.Sticker) STICKER_RADIUS.value else 0f,
     targetCornerDp = 0f,
     crop = false,
     bitmap = bitmap,

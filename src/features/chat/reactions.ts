@@ -1,6 +1,7 @@
 import { Endpoint } from '../../core/api/paths'
 import { ReactionType } from '../../core/discord/messages'
 import { t } from '../../i18n'
+import IsocordExpressionFlight from '../../native/IsocordExpressionFlight'
 import { findMessage, messagesStore } from '../../stores/messages/messages'
 import { sameEmoji } from '../../stores/messages/reactionEdits'
 import { usersStore } from '../../stores/users'
@@ -61,7 +62,8 @@ const reactionEvent = (
 /**
  * Reacts to a message (PUT .../reactions/{emoji}/@me), a super reaction with `burst`. The reaction shows at once:
  * the gateway's MESSAGE_REACTION_ADD is emitted locally for the current user, and the messages store ignores the
- * server's echo of it. When the request fails the reaction is taken back.
+ * server's echo of it. When the request fails the reaction is taken back. A normal reaction's staged `flightId`
+ * flies onto its chip, before the chip is drawn.
  */
 export function addReaction(
     session: Session,
@@ -69,8 +71,20 @@ export function addReaction(
     messageId: string,
     emoji: ReactionEmoji,
     burst = false,
+    flightId?: string,
 ): void {
     if (hasReacted(session, channelId, messageId, emoji, burst)) return
+    if (flightId && !burst) {
+        // A renamed emoji's chip keeps the name it was first reacted with.
+        const chip = getMessage(session, channelId, messageId)?.reactions?.find(
+            item => sameEmoji(item.emoji, emoji),
+        )
+        IsocordExpressionFlight?.bindReaction(
+            flightId,
+            messageId,
+            keyOf(chip?.emoji ?? emoji),
+        )
+    }
     const event = reactionEvent(session, channelId, messageId, emoji, burst)
     session.gateway.dispatch.emit('MESSAGE_REACTION_ADD', event)
     session.rest
@@ -123,18 +137,21 @@ function removeReaction(
         })
 }
 
-/** Adds the reaction, or takes it back when the user already made it. `burst` toggles the super reaction. */
+/**
+ * Adds the reaction, or takes it back when the user already made it. `burst` toggles the super reaction. An added
+ * reaction flies from what `flightId` staged.
+ */
 export function toggleReaction(
     session: Session,
     channelId: string,
     messageId: string,
     emoji: ReactionEmoji,
     burst = false,
+    flightId?: string,
 ): void {
-    const act = hasReacted(session, channelId, messageId, emoji, burst)
-        ? removeReaction
-        : addReaction
-    act(session, channelId, messageId, emoji, burst)
+    if (hasReacted(session, channelId, messageId, emoji, burst))
+        removeReaction(session, channelId, messageId, emoji, burst)
+    else addReaction(session, channelId, messageId, emoji, burst, flightId)
 }
 
 /** Removes every reaction of every user (needs Manage Messages). The gateway's REMOVE_ALL updates the store. */

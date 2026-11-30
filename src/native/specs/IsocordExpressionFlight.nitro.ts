@@ -5,4 +5,8 @@ export interface IsocordExpressionFlight
     extends HybridObject<{ android: 'kotlin' }> {
     /** Binds a staged picker tile (`flightId`) to a pending chat message `nonce`, starting the flight. */
     bind(flightId: string, nonce: string): void
+    /** Stages the image shown in a view, for pickers drawn in JS. Returns its `flightId`. */
+    stageImage(reactTag: number): string
+    /** Binds a staged emoji to the message's reaction chip with that `ReactionRow.key`, starting the flight. */
+    bindReaction(flightId: string, messageId: string, emojiKey: string): void
 }
