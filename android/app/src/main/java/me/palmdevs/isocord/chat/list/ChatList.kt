@@ -276,11 +276,13 @@ private fun ChatListContent(
     }
   }
 
-  val positioned = NewestRowsEffect(state, rows, changes, scrollKey)
+  // Whether the list is easing down onto a present that replaced a detached window.
+  val settling = remember { BooleanArray(1) }
+  val positioned = NewestRowsEffect(state, rows, changes, scrollKey, hasNewer, settling)
   AtBottomEffect(state, scrollKey, atBottomBuffer, onAtBottomChange)
   ScrollMemoryEffect(state, scrollKey, positioned)
   RowsDrawnEffect(hasContent, scrollKey, onRowsDrawn)
-  ScrollRequestEffect(state, rows, scrollKey, scrollTarget, scrollMargin, highlight, scope)
+  ScrollRequestEffect(state, rows, scrollKey, scrollTarget, scrollMargin, highlight, scope, settling)
   if (hasNewer) LoadNewerEffect(state, newerAnchorPending, onLoadNewer)
   LoadOlderEffect(state, rows, onLoadOlder)
 }

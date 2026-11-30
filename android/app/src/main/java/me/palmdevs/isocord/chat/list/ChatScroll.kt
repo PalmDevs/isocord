@@ -130,6 +130,14 @@ suspend fun LazyListState.scrollToRow(index: Int, center: Boolean, margin: Float
   animateScrollBy(rest - jumped, tween(LEG_TWO_MS, easing = DecelerateQuad))
 }
 
+/** Lands on the newest row as the last leg of a far [scrollToRow] does: from a viewport above it, slowing down. */
+internal suspend fun LazyListState.settleOnNewest() {
+  scrollToItem(0)
+  val viewport = (layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset).toFloat()
+  val moved = scrollBy(viewport)
+  animateScrollBy(-moved, tween(LEG_TWO_MS, easing = DecelerateQuad))
+}
+
 /**
  * The flash of a message that was jumped to: [alpha] fades from 1 to 0 while [id] is the message.
  * Also the message the composer replies to or edits, lit while [composerTarget] is its id.

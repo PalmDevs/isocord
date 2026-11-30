@@ -37,16 +37,26 @@ private const val LOAD_NEWER_THRESHOLD = 12
 
 /** Follows a wholesale replacement of the rows, and returns whether the first rows were placed. */
 @Composable
-internal fun NewestRowsEffect(state: LazyListState, rows: List<ChatRow>, changes: ChatRowChanges, scrollKey: String): Boolean {
+internal fun NewestRowsEffect(
+  state: LazyListState,
+  rows: List<ChatRow>,
+  changes: ChatRowChanges,
+  scrollKey: String,
+  hasNewer: Boolean,
+  settling: BooleanArray,
+): Boolean {
   // When the rows were replaced wholesale (another window), follow the new ones; arrivals are handled above.
   // By list item key, so a folded group whose key moved is still the same newest row.
   val newestKey = rows.firstOrNull { it !is ChatRow.Loading }?.key?.let(changes::lazyKey)
   val previousNewest = remember { arrayOfNulls<String>(1) }
+  val previousHasNewer = remember { BooleanArray(1) }
   // Positions are only recorded once the first rows have been placed, so the initial (0, 0) can't erase one.
   var positioned by remember { mutableStateOf(false) }
   LaunchedEffect(newestKey) {
     val previous = previousNewest[0]
     previousNewest[0] = newestKey
+    val attached = previousHasNewer[0] && !hasNewer
+    previousHasNewer[0] = hasNewer
     if (previous == null && newestKey != null) {
       positioned = true
       val saved = ChatScrollMemory.positions[scrollKey]
@@ -56,7 +66,15 @@ internal fun NewestRowsEffect(state: LazyListState, rows: List<ChatRow>, changes
     }
     // A deletion of the newest message is not another window: the list stays where the user is.
     val replaced = previous != null && rows.none { changes.lazyKey(it.key) == previous } && !changes.deletedOnly
-    if ((previous == null || replaced) && newestKey != null) state.scrollToItem(0)
+    if (newestKey == null || (previous != null && !replaced)) return@LaunchedEffect
+    if (!replaced || !attached) return@LaunchedEffect state.scrollToItem(0)
+    // A detached window gave way to the present: ends like a far jump does, not with a snap.
+    settling[0] = true
+    try {
+      state.settleOnNewest()
+    } finally {
+      settling[0] = false
+    }
   }
   return positioned
 }
@@ -108,6 +126,7 @@ internal fun ScrollRequestEffect(
   scrollMargin: Float,
   highlight: ChatHighlight,
   scope: CoroutineScope,
+  settling: BooleanArray,
 ) {
   // A scroll requested by JS. It waits for its row (rows can arrive after the request) and happens once per nonce.
   val handledNonce = remember { IntArray(1) }
@@ -121,6 +140,8 @@ internal fun ScrollRequestEffect(
     val index = if (target.messageId == null) 0 else latestRows.indexOfMessage(target.messageId)
     if (index < 0) return@LaunchedEffect
     handledNonce[0] = target.nonce
+    // Already on its way there: another scroll would cut it short.
+    if (target.messageId == null && settling[0]) return@LaunchedEffect
     state.scrollToRow(index, center = target.messageId != null, margin = scrollMargin)
     // Not tied to this effect: a recomposition that restarts it must not cut the flash short.
     if (target.flash && target.messageId != null) scope.launch { highlight.flash(target.messageId) }
