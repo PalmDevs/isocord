@@ -14,7 +14,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import { scheduleOnRN } from 'react-native-worklets'
 import { StickerFormat } from '../../../../core/discord/expressionTypes'
 import { useSession, useSessionStore } from '../../../../core/react'
-import { Avatar } from '../../../../design/components/avatars/Avatar'
+import { StatusAvatar } from '../../../../design/components/avatars/StatusAvatar'
 import { RipplePressable } from '../../../../design/components/buttons/RipplePressable'
 import { Emoji } from '../../../../design/components/Emoji'
 import { Text } from '../../../../design/components/Text'
@@ -27,6 +27,7 @@ import {
 } from '../../../../design/tokens/motion'
 import { t } from '../../../../i18n'
 import { isVoice } from '../../../../stores/channels/channels'
+import { presencesStore } from '../../../../stores/presences'
 import { settingsStore } from '../../../../stores/settings/settingsStore'
 import {
     ensureExpressionData,
@@ -42,6 +43,7 @@ import { useComposer, useComposerState } from '../state/useComposer'
 import { toast } from '../toast'
 import { useSteadyRows } from './useSteadyRows'
 import type { ReactNode } from 'react'
+import type { User } from '../../../../stores/users'
 import type { SearchEmoji, Sticker } from '../../../expressions'
 import type { Item, Suggestion } from './search'
 
@@ -54,6 +56,7 @@ const MAX_VISIBLE_EMOJI_ROWS = 3
 const STICKER_NODE_SIZE = 56
 const STICKER_NODE_MARGIN = 4
 const STICKER_SIZE = 40
+const USER_AVATAR_SIZE = 28
 /** EmojiSuggestionBarSmall's emoji: EmojiPickerListConstants.IMAGE_SIZE. */
 const BAR_EMOJI_SIZE = 33
 const BAR_PADDING = 8
@@ -74,6 +77,23 @@ function EmojiGlyph({ emoji }: { emoji: SearchEmoji }) {
     )
 }
 
+/** Autocomplete's User avatar. A user without a presence is offline (PresenceStore.getStatus). */
+function UserAvatar({ user }: { user: User }) {
+    const presence = useSessionStore(
+        presencesStore,
+        state => state.presences[user.id],
+    )
+    return (
+        <StatusAvatar
+            user={user}
+            size={USER_AVATAR_SIZE}
+            status={presence?.status ?? 'offline'}
+            mobile={presence?.mobile}
+            streaming={presence?.streaming}
+        />
+    )
+}
+
 function ItemContent({ item }: { item: Item }) {
     switch (item.kind) {
         case 'emoji':
@@ -88,7 +108,7 @@ function ItemContent({ item }: { item: Item }) {
         case 'user':
             return (
                 <>
-                    <Avatar user={item.user} size={28} />
+                    <UserAvatar user={item.user} />
                     <Text variant="text-md/medium" lineClamp={1}>
                         {item.name}
                     </Text>
