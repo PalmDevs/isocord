@@ -153,6 +153,18 @@ export function usePanelsOpeners(
         }
         details.slideAway(() => stack.show(channelId, messageId))
     }
+    // Every layer slides back together, the details and the stacked chats included, as a swipe back would.
+    const closeAll = () => {
+        if (details.openRef.current) details.close()
+        if (create.openRef.current) create.close()
+        for (const entry of [...stack.entries])
+            if (entry.openRef.current) stack.close(entry.key)
+        if (chat.openRef.current) chat.close()
+    }
+    useEffect(() => {
+        if ((chat.open || details.open || stack.open) && active)
+            return setOpener('closePanels', closeAll)
+    })
     // Channel links in the chat on screen stack their channel over it (links.ts `channel`).
     useEffect(() => {
         if (chat.open && !details.open && active)

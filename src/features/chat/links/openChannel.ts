@@ -8,6 +8,8 @@ interface Openers {
     stackedChat: (channelId: string, messageId?: string) => void
     /** Set by the panels whose chat is on screen: jump in place if on top, else stack a new panel. */
     chatJump: (channelId: string, messageId?: string) => void
+    /** Set by the panels on screen: swipes every open layer back to the tab under them. */
+    closePanels: () => void
     /** Set by the panels on screen: the thread creation panel slid in over them. */
     threadCreation: (channelId: string, messageId?: string) => void
     /** Set by the panels while their channel details show: a channel picked there. */
@@ -77,6 +79,11 @@ export function openStackedChat(
     if (!openers.stackedChat) return false
     openers.stackedChat(channelId, messageId)
     return true
+}
+
+/** Swipes the chat panels on screen back to the tab under them, so what the tab shows (the voice card) is seen. */
+export function closePanels(): void {
+    openers.closePanels?.()
 }
 
 /** Opens the panel that creates a thread in a channel, from `messageId` if given (navigateToThreadCreation). */

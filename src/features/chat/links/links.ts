@@ -37,7 +37,12 @@ import { chatLink, PostLinkAction, parseChatLink } from './chatLink'
 import { handleDmLink } from './dmActions'
 import { tapInviteEmbed } from './inviteActions'
 import { openMaskedLink } from './maskedLink'
-import { openChannelBrowser, openInvite, openStackedChat } from './openChannel'
+import {
+    closePanels,
+    openChannelBrowser,
+    openInvite,
+    openStackedChat,
+} from './openChannel'
 import { openMessageSticker } from './openSticker'
 import type { Session } from '../../../core/session'
 import type { Message } from '../../../stores/readStates'
@@ -345,6 +350,8 @@ async function openLinkedChannel(
         !messageId
     ) {
         tapVoiceChannel(session, voice.guild_id, target)
+        // The card sits under the chat panels (a first tap or the join of a second): they swipe back to show it.
+        closePanels()
         return
     }
     if (!scrollToMessage) {
