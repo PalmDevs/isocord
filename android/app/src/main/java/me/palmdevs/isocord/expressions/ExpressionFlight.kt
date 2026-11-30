@@ -28,8 +28,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
@@ -37,10 +37,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -53,7 +51,6 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import me.palmdevs.isocord.chat.rows.SENDING_ALPHA_MAX
 import me.palmdevs.isocord.core.DisposeAfterDetach
@@ -93,41 +90,39 @@ internal class StagedFlight(
   val url: String,
 )
 
-/** Live flight from [origin] in window pixels to the target composable's tracked window rect. */
-class ActiveFlight internal constructor(
-  val nonce: String,
-  val origin: Rect,
-  val originCornerDp: Float,
-  val targetCornerDp: Float,
-  val crop: Boolean,
-  val bitmap: ImageBitmap?,
-  val url: String,
-) {
-  var target by mutableStateOf<Rect?>(null)
-    private set
+/** Live flight from the [staged] origin in window pixels to its target's tracked window rect. */
+class ActiveFlight internal constructor(internal val key: String, internal val staged: StagedFlight) {
+  val bitmap: ImageBitmap? get() = staged.bitmap
   var targetSending by mutableStateOf(true)
-  private var targetCoords: LayoutCoordinates? = null
 
-  fun updateTarget(coords: LayoutCoordinates) {
-    if (!coords.isAttached) return
-    targetCoords = coords
-    val pos = coords.positionInWindow()
-    val size = coords.size
-    if (size.width <= 0 || size.height <= 0) return
-    target = Rect(pos.x, pos.y, pos.x + size.width, pos.y + size.height)
+  /** Gave up: the target shows again while the flying copy fades out. */
+  internal var aborted by mutableStateOf(false)
+  private val targets = ArrayList<FlightTargetNode>()
+  private var top: FlightTargetNode? = null
+  private var lastRect: Rect? = null
+
+  internal fun offer(target: FlightTargetNode) {
+    if (target in targets) return
+    targets += target
+    pickTop()
   }
 
-  /** Re-reads the target's current window bounds during draw in case an ancestor scrolled or resized. */
+  internal fun withdraw(target: FlightTargetNode) {
+    if (targets.remove(target)) pickTop()
+  }
+
+  /** Several views can draw the same message, such as the chat and the media viewer over it. */
+  private fun pickTop() {
+    top = targets.reduceOrNull { a, b -> if (a.drawsOver(b)) a else b }
+  }
+
+  /** Re-reads the target's window bounds in case an ancestor scrolled or resized. Its last ones once it is gone. */
   internal fun currentTarget(): Rect? {
-    val coords = targetCoords?.takeIf { it.isAttached } ?: return target
-    val pos = coords.positionInWindow()
-    val size = coords.size
-    return if (size.width > 0 && size.height > 0) {
-      Rect(pos.x, pos.y, pos.x + size.width, pos.y + size.height)
-    } else {
-      target
-    }
+    top?.rect()?.let { lastRect = it }
+    return lastRect
   }
+
+  internal fun hasTarget(): Boolean = currentTarget() != null
 }
 
 /** Coordinates picker-to-chat flights across separate ComposeView roots. */
@@ -158,17 +153,9 @@ object ExpressionFlightRegistry {
     val staged = if (stagedKey == flightId) stagedValue else null
     stagedKey = null
     stagedValue = null
-    if (staged == null) return
-    activeFlights[nonce] = ActiveFlight(
-      nonce = nonce,
-      origin = staged.origin,
-      originCornerDp = staged.originCornerDp,
-      targetCornerDp = staged.targetCornerDp,
-      crop = staged.crop,
-      bitmap = staged.bitmap,
-      url = staged.url,
-    )
-    if (activity != null) ensureOverlay(activity)
+    // Without an overlay nothing would end the flight and show its target.
+    if (staged == null || activity == null || !ensureOverlay(activity)) return
+    activeFlights[nonce] = ActiveFlight(nonce, staged)
   }
 
   internal fun activeFor(nonce: String?): ActiveFlight? {
@@ -176,9 +163,13 @@ object ExpressionFlightRegistry {
     return activeFlights[nonce]
   }
 
-  internal fun finish(nonce: String) {
-    activeFlights.remove(nonce)
+  /** Ends [flight], unless a newer one took its key. */
+  internal fun finish(flight: ActiveFlight) {
+    if (activeFlights[flight.key] === flight) activeFlights.remove(flight.key)
   }
+
+  /** Ends every flight, showing their targets: the overlay that would land them is gone. */
+  internal fun clear() = activeFlights.clear()
 }
 
 /**
@@ -190,16 +181,6 @@ fun rememberActiveFlight(nonce: String?): ActiveFlight? {
   val flight by remember(nonce) { derivedStateOf { ExpressionFlightRegistry.activeFor(nonce) } }
   return flight
 }
-
-/** Modifier applied to the destination sticker or GIF in ChatView while its flight runs. */
-fun Modifier.flightTarget(flight: ActiveFlight?): Modifier =
-  if (flight == null) {
-    this
-  } else {
-    this
-      .onGloballyPositioned { flight.updateTarget(it) }
-      .graphicsLayer { alpha = 0f }
-  }
 
 /** Snapshots the current frame of [drawable] so disposing the picker grid mid-flight cannot blank it. */
 internal fun snapshotDrawable(drawable: Drawable?, maxPx: Int = MAX_SNAPSHOT_PX): ImageBitmap? {
@@ -225,8 +206,9 @@ internal fun snapshotDrawable(drawable: Drawable?, maxPx: Int = MAX_SNAPSHOT_PX)
     drawable.setBounds(0, 0, w, h)
     drawable.draw(canvas)
     bitmap.asImageBitmap()
-  } catch (error: IllegalStateException) {
-    Log.w(TAG, "Skipped snapshot of hardware-backed drawable", error)
+  } catch (error: RuntimeException) {
+    // Canvas throws IllegalArgumentException for a hardware bitmap and a plain RuntimeException for a recycled one.
+    Log.w(TAG, "Skipped snapshot of drawable", error)
     null
   } finally {
     drawable.bounds = saved
@@ -235,10 +217,10 @@ internal fun snapshotDrawable(drawable: Drawable?, maxPx: Int = MAX_SNAPSHOT_PX)
 
 private const val OVERLAY_TAG = "isocord_expression_flight_overlay"
 
-/** Attaches a non-touchable ComposeView over the activity content root if not already present. */
-private fun ensureOverlay(activity: Activity) {
-  val root = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
-  if (root.findViewWithTag<FlightOverlayComposeView>(OVERLAY_TAG) != null) return
+/** Attaches a non-touchable ComposeView over the activity content root if not already present. Returns whether there is one. */
+private fun ensureOverlay(activity: Activity): Boolean {
+  val root = activity.findViewById<ViewGroup>(android.R.id.content) ?: return false
+  if (root.findViewWithTag<FlightOverlayComposeView>(OVERLAY_TAG) != null) return true
   root.addView(
     FlightOverlayComposeView(activity).apply {
       tag = OVERLAY_TAG
@@ -247,6 +229,7 @@ private fun ensureOverlay(activity: Activity) {
     },
     ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
   )
+  return true
 }
 
 private class FlightOverlayComposeView(context: Context) : android.widget.FrameLayout(context) {
@@ -262,6 +245,12 @@ private class FlightOverlayComposeView(context: Context) : android.widget.FrameL
 
   // Never intercept touches; taps during a flight go straight through to ChatView.
   override fun dispatchTouchEvent(ev: MotionEvent?): Boolean = false
+
+  // The activity is recreated or closed.
+  override fun onDetachedFromWindow() {
+    super.onDetachedFromWindow()
+    ExpressionFlightRegistry.clear()
+  }
 }
 
 @Composable
@@ -282,7 +271,7 @@ private fun ExpressionFlightOverlay() {
       },
   ) {
     flights.forEach { flight ->
-      key(flight.nonce) {
+      key(flight) {
         FlyingItem(flight, offsetX, offsetY)
       }
     }
@@ -294,30 +283,31 @@ private fun FlyingItem(flight: ActiveFlight, offsetX: Int, offsetY: Int) {
   val progress = remember { Animatable(0f) }
   val abortFade = remember { Animatable(1f) }
 
-  LaunchedEffect(flight.nonce) {
+  LaunchedEffect(flight) {
     val arrived = withTimeoutOrNull(TARGET_WAIT_MS) {
-      snapshotFlow { flight.target }.first { it != null }
+      while (!flight.hasTarget()) withFrameNanos { }
     }
-    if (arrived == null) {
+    if (arrived != null) {
+      progress.animateTo(1f, tween(FLIGHT_MS, easing = FLIGHT_EASING))
+    } else {
+      flight.aborted = true
       abortFade.animateTo(0f, tween(ABORT_FADE_MS))
-      ExpressionFlightRegistry.finish(flight.nonce)
-      return@LaunchedEffect
     }
-    progress.animateTo(1f, tween(FLIGHT_MS, easing = FLIGHT_EASING))
-    ExpressionFlightRegistry.finish(flight.nonce)
+    ExpressionFlightRegistry.finish(flight)
   }
 
-  val scale = if (flight.crop) ContentScale.Crop else ContentScale.Fit
+  val staged = flight.staged
+  val scale = if (staged.crop) ContentScale.Crop else ContentScale.Fit
 
   Box(
     Modifier
       .layout { measurable, _ ->
         val p = progress.value
-        val target = flight.currentTarget() ?: flight.origin
-        val left = lerp(flight.origin.left, target.left, p) - offsetX
-        val top = lerp(flight.origin.top, target.top, p) - offsetY
-        val width = lerp(flight.origin.width, target.width, p).coerceAtLeast(1f)
-        val height = lerp(flight.origin.height, target.height, p).coerceAtLeast(1f)
+        val target = flight.currentTarget() ?: staged.origin
+        val left = lerp(staged.origin.left, target.left, p) - offsetX
+        val top = lerp(staged.origin.top, target.top, p) - offsetY
+        val width = lerp(staged.origin.width, target.width, p).coerceAtLeast(1f)
+        val height = lerp(staged.origin.height, target.height, p).coerceAtLeast(1f)
         val placeable = measurable.measure(Constraints.fixed(width.roundToInt(), height.roundToInt()))
         layout(placeable.width, placeable.height) {
           placeable.place(left.roundToInt(), top.roundToInt())
@@ -327,23 +317,23 @@ private fun FlyingItem(flight: ActiveFlight, offsetX: Int, offsetY: Int) {
         val p = progress.value
         val targetAlpha = if (flight.targetSending) SENDING_ALPHA_MAX else 1f
         alpha = lerp(1f, targetAlpha, p) * abortFade.value
-        val corner = lerp(flight.originCornerDp, flight.targetCornerDp, p)
+        val corner = lerp(staged.originCornerDp, staged.targetCornerDp, p)
         if (corner > 0f) {
           shape = RoundedCornerShape(corner.dp)
           clip = true
         }
       },
   ) {
-    if (flight.bitmap != null) {
+    if (staged.bitmap != null) {
       Image(
-        bitmap = flight.bitmap,
+        bitmap = staged.bitmap,
         contentDescription = null,
         contentScale = scale,
         modifier = Modifier.fillMaxSize(),
       )
-    } else if (flight.url.isNotEmpty()) {
+    } else if (staged.url.isNotEmpty()) {
       AsyncImage(
-        model = flight.url,
+        model = staged.url,
         contentDescription = null,
         contentScale = scale,
         modifier = Modifier.fillMaxSize(),
