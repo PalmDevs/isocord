@@ -173,7 +173,7 @@ export function CardThumbnail({
     )
 }
 
-/** The shell of a card (SearchListCard): shadowed, bordered and padded by its parts, not by itself. */
+/** The shell of a card (SearchListCard), bordered and padded by its parts. Without the reference's barely visible shadow. */
 export function CardShell({
     onPress,
     onLongPress,
@@ -185,7 +185,6 @@ export function CardShell({
 }) {
     return (
         <Card
-            shadow="low"
             border="subtle"
             onPress={onPress}
             onLongPress={onLongPress}
@@ -217,12 +216,7 @@ export const FileCard = memo(function FileCard({
     const image = item.type === 'media_attachment'
     return (
         <View style={gapCell(FILES_OR_LINKS_GAP_WIDTH)}>
-            <Card
-                shadow="low"
-                border="subtle"
-                onPress={open}
-                style={styles.card}
-            >
+            <Card border="subtle" onPress={open} style={styles.card}>
                 <CardThumbnail
                     width={width}
                     ratio={cardRatio(fileSize(item))}
@@ -296,7 +290,6 @@ export const LinkCard = memo(function LinkCard({
     return (
         <View style={gapCell(FILES_OR_LINKS_GAP_WIDTH)}>
             <Card
-                shadow="low"
                 border="subtle"
                 onPress={url ? () => onPressLink(url) : jump}
                 style={styles.card}
