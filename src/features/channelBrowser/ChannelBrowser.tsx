@@ -33,7 +33,7 @@ function CategoryHeader({ guild, id }: { guild: Guild; id: string | null }) {
         state => id !== null && isChannelOptedIn(state, guild.id, id),
     )
     if (id === null)
-        // The uncategorised channels get the header's spacing without a title.
+        // CategoryRow of the "null" category: the same top space, no title or checkbox.
         return <View style={styles.category} />
     return (
         <Pressable
@@ -145,9 +145,7 @@ export function ChannelBrowser({ guild }: { guild: Guild }) {
                 keyboardShouldPersistTaps="handled"
                 renderItem={({ item }) =>
                     item.type === 'category' ? (
-                        item.id !== null ? (
-                            <CategoryHeader guild={guild} id={item.id} />
-                        ) : null
+                        <CategoryHeader guild={guild} id={item.id} />
                     ) : (
                         <ChannelRow
                             guild={guild}
