@@ -6,8 +6,16 @@ import {
     isEmojiUsableByRoles,
     StickerSendability,
 } from './availability'
+import {
+    buildNameIndex,
+    fuzzyItems,
+    prepareQuery,
+    scoreItems,
+    WORDS_SCORE,
+} from './emojiScore'
 import { applySkinTone } from './unicode'
 import type { UsageContext } from './availability'
+import type { NameIndex } from './emojiScore'
 import type { AnyEmoji, CustomEmoji, GuildEmoji, Sticker } from './types'
 import type { UnicodeEmojiData } from './unicode'
 
@@ -109,60 +117,19 @@ export function listEmojis(context: ExpressionContext): SearchEmoji[] {
     return list
 }
 
-/**
- * Scores an emoji result as the reference does.
- * Score is `1 + exact (4) + whole word (2) + prefix (1)`, times `max(1, frecencyScore / 100)`.
- * Ties sort by name, then `listEmojis` order (the sort is stable).
- */
-function rank(
-    emojis: SearchEmoji[],
-    query: string,
-    count: number,
-    context: ExpressionContext,
-): SearchEmoji[] {
-    if (emojis.length === 0) return emojis
-    const lower = query.toLowerCase()
-    const escaped = escapeRegex(lower)
-    const prefix = new RegExp(`^${escaped}`, 'i')
-    const word = new RegExp(`(^|_|[A-Z])${escaped}s?([A-Z]|_|$)`)
-    const scored = emojis.map(emoji => {
-        const name = emojiName(emoji)
-        const lowered = name.toLowerCase()
-        const base =
-            1 +
-            (lowered === lower ? 4 : 0) +
-            (word.test(lowered) ? 2 : 0) +
-            (prefix.test(name) ? 1 : 0)
-        const frecency = context.emojiScore?.(emojiKey(emoji)) ?? null
-        return {
-            emoji,
-            name,
-            score:
-                frecency === null ? base : base * Math.max(1, frecency / 100),
-        }
-    })
-    scored.sort((a, b) => b.score - a.score || compareStrings(a.name, b.name))
-    const sorted = scored.map(item => item.emoji)
-    return count > 0 ? sorted.slice(0, count) : sorted
-}
-
 const emojiNames = (emoji: SearchEmoji) =>
     emoji.type === 'unicode' ? emoji.names : [emoji.name]
 
-const matchLists = new WeakMap<SearchEmoji[], string[][]>()
+const nameIndexes = new WeakMap<SearchEmoji[], NameIndex>()
 
-/** Returns each emoji's names lowercased without underscores, by index, built once per `listEmojis` list. */
-function matchNames(list: SearchEmoji[]): string[][] {
-    let names = matchLists.get(list)
-    if (!names) {
-        names = list.map(emoji =>
-            emojiNames(emoji).map(name =>
-                name.replaceAll('_', '').toLowerCase(),
-            ),
-        )
-        matchLists.set(list, names)
+/** Returns the list's names split into words, built once per `listEmojis` list. */
+function nameIndexOf(list: SearchEmoji[]): NameIndex {
+    let index = nameIndexes.get(list)
+    if (!index) {
+        index = buildNameIndex(list.map(emojiNames))
+        nameIndexes.set(list, index)
     }
-    return names
+    return index
 }
 
 export interface EmojiSearchOptions {
@@ -170,51 +137,95 @@ export interface EmojiSearchOptions {
     count?: number
     /** Defaults to the context's intention, then CHAT. */
     intention?: number
-    /** Defaults to every name containing the query, ignoring `_` and case. */
-    matchComparator?: (name: string) => boolean
+    /** Only names whose words start with the query's, in any order: no substrings, no typos. */
+    wordsOnly?: boolean
     /** Unicode emojis only (the reference's `showOnlyUnicode`). */
     showOnlyUnicode?: boolean
     /** Allow emojis of other guilds in intentions that refuse them. Defaults to true as in the reference. */
     includeExternalGuilds?: boolean
 }
 
+/** Fewer usable hits than this let the fuzzy pass look for typos. */
+const FUZZY_FILL_BELOW = 5
+
+interface Hit {
+    emoji: SearchEmoji
+    name: string
+    score: number
+    frecency: number
+}
+
+/** Best score first, then the more used, then the shorter and alphabetical name. */
+const byScore = (a: Hit, b: Hit) =>
+    b.score - a.score ||
+    b.frecency - a.frecency ||
+    a.name.length - b.name.length ||
+    compareStrings(a.name, b.name)
+
 /**
- * Searches emojis by name and alias, ranked by `rank` and split into usable and Nitro locked.
- * Default match is a case-insensitive substring ignoring underscores (`searchWithoutFetchingLatest`).
+ * Searches emojis by name and alias, split into usable and Nitro locked.
+ * Departs from the reference's substring match and score: `emojiScore` matches whole words in any order and digit
+ * runs, orders by tier, and breaks ties by frecency. Typos (`fuzzyScoreName`) fill in only while few names match.
  */
 export function searchEmojis(
     query: string,
     context: ExpressionContext,
     options: EmojiSearchOptions = {},
 ): EmojiSearchResult {
-    const needle = query.toLowerCase().replace(/[ _]/g, '')
     const usage: UsageContext = {
         ...context,
         intention:
             options.intention ?? context.intention ?? EmojiIntention.CHAT,
         forceIncludeExternalGuilds: options.includeExternalGuilds ?? true,
     }
-    const unlocked: SearchEmoji[] = []
-    const locked: SearchEmoji[] = []
     const list = listEmojis(context)
-    const comparator = options.matchComparator
-    const names = comparator ? list.map(emojiNames) : matchNames(list)
-    const matches = comparator ?? ((name: string) => name.includes(needle))
-    for (let index = 0; index < list.length; index++) {
-        const emoji = list[index] as SearchEmoji
-        if (!names[index]?.some(matches)) continue
+
+    /** Sorts an emoji into usable or locked; null when it is not available at all. */
+    const place = (emoji: SearchEmoji): 'unlocked' | 'locked' | null => {
         const reason = getEmojiUnavailableReason(emoji, usage)
-        if (reason === EmojiDisabledReason.PREMIUM_LOCKED) {
-            if (!options.showOnlyUnicode) locked.push(emoji)
-            continue
-        }
-        if (reason !== null) continue
-        if (options.showOnlyUnicode && emoji.type !== 'unicode') continue
-        unlocked.push(emoji)
+        if (reason === EmojiDisabledReason.PREMIUM_LOCKED)
+            return options.showOnlyUnicode ? null : 'locked'
+        if (reason !== null) return null
+        return options.showOnlyUnicode && emoji.type !== 'unicode'
+            ? null
+            : 'unlocked'
     }
+
+    const parsed = prepareQuery(query)
+    if (!parsed) return { unlocked: [], locked: [] }
+    const unlockedHits: Hit[] = []
+    const lockedHits: Hit[] = []
+    const add = (emoji: SearchEmoji, score: number) => {
+        const placed = place(emoji)
+        if (!placed) return
+        ;(placed === 'locked' ? lockedHits : unlockedHits).push({
+            emoji,
+            name: emojiName(emoji),
+            score,
+            frecency: context.emojiScore?.(emojiKey(emoji)) ?? 0,
+        })
+    }
+    const index = nameIndexOf(list)
+    const scores = scoreItems(index, parsed)
+    const minScore = options.wordsOnly ? WORDS_SCORE : 1
+    for (let item = 0; item < scores.length; item++) {
+        const score = scores[item] as number
+        if (score >= minScore) add(list[item] as SearchEmoji, score)
+    }
+    if (!options.wordsOnly && unlockedHits.length < FUZZY_FILL_BELOW) {
+        const typos = fuzzyItems(index, parsed, scores)
+        for (let item = 0; item < typos.length; item++)
+            if (typos[item])
+                add(list[item] as SearchEmoji, typos[item] as number)
+    }
+    unlockedHits.sort(byScore)
+    lockedHits.sort(byScore)
+    const shown = options.count
+        ? unlockedHits.slice(0, options.count)
+        : unlockedHits
     return {
-        unlocked: rank(unlocked, query, options.count ?? 0, context),
-        locked: rank(locked, query, 0, context),
+        unlocked: shown.map(hit => hit.emoji),
+        locked: lockedHits.map(hit => hit.emoji),
     }
 }
 
@@ -503,9 +514,10 @@ export interface SuggestionOptions {
 /** Non-word characters trimmed off both ends of a word before it is a query (everything but letters, digits, `_` and `-`). */
 const EDGE_START = /^[^\p{L}\p{N}\p{M}_-]+/u
 const EDGE_END = /[^\p{L}\p{N}\p{M}_-]+$/u
+/** A run of digits suggests from 2 characters on: emojis are often named after a number (`Mika67`). */
+const NUMERIC_QUERY = /^\d{2,}$/
 /** What is dropped from the query itself. */
 const NOT_QUERY = /[^\p{L}\p{N}\p{M}_]/gu
-const CAMEL = /([a-z0-9])(?=[A-Z])/g
 
 /** The group order of the reference's `sortSuggestedEmojis`: current guild, other guilds, unicode. */
 function groupEmojis(
@@ -575,8 +587,9 @@ export function wordQueryAt(
  *   Emojis match by substring, capped at 10 with stickers and 50 without.
  *   Stickers come from `searchStickers`.
  * - `word` (`useEmojiSuggestions`): the lowercased, punctuation-free word being typed.
- *   Skipped for `QUERY_DENYLIST` words, and for under 3 letters unless in `SHORT_QUERY_ALLOWLIST`.
- *   A name part (split on `_`, case changes, spaces) must start with the word.
+ *   Skipped for `QUERY_DENYLIST` words, and for under 3 letters unless in `SHORT_QUERY_ALLOWLIST` or all digits.
+ *   A word of the name (`emojiScore` splitting) must start with it, so `67` finds `Mika67`. Departs from the
+ *   reference's plain prefix match.
  *   Groups are current guild, other guilds, unicode. Capped at 12.
  */
 export function emojiSuggestionsFor(
@@ -612,15 +625,12 @@ export function emojiSuggestionsFor(
     if (!span) return null
     const query = span.query.toLowerCase().replace(NOT_QUERY, '')
     if (QUERY_DENYLIST.has(query)) return null
-    if (!SHORT_QUERY_ALLOWLIST.has(query) && query.length < 3) return null
+    const numeric = NUMERIC_QUERY.test(query)
+    if (!numeric && !SHORT_QUERY_ALLOWLIST.has(query) && query.length < 3)
+        return null
     const { unlocked, locked } = searchEmojis(query, context, {
         intention: EmojiIntention.CHAT,
-        matchComparator: name =>
-            name
-                .replace(CAMEL, '$1_')
-                .toLowerCase()
-                .split(/[_\s]+/)
-                .some(part => part.startsWith(query)),
+        wordsOnly: true,
     })
     const shown = groupEmojis(unlocked, guildId).slice(
         0,
