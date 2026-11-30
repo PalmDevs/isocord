@@ -6,6 +6,7 @@ import { displayName } from '../../../../stores/users'
 import { argb, rgbInt } from '../../color'
 import { mentionResolver } from '../../rows/buildRows'
 import { parseMarkdown, STATIC_ROUTE, toSpans } from '../../rows/markdown'
+import { codeRanges, inRanges, unicodeShortcodes } from './shortcode'
 import type { UnistylesThemes } from 'react-native-unistyles'
 import type { Channel } from '../../../../stores/channels/channels'
 import type { Guild } from '../../../../stores/guilds'
@@ -55,6 +56,8 @@ export interface ParseContext {
     guildChannelIds: string[]
     canMentionEveryone: boolean
     resolveEmoji?: (name: string) => ResolvedEmoji | undefined
+    /** The characters of a Unicode emoji by name, for `:name:` in a message being sent. */
+    unicodeEmoji?: (name: string) => string | undefined
 }
 
 type Colors = UnistylesThemes[keyof UnistylesThemes]['colors']
@@ -107,36 +110,6 @@ function userNames(context: ParseContext): NameIndex {
 
 const channelHasName = (channel: Channel | undefined) =>
     channel?.name !== undefined && channel.type !== ChannelType.GUILD_CATEGORY
-
-/** Ranges of code spans and blocks: nothing inside them is a mention or markdown. */
-function codeRanges(text: string): Array<[number, number]> {
-    const ranges: Array<[number, number]> = []
-    const pattern = /```[\s\S]*?(?:```|$)|``[^\n]+?``|`[^`\n]+`/g
-    for (let match = pattern.exec(text); match; match = pattern.exec(text))
-        ranges.push([match.index, match.index + match[0].length])
-    return ranges
-}
-
-const inRanges = (ranges: Array<[number, number]>, position: number) =>
-    ranges.some(([start, end]) => position >= start && position < end)
-
-/**
- * The `:name:` that ends at `cursor`, just closed by typing its second colon, when `lookup` knows the name (our own
- * addition, not found in the reference's native ChatInput). Not inside code, and not the `:name:`
- * of a written-out custom emoji or a time like `12:30:`.
- */
-export function typedShortcode(
-    text: string,
-    cursor: number,
-    lookup: (name: string) => string | undefined,
-): { location: number; length: number; text: string } | undefined {
-    const match = /(?<![<\w:]):([\w+-]{2,32}):$/.exec(text.slice(0, cursor))
-    if (!match || inRanges(codeRanges(text), match.index)) return undefined
-    const emoji = lookup(match[1] ?? '')
-    return emoji
-        ? { location: match.index, length: match[0].length, text: emoji }
-        : undefined
-}
 
 /** Mentions, channels, emoji and `@silent` in the text: what is highlighted, and what each becomes when sent. */
 function scanTokens(text: string, context: ParseContext): Token[] {
@@ -338,7 +311,21 @@ export function serializeMessage(
     let out = ''
     let cursor = 0
     let silent = false
-    for (const token of disjoint(scanTokens(text, context))) {
+    const tokens = scanTokens(text, context)
+    // Unicode `:name:` becomes its characters only when sent: typing converts it already, and it needs no pill.
+    if (context.unicodeEmoji)
+        for (const { start, end, text: replacement } of unicodeShortcodes(
+            text,
+            context.unicodeEmoji,
+        ))
+            tokens.push({
+                start,
+                end,
+                type: nodeType.EMOJI_HIGHLIGHT,
+                replacement,
+            })
+    tokens.sort((a, b) => a.start - b.start)
+    for (const token of disjoint(tokens)) {
         if (token.type === nodeType.SILENT_HIGHLIGHT) silent = true
         if (token.replacement === undefined) continue
         out += text.slice(cursor, token.start) + token.replacement

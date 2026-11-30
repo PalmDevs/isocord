@@ -1,5 +1,5 @@
 import { Commands } from '../../../../native/ChatInputNativeComponent'
-import { typedShortcode } from '../parsing/parse'
+import { typedShortcode } from '../parsing/shortcode'
 import { useComposerSlots } from '../parsing/slots'
 import { throttle } from '../throttle'
 import type { ComponentRef } from 'react'

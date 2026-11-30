@@ -36,5 +36,6 @@ export function parseContext(
         resolveEmoji: slots.resolveEmoji
             ? name => slots.resolveEmoji?.(channel, name)
             : undefined,
+        unicodeEmoji: slots.unicodeEmoji,
     }
 }
