@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -38,6 +41,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Constraints
@@ -45,12 +49,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import me.palmdevs.isocord.chat.rows.SENDING_ALPHA_MAX
+import me.palmdevs.isocord.chat.rows.reactionId
 import me.palmdevs.isocord.core.DisposeAfterDetach
+import me.palmdevs.isocord.core.Haptics
 
 // Our own, not in the reference (its pickers have no shared-element motion): the tapped tile flies into the pending
 // row, and an emoji picked as a reaction flies onto its chip.
@@ -58,11 +67,32 @@ import me.palmdevs.isocord.core.DisposeAfterDetach
 /** Duration of the shared-element flight from picker tile to chat row. */
 private const val FLIGHT_MS = 350
 
+/** A super reaction's flight is longer, so its shaking and confetti are seen. */
+private const val SUPER_FLIGHT_MS = 450
+
+/** A super reaction's shake: its share of the emoji's size, its turn, and how often each repeats in a flight. */
+private const val SHAKE_OFFSET = 0.11f
+private const val SHAKE_DEGREES = 11f
+private const val SHAKE_CYCLES_X = 10
+private const val SHAKE_CYCLES_Y = 8
+private const val SHAKE_CYCLES_TURN = 7
+
+/** Share of the flight the shake takes to build up. From there it calms down until the chip. */
+private const val SHAKE_RAMP = 0.15f
+
+/** How long before a reaction lands its chip starts to take its colours. */
+private const val SETTLE_LEAD_MS = 120L
+
+private const val FULL_CIRCLE = 2 * PI.toFloat()
+
 /** Gentle ease-out without FastOutSlowIn's sharp mid-curve snap. */
 private val FLIGHT_EASING = CubicBezierEasing(0.22f, 0.68f, 0.36f, 1f)
 
 /** Max wait for the pending row to lay out in ChatView before fading out. */
 private const val TARGET_WAIT_MS = 450L
+
+/** How long a reaction waits for a chip before it leaves towards a message its list doesn't show. */
+private const val UNSHOWN_WAIT_MS = 150L
 
 /** Short fade-out if the destination row never appears on screen. */
 private const val ABORT_FADE_MS = 120
@@ -87,16 +117,29 @@ internal class StagedFlight(
 class ActiveFlight internal constructor(
   internal val key: String,
   internal val staged: StagedFlight,
-  internal val reaction: Boolean,
+  /** The message reacted to, null for a flight to a pending row. */
+  private val messageId: String?,
+  /** A super reaction: shakes and drops confetti on the way, and vibrates as it lands. */
+  internal val burst: Boolean,
 ) {
+  internal val reaction = messageId != null
+  internal val progress = Animatable(0f)
   val bitmap: ImageBitmap? get() = staged.bitmap
   var targetSending by mutableStateOf(!reaction)
 
   /** Gave up: the target shows again while the flying copy fades out. */
   internal var aborted by mutableStateOf(false)
+  /** About to land. */
+  internal var settling by mutableStateOf(false)
   private val targets = ArrayList<FlightTargetNode>()
   private var top: FlightTargetNode? = null
   private var lastRect: Rect? = null
+
+  /** Where it leaves the window, for a chip that isn't in view when it starts. */
+  private var exit: Rect? = null
+
+  /** Landed, gave up or was cleared. */
+  internal var done = false
 
   internal fun offer(target: FlightTargetNode) {
     if (target in targets) return
@@ -115,15 +158,35 @@ class ActiveFlight internal constructor(
 
   /** Re-reads the target's window bounds in case an ancestor scrolled or resized. Its last ones once it is gone. */
   internal fun currentTarget(): Rect? {
+    exit?.let { return it }
     top?.rect()?.let { lastRect = it }
     return lastRect
   }
 
   /**
-   * Returns whether there is something to fly to. A reaction's chip has to stay on screen. A pending row may lose
-   * its GIF for a moment when the server confirms it, so its last place will do.
+   * Returns whether there is something to start towards. A reaction whose chip is out of view leaves the window on
+   * the chip's side. [waited] long enough, one without a chip leaves towards its message.
    */
-  internal fun hasTarget(): Boolean = if (reaction) top?.isOnScreen() == true else currentTarget() != null
+  internal fun aim(waited: Boolean): Boolean {
+    if (messageId == null) return currentTarget() != null
+    val chip = top
+    if (chip?.isOnScreen() == true) return true
+    exit = chip?.exit() ?: if (chip == null && waited) FlightLists.exit(messageId, staged.origin) else null
+    return exit != null
+  }
+
+  /**
+   * Returns whether there is still something to fly to. A reaction's chip may scroll out of view on the way. A
+   * pending row may lose its GIF for a moment when the server confirms it, so its last place will do.
+   */
+  internal fun hasTarget(): Boolean = when {
+    exit != null -> true
+    reaction -> top?.isShown() == true
+    else -> currentTarget() != null
+  }
+
+  /** Where it is now, in window pixels. */
+  internal fun currentRect(): Rect = lerp(staged.origin, currentTarget() ?: staged.origin, progress.value)
 }
 
 /** Coordinates picker-to-chat flights across separate ComposeView roots. */
@@ -132,6 +195,9 @@ object ExpressionFlightRegistry {
   private var stagedKey: String? = null
   private var stagedValue: StagedFlight? = null
   internal val activeFlights = mutableStateMapOf<String, ActiveFlight>()
+
+  /** Confetti of super reactions, which outlasts their flights. */
+  internal val confetti = mutableStateListOf<FlightConfetti>()
 
   /** Captures a tapped picker item's window rect and visual, returning its `flightId`. */
   internal fun stage(
@@ -163,20 +229,21 @@ object ExpressionFlightRegistry {
   }
 
   /** Promotes a staged tap to an active flight keyed by `nonce` and ensures the overlay is attached. */
-  fun bind(flightId: String, nonce: String, activity: Activity?) = start(flightId, nonce, reaction = false, activity)
+  fun bind(flightId: String, nonce: String, activity: Activity?) =
+    start(flightId, nonce, messageId = null, burst = false, activity)
 
-  /** Promotes a staged tap to an active flight to the message's chip of that emoji (`Reaction.key`). */
-  fun bindReaction(flightId: String, messageId: String, emojiKey: String, activity: Activity?) =
-    start(flightId, reactionFlightKey(messageId, emojiKey), reaction = true, activity)
+  /** Promotes a staged tap to an active flight to the message's chip of that emoji (`Reaction.key`) and kind. */
+  fun bindReaction(flightId: String, messageId: String, emojiKey: String, burst: Boolean, activity: Activity?) =
+    start(flightId, reactionFlightKey(messageId, reactionId(emojiKey, burst)), messageId, burst, activity)
 
-  private fun start(flightId: String, key: String, reaction: Boolean, activity: Activity?) {
+  private fun start(flightId: String, key: String, messageId: String?, burst: Boolean, activity: Activity?) {
     if (flightId.isEmpty() || key.isEmpty()) return
     val staged = if (stagedKey == flightId) stagedValue else null
     stagedKey = null
     stagedValue = null
     // Without an overlay nothing would end the flight and show its target.
     if (staged == null || activity == null || !ensureOverlay(activity)) return
-    activeFlights[key] = ActiveFlight(key, staged, reaction)
+    activeFlights.put(key, ActiveFlight(key, staged, messageId, burst))?.done = true
   }
 
   internal fun activeFor(nonce: String?): ActiveFlight? {
@@ -186,11 +253,16 @@ object ExpressionFlightRegistry {
 
   /** Ends [flight], unless a newer one took its key. */
   internal fun finish(flight: ActiveFlight) {
+    flight.done = true
     if (activeFlights[flight.key] === flight) activeFlights.remove(flight.key)
   }
 
   /** Ends every flight, showing their targets: the overlay that would land them is gone. */
-  internal fun clear() = activeFlights.clear()
+  internal fun clear() {
+    activeFlights.values.forEach { it.done = true }
+    activeFlights.clear()
+    confetti.clear()
+  }
 }
 
 /**
@@ -203,12 +275,12 @@ fun rememberActiveFlight(nonce: String?): ActiveFlight? {
   return flight
 }
 
-private fun reactionFlightKey(messageId: String, emojiKey: String) = "reaction/$messageId/$emojiKey"
+private fun reactionFlightKey(messageId: String, reactionId: String) = "reaction/$messageId/$reactionId"
 
-/** Returns the flight to a message's chip of an emoji (`Reaction.key`). Recomposes only that chip. */
+/** Returns the flight to one of a message's chips (`Reaction.id`). Recomposes only that chip. */
 @Composable
-internal fun rememberReactionFlight(messageId: String, emojiKey: String): ActiveFlight? =
-  rememberActiveFlight(remember(messageId, emojiKey) { reactionFlightKey(messageId, emojiKey) })
+internal fun rememberReactionFlight(messageId: String, reactionId: String): ActiveFlight? =
+  rememberActiveFlight(remember(messageId, reactionId) { reactionFlightKey(messageId, reactionId) })
 
 private const val OVERLAY_TAG = "isocord_expression_flight_overlay"
 
@@ -251,7 +323,8 @@ private class FlightOverlayComposeView(context: Context) : android.widget.FrameL
 @Composable
 private fun ExpressionFlightOverlay() {
   val flights = ExpressionFlightRegistry.activeFlights.values.toList()
-  if (flights.isEmpty()) return
+  val confetti = ExpressionFlightRegistry.confetti.toList()
+  if (flights.isEmpty() && confetti.isEmpty()) return
   val view = LocalView.current
   var offsetX by remember { mutableIntStateOf(0) }
   var offsetY by remember { mutableIntStateOf(0) }
@@ -265,6 +338,7 @@ private fun ExpressionFlightOverlay() {
         offsetY = loc[1]
       },
   ) {
+    confetti.forEach { key(it) { Confetti(it, offsetX, offsetY) } }
     flights.forEach { flight ->
       key(flight) {
         FlyingItem(flight, offsetX, offsetY)
@@ -273,15 +347,29 @@ private fun ExpressionFlightOverlay() {
   }
 }
 
-/** Flies to the target for as long as it is there. Returns whether the flight landed. */
-private suspend fun Animatable<Float, AnimationVector1D>.fly(flight: ActiveFlight): Boolean = coroutineScope {
-  val flying = launch { animateTo(1f, tween(FLIGHT_MS, easing = FLIGHT_EASING)) }
+/**
+ * Flies to the target for as long as it is there, a super reaction with its [shake]. Returns whether the flight
+ * landed.
+ */
+private suspend fun Animatable<Float, AnimationVector1D>.fly(
+  flight: ActiveFlight,
+  shake: Animatable<Float, AnimationVector1D>,
+): Boolean = coroutineScope {
+  val duration = if (flight.burst) SUPER_FLIGHT_MS else FLIGHT_MS
+  val flying = launch { animateTo(1f, tween(duration, easing = FLIGHT_EASING)) }
+  val shaking = launch { if (flight.burst) shake.animateTo(1f, tween(duration, easing = LinearEasing)) }
   val watch = launch {
     while (flight.hasTarget()) withFrameNanos { }
     flying.cancel()
   }
+  val settle = launch {
+    delay(duration - SETTLE_LEAD_MS)
+    flight.settling = true
+  }
   flying.join()
   watch.cancel()
+  settle.cancel()
+  shaking.cancel()
   !flying.isCancelled
 }
 
@@ -327,23 +415,40 @@ private fun Modifier.flyInLayer(
   }
 }
 
+/** Shakes a super reaction like a spaceship under thrust, by [time] from 0 to 1. Still at both ends. */
+private fun Modifier.spaceshipShake(time: Animatable<Float, AnimationVector1D>): Modifier = graphicsLayer {
+  val t = time.value
+  val strength = minOf(t / SHAKE_RAMP, (1f - t) / (1f - SHAKE_RAMP)).coerceIn(0f, 1f)
+  fun wave(cycles: Int) = strength * sin(t * cycles * FULL_CIRCLE)
+  translationX = size.width * SHAKE_OFFSET * wave(SHAKE_CYCLES_X)
+  translationY = size.height * SHAKE_OFFSET * wave(SHAKE_CYCLES_Y)
+  rotationZ = SHAKE_DEGREES * wave(SHAKE_CYCLES_TURN)
+}
+
 @Composable
 private fun FlyingItem(flight: ActiveFlight, offsetX: Int, offsetY: Int) {
-  val progress = remember { Animatable(0f) }
+  val progress = flight.progress
   val abortFade = remember { Animatable(1f) }
+  val shake = remember { Animatable(0f) }
+  val context = LocalContext.current
+  val staged = flight.staged
 
   LaunchedEffect(flight) {
     val arrived = withTimeoutOrNull(TARGET_WAIT_MS) {
-      while (!flight.hasTarget()) withFrameNanos { }
+      val began = withFrameNanos { it }
+      var now = began
+      while (!flight.aim(waited = now - began >= UNSHOWN_WAIT_MS * 1_000_000)) now = withFrameNanos { it }
     }
-    if (arrived == null || !progress.fly(flight)) {
+    if (arrived != null && flight.burst) staged.bitmap?.let { ExpressionFlightRegistry.confetti += FlightConfetti(flight, it) }
+    if (arrived == null || !progress.fly(flight, shake)) {
       flight.aborted = true
       abortFade.animateTo(0f, tween(ABORT_FADE_MS))
+    } else if (flight.burst) {
+      Haptics.heavyClick(context)
     }
     ExpressionFlightRegistry.finish(flight)
   }
 
-  val staged = flight.staged
   val scale = if (staged.crop) ContentScale.Crop else ContentScale.Fit
   val move = if (flight.reaction) {
     Modifier.flyInLayer(flight, progress, offsetX, offsetY)
@@ -353,6 +458,7 @@ private fun FlyingItem(flight: ActiveFlight, offsetX: Int, offsetY: Int) {
 
   Box(
     move
+      .then(if (flight.burst) Modifier.spaceshipShake(shake) else Modifier)
       .graphicsLayer {
         val p = progress.value
         val targetAlpha = if (flight.targetSending) SENDING_ALPHA_MAX else 1f

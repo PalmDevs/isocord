@@ -7,6 +7,14 @@ export interface IsocordExpressionFlight
     bind(flightId: string, nonce: string): void
     /** Stages the image shown in a view, for pickers drawn in JS. Returns its `flightId`. */
     stageImage(reactTag: number): string
-    /** Binds a staged emoji to the message's reaction chip with that `ReactionRow.key`, starting the flight. */
-    bindReaction(flightId: string, messageId: string, emojiKey: string): void
+    /**
+     * Binds a staged emoji to the message's reaction chip with that `ReactionRow.key`, starting the flight.
+     * A super reaction's (`burst`) shakes on its way and ends with a vibration.
+     */
+    bindReaction(
+        flightId: string,
+        messageId: string,
+        emojiKey: string,
+        burst: boolean,
+    ): void
 }

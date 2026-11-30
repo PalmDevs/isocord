@@ -33,6 +33,17 @@ export const SPRING_STANDARD = {
     overshootClamping: true,
 } as const
 
+/** BurstReactionToggle: its fill, and the turn it makes when switched. */
+export const BURST_TOGGLE_TIMING = {
+    duration: 100,
+    easing: Easing.out(Easing.quad),
+}
+export const BURST_TOGGLE_SPRING = {
+    stiffness: 750,
+    mass: 2.5,
+    damping: 70,
+} as const
+
 // Overlays.
 /** MODAL_SPRING: alert cards and the scrim behind them. TOOLTIP_SPRING has the same physics. */
 export const MODAL_SPRING = {

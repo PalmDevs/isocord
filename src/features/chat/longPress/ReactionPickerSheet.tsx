@@ -1,17 +1,22 @@
 import { useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { StyleSheet } from 'react-native-unistyles'
+import { StyleSheet, useUnistyles } from 'react-native-unistyles'
+import { useSessionStore } from '../../../core/react'
 import { SearchField } from '../../../design/components/inputs/SearchField'
 import { BottomSheet } from '../../../design/components/sheets/Sheet'
 import { useCloseSheet } from '../../../design/components/sheets/sheetContext'
 import { t } from '../../../i18n'
+import haptics from '../../../native/IsocordHaptics'
+import { expressionsStore } from '../../../stores/expressions'
 import {
     EmojiGrid,
     SkinToneSelector,
     TonePickerButton,
 } from '../../expressions/picker'
 import { toast } from '../composer/toast'
+import { canSuperReact } from '../reactions'
+import { SuperReactionToggle } from './SuperReactionToggle'
 import type { SearchEmoji } from '../../expressions'
 
 /** Share of the window the picker sheet takes. */
@@ -27,8 +32,13 @@ const FOOTER_PADDING_EXTRA = 4
 interface Props {
     /** The channel whose server emojis are usable. None outside a chat, such as for a custom status. */
     channelId?: string
-    /** Called with the picked emoji and the flight its tile staged; the sheet is closing by then. */
-    onPickEmoji: (emoji: SearchEmoji, flightId: string) => void
+    /** Offers super reactions: the picks are message reactions (EmojiIntention.REACTION). */
+    superReactions?: boolean
+    /**
+     * Called with the picked emoji, the flight its tile staged and whether it is a super reaction (`burst`). The
+     * sheet is closing by then.
+     */
+    onPickEmoji: (emoji: SearchEmoji, flightId: string, burst: boolean) => void
     /** Called once the sheet has closed, picked or not. */
     onDismiss?: () => void
 }
@@ -39,9 +49,13 @@ interface Props {
  * The sheet has one fixed height. The grid sits in its footer, outside the dragging and scrolling part.
  * Under the keyboard, the sheet stops at the top safe area and the grid shrinks.
  * Tapping an emoji picks it and closes the sheet.
+ *
+ * The super reaction toggle borders the sheet while on. Without Nitro it stays off and says what it needs, where
+ * the reference opens SuperReactionUpsellActionSheet.
  */
 export function ReactionPickerSheet({
     channelId,
+    superReactions = false,
     onPickEmoji,
     onDismiss,
 }: Props) {
@@ -50,6 +64,13 @@ export function ReactionPickerSheet({
     const { height: windowHeight } = useWindowDimensions()
     const [query, setQuery] = useState('')
     const [tones, setTones] = useState(false)
+    const { theme } = useUnistyles()
+    const premium = useSessionStore(expressionsStore, state =>
+        canSuperReact(state.premiumType),
+    )
+    const [superMode, setSuperMode] = useState(false)
+    // Nitro can end while the sheet is open.
+    const burst = superMode && premium
     const height = Math.round(windowHeight * HEIGHT_RATIO)
     // The category rail keeps clear of the system bar itself and sits on the sheet's bottom edge, as the
     // reference's category bar does, so the grid takes the footer's bottom padding too.
@@ -63,6 +84,7 @@ export function ReactionPickerSheet({
             startHeight={height}
             maxHeight={height}
             onDismiss={onDismiss}
+            borderColor={burst ? theme.colors.BACKGROUND_BRAND : undefined}
             header={
                 <View style={styles.search}>
                     <View style={styles.searchField}>
@@ -77,6 +99,19 @@ export function ReactionPickerSheet({
                         pressed={tones}
                         onPress={() => setTones(on => !on)}
                     />
+                    {superReactions && (
+                        <SuperReactionToggle
+                            active={burst}
+                            onPress={() => {
+                                if (!premium) {
+                                    toast(t('chat.reactions.superLocked'))
+                                    return
+                                }
+                                haptics.impactLight()
+                                setSuperMode(on => !on)
+                            }}
+                        />
+                    )}
                 </View>
             }
             footer={
@@ -95,7 +130,7 @@ export function ReactionPickerSheet({
                         query={query}
                         onSelect={(emoji, flightId) => {
                             close()
-                            onPickEmoji(emoji, flightId)
+                            onPickEmoji(emoji, flightId, burst)
                         }}
                         onSelectLocked={() => toast(t('expressions.locked'))}
                     />

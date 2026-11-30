@@ -54,9 +54,30 @@ function changed(
     }
 }
 
+/** Adds the colours of a super reaction shown without any. */
+function withBurstColors(
+    message: Message,
+    { emoji, burst, burstColors }: ReactionChange,
+): Message {
+    const missing = (reaction: Reaction) =>
+        sameEmoji(reaction.emoji, emoji) && !reaction.burst_colors?.length
+    const reactions = message.reactions ?? []
+    if (!burst || !burstColors?.length || !reactions.some(missing))
+        return message
+    return {
+        ...message,
+        reactions: reactions.map(reaction =>
+            missing(reaction)
+                ? { ...reaction, burst_colors: burstColors }
+                : reaction,
+        ),
+    }
+}
+
 /**
  * MESSAGE_REACTION_ADD. Our own reaction is shown before the server confirms it (chat/reactions.ts), so its
- * echo changes nothing.
+ * echo only brings a super reaction's colours. The reference has them at once, from the emoji's image
+ * (getOptimisticEmojiColors).
  */
 export function withReactionAdded(
     message: Message,
@@ -66,7 +87,8 @@ export function withReactionAdded(
     const current = reactions.find(reaction =>
         sameEmoji(reaction.emoji, change.emoji),
     )
-    if (change.mine && holds(current, change.burst)) return message
+    if (change.mine && holds(current, change.burst))
+        return withBurstColors(message, change)
     if (!current) {
         const added = changed(
             {

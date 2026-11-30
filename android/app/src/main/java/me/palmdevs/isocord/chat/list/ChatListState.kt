@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -17,10 +18,12 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.palmdevs.isocord.chat.rows.ChatRow
 import me.palmdevs.isocord.core.Perf
+import me.palmdevs.isocord.expressions.FlightLists
 
 /**
  * How far above the newest row still counts as reading it: new messages keep the list at the bottom and are read
@@ -135,18 +138,35 @@ internal fun jumpTargetSide(state: LazyListState, rows: List<ChatRow>, changes: 
   val targetSide by remember(jumpTarget) {
     derivedStateOf {
       // Without a target nothing is read, so scrolling does not re-run this on every frame.
-      if (jumpTarget == null) return@derivedStateOf 0
-      val visible = state.layoutInfo.visibleItemsInfo
-      val index = jumpRows.indexOfMessage(jumpTarget)
-      val key = jumpRows.getOrNull(index)?.key?.let(changes::lazyKey)
-      when {
-        visible.isEmpty() || key == null || visible.any { it.key == key } -> 0
-        index > visible.last().index -> 1
-        else -> -1
-      }
+      if (jumpTarget == null) 0 else state.sideOf(jumpTarget, jumpRows, changes) ?: 0
     }
   }
   return targetSide
+}
+
+/** Which way a message lies: 1 above what is shown (older rows), -1 below, 0 shown. Null when not in [rows]. */
+private fun LazyListState.sideOf(id: String, rows: List<ChatRow>, changes: ChatRowChanges): Int? {
+  val visible = layoutInfo.visibleItemsInfo
+  val index = rows.indexOfMessage(id)
+  val key = rows.getOrNull(index)?.key?.let(changes::lazyKey)
+  return when {
+    visible.isEmpty() || key == null -> null
+    visible.any { it.key == key } -> 0
+    index > visible.last().index -> 1
+    else -> -1
+  }
+}
+
+/** Tells reaction flights where the list's messages are. */
+@Composable
+internal fun FlightListEffect(state: LazyListState, rows: List<ChatRow>, changes: ChatRowChanges) {
+  val view = LocalView.current
+  val shownRows by rememberUpdatedState(rows)
+  DisposableEffect(view, state, changes) {
+    val entry = FlightLists.Entry(view) { id -> state.sideOf(id, shownRows, changes) }
+    FlightLists.add(entry)
+    onDispose { FlightLists.remove(entry) }
+  }
 }
 
 /** Applies the saved scroll position of the chat once its first real rows are there. */

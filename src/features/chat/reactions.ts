@@ -1,10 +1,11 @@
 import { Endpoint } from '../../core/api/paths'
 import { ReactionType } from '../../core/discord/messages'
+import { showAlert } from '../../design/components/modals/showAlert'
 import { t } from '../../i18n'
 import IsocordExpressionFlight from '../../native/IsocordExpressionFlight'
+import { expressionsStore } from '../../stores/expressions'
 import { findMessage, messagesStore } from '../../stores/messages/messages'
 import { sameEmoji } from '../../stores/messages/reactionEdits'
-import { usersStore } from '../../stores/users'
 import { PremiumType } from '../expressions/data/availability'
 import { toast } from './composer/toast'
 import type { Session } from '../../core/session'
@@ -44,6 +45,10 @@ function hasReacted(
     return (burst ? reaction?.me_burst : reaction?.me) === true
 }
 
+/** Super reactions need Nitro of any kind (EmojiPickerActionSheet: PremiumUtils.isPremium). */
+export const canSuperReact = (premiumType: number) =>
+    premiumType !== PremiumType.NONE
+
 /** The local copy of the gateway event a reaction request causes. */
 const reactionEvent = (
     session: Session,
@@ -62,8 +67,8 @@ const reactionEvent = (
 /**
  * Reacts to a message (PUT .../reactions/{emoji}/@me), a super reaction with `burst`. The reaction shows at once:
  * the gateway's MESSAGE_REACTION_ADD is emitted locally for the current user, and the messages store ignores the
- * server's echo of it. When the request fails the reaction is taken back. A normal reaction's staged `flightId`
- * flies onto its chip, before the chip is drawn.
+ * server's echo of it. When the request fails the reaction is taken back. A staged `flightId` flies onto the
+ * reaction's chip, before the chip is drawn. An emoji takes one kind of reaction from each user.
  */
 export function addReaction(
     session: Session,
@@ -74,7 +79,16 @@ export function addReaction(
     flightId?: string,
 ): void {
     if (hasReacted(session, channelId, messageId, emoji, burst)) return
-    if (flightId && !burst) {
+    if (hasReacted(session, channelId, messageId, emoji, !burst)) {
+        showAlert({
+            key: 'reaction-kind-conflict',
+            title: t('chat.reactions.conflictTitle'),
+            content: t('chat.reactions.conflictBody'),
+            confirmText: t('chat.reactions.conflictConfirm'),
+        })
+        return
+    }
+    if (flightId) {
         // A renamed emoji's chip keeps the name it was first reacted with.
         const chip = getMessage(session, channelId, messageId)?.reactions?.find(
             item => sameEmoji(item.emoji, emoji),
@@ -83,6 +97,7 @@ export function addReaction(
             flightId,
             messageId,
             keyOf(chip?.emoji ?? emoji),
+            burst,
         )
     }
     const event = reactionEvent(session, channelId, messageId, emoji, burst)
@@ -196,9 +211,9 @@ export function toggleReactionByKey(
     const reaction = getMessage(session, channelId, messageId)?.reactions?.find(
         item => keyOf(item.emoji) === key,
     )
-    const premium =
-        (session.get(usersStore).getState().users[session.userId]
-            ?.premium_type ?? PremiumType.NONE) !== PremiumType.NONE
+    const premium = canSuperReact(
+        session.get(expressionsStore).getState().premiumType,
+    )
     toggleReaction(
         session,
         channelId,

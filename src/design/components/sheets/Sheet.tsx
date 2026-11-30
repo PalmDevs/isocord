@@ -63,6 +63,8 @@ const START_HEIGHT_RATIO = 0.6
 const SHEET_ORIGIN = { x: 0, y: 0 }
 /** ACTION_SHEET_MAX_WIDTH: on wide screens the sheet stays this wide and centred. */
 const MAX_WIDTH = 500
+/** ACTION_SHEET_GRADIENT_BORDER_WIDTH. */
+const BORDER_WIDTH = 2
 const BACKGROUND_BLEED = NativeStyleSheet.hairlineWidth
 /** ACTION_SHEET_MINIMUM_BOTTOM_PADDING, before the safe-area inset. */
 const MIN_BOTTOM_PADDING = 16
@@ -160,6 +162,8 @@ export interface BottomSheetProps {
     children?: ReactNode
     /** Drawn behind the sheet content and clipped to the sheet. */
     background?: ReactNode
+    /** Draws a border of this colour over the sheet's top and side edges. */
+    borderColor?: string
     /** Style of the content container, which holds the body. */
     contentStyles?: StyleProp<ViewStyle>
     bodyStyles?: StyleProp<ViewStyle>
@@ -189,6 +193,7 @@ export function BottomSheet({
     keyboardShouldPersistTaps,
     children,
     background,
+    borderColor,
     contentStyles,
     bodyStyles,
 }: BottomSheetProps) {
@@ -510,6 +515,16 @@ export function BottomSheet({
                 <Animated.View style={sheetContentStyle}>
                     {content}
                 </Animated.View>
+                {/* The reference's borderGradient, in one colour and over the content, so nothing moves. */}
+                {borderColor != null && (
+                    <View
+                        pointerEvents="none"
+                        style={[
+                            NativeStyleSheet.absoluteFill,
+                            styles.border(borderColor),
+                        ]}
+                    />
+                )}
             </Animated.View>
         </Animated.View>
     )
@@ -731,6 +746,13 @@ const styles = StyleSheet.create(theme => ({
         borderTopLeftRadius: theme.radii.xl,
         borderTopRightRadius: theme.radii.xl,
     },
+    border: (color: string) => ({
+        borderColor: color,
+        borderWidth: BORDER_WIDTH,
+        borderBottomWidth: 0,
+        borderTopLeftRadius: theme.radii.xl,
+        borderTopRightRadius: theme.radii.xl,
+    }),
     // Hangs from the top of the sheet at its natural height, so the sheet's growing edge reveals it
     // the way a slide would.
     natural: { position: 'absolute', top: 0, left: 0, right: 0 },

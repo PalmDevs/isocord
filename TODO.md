@@ -151,7 +151,14 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
   - [ ] Ephemeral help article button; command name taps.
   - [ ] Remove the dead `interaction`/`ephemeral` string fields and the `InteractionHeader`/`EphemeralFooter`/`richOf` checks in `Forward.kt` and `ChatRows.kt` (left while forwarding is being reworked).
 - [x] Super reactions: own chip before the normal one, palette from `buildPlatformedThemedEmojiColorPalette` (`burstColors.ts`), static only (decided 2026-11-17). Hold opens the reactions sheet on the super tab. Without Nitro, a tap toggles a normal reaction instead of the upsell. Built 2026-11-18, untested on device.
-  - [ ] Out-of-super-reactions upsell for users without Nitro.
+  - [ ] Out-of-super-reactions upsell for users without Nitro. The picker's toggle shows its text as a toast.
+  - [x] Adding them: the picker's toggle (Nitro only) with a brand border on the sheet, the shaking flight, the bounce and vibration of your own, the tilting pop of someone else's (replaces "static only"). Built 2026-11-30, untested on device.
+  - [x] A reaction's flight leaves the window on the chip's side when the chip is out of view, instead of fading in place. Super reactions fly for 450 ms, shake more at first, calming down to the chip, and drop confetti. Built 2026-11-30, untested on device.
+  - [ ] The Lottie effect (`BurstReactionAnimation`) is not played. Our own pop, and confetti of the emoji along the flight, stand in for it.
+  - [x] Your own new super reaction has the chip's plain colours until it has landed and the server's echo brought `burst_colors`, then crossfades to them. Departure: the reference reads them from the emoji's image at once (`getOptimisticEmojiColors`). Built 2026-11-30, untested on device.
+  - [ ] The sheet's border is one colour; the reference's `borderGradient` fades to transparent.
+- [x] Reaction chips: the count rolls per digit (`ReactionView.configureCount`), a tap bounces the emoji. Built 2026-11-30, untested on device.
+  - [ ] A chip that was there at first, removed and added again shows at once (no scale in, no pop): `initialIds` never forgets it.
 
 ### Interaction (read-only parts)
 - [x] Long-press message action sheet (`src/features/chat/longPress/`): quick reactions + picker, edit, reply, open thread, copy text, mark unread, publish, pin, DM, mention, copy link, copy ID (developer mode), remove all reactions, delete; failed-message retry/delete. Untested on device as of 2026-11-13.

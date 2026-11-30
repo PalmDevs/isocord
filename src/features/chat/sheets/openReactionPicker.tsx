@@ -11,7 +11,7 @@ export function openReactionPicker(
     channelId: string,
     messageId: string,
 ): void {
-    const react = (emoji: SearchEmoji, flightId: string) => {
+    const react = (emoji: SearchEmoji, flightId: string, burst: boolean) => {
         recordEmojiUsage(
             session,
             emoji.type === 'unicode' ? (emoji.parent ?? emoji) : emoji,
@@ -28,12 +28,16 @@ export function openReactionPicker(
                       animated: emoji.animated,
                   }
                 : { id: null, name: emoji.surrogates },
-            false,
+            burst,
             flightId,
         )
     }
     openActionSheet(
         'message-reaction-picker',
-        <ReactionPickerSheet channelId={channelId} onPickEmoji={react} />,
+        <ReactionPickerSheet
+            channelId={channelId}
+            superReactions
+            onPickEmoji={react}
+        />,
     )
 }

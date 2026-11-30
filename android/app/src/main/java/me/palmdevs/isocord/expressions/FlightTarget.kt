@@ -72,6 +72,18 @@ internal class FlightTargetNode(private var flight: ActiveFlight) :
   fun isOnScreen(): Boolean =
     host?.isShown == true && placed?.takeIf { it.isAttached }?.boundsInWindow()?.isEmpty == false
 
+  /** Returns whether its view is shown, wherever it scrolled to. */
+  fun isShown(): Boolean = host?.isShown == true && rect() != null
+
+  /** Returns where to leave the window on its side when it is out of its view, else null. */
+  fun exit(): Rect? {
+    val view = host?.takeIf { it.isShown } ?: return null
+    val rect = rect() ?: return null
+    val shown = view.windowRect().intersect(view.rootView.let { Rect(0f, 0f, it.width.toFloat(), it.height.toFloat()) })
+    if (rect.overlaps(shown)) return null
+    return rect.movedOut(view, above = rect.center.y < shown.center.y)
+  }
+
   /** Returns whether this draws over [other]: below their common ancestor, the later child is on top. */
   fun drawsOver(other: FlightTargetNode): Boolean {
     val mine = host?.pathFromRoot() ?: return false
@@ -81,5 +93,37 @@ internal class FlightTargetNode(private var flight: ActiveFlight) :
     return parent.indexOfChild(mine[split]) > parent.indexOfChild(theirs[split])
   }
 }
+
+/** The message lists, for a reaction to a message that its list doesn't show. */
+internal object FlightLists {
+  /** A list's view and the side a message is on: 1 above what is shown, -1 below, 0 shown, null without it. */
+  class Entry(val view: View, val sideOf: (messageId: String) -> Int?)
+
+  private val entries = ArrayList<Entry>()
+
+  fun add(entry: Entry) {
+    entries += entry
+  }
+
+  fun remove(entry: Entry) {
+    entries -= entry
+  }
+
+  /** Returns where [origin] leaves the window towards the message. None while a list shows it. */
+  fun exit(messageId: String, origin: Rect): Rect? {
+    val found = entries.filter { it.view.isShown }.mapNotNull { list -> list.sideOf(messageId)?.let { list.view to it } }
+    if (found.any { (_, side) -> side == 0 }) return null
+    return found.firstOrNull()?.let { (view, side) -> origin.movedOut(view, above = side > 0) }
+  }
+}
+
+private fun View.windowRect(): Rect {
+  val (left, top) = IntArray(2).also(::getLocationInWindow)
+  return Rect(Offset(left.toFloat(), top.toFloat()), Size(width.toFloat(), height.toFloat()))
+}
+
+/** Moves it straight up or down past the edge of the window [view] is in. */
+private fun Rect.movedOut(view: View, above: Boolean): Rect =
+  Rect(Offset(left, if (above) -2 * height else view.rootView.height + height), size)
 
 private fun View.pathFromRoot(): List<View> = generateSequence(this) { it.parent as? View }.toList().asReversed()

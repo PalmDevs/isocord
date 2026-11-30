@@ -34,10 +34,10 @@ class HybridIsocordExpressionFlight : HybridIsocordExpressionFlightSpec() {
     return flightId
   }
 
-  override fun bindReaction(flightId: String, messageId: String, emojiKey: String) {
+  override fun bindReaction(flightId: String, messageId: String, emojiKey: String, burst: Boolean) {
     UiThreadUtil.runOnUiThread {
       val activity = NitroModules.applicationContext?.currentActivity
-      ExpressionFlightRegistry.bindReaction(flightId, messageId, emojiKey, activity)
+      ExpressionFlightRegistry.bindReaction(flightId, messageId, emojiKey, burst, activity)
     }
   }
 

@@ -145,7 +145,12 @@ data class Reaction(
   val burst: Boolean = false,
   /** Its palettes by theme (ThemedBurstColorPalette); the chat's chip colours without. */
   val burstColors: ThemedBurstColors? = null,
-)
+) {
+  /** Names the chip: an emoji with both kinds of reactions has two. */
+  val id: String get() = reactionId(key, burst)
+}
+
+internal fun reactionId(key: String, burst: Boolean) = if (burst) "burst/$key" else key
 
 /** ReactionView.BurstColorPalette: the text and border colour, and the fill with its opacity applied. */
 @Immutable

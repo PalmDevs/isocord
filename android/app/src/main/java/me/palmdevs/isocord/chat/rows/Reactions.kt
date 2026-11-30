@@ -2,6 +2,7 @@ package me.palmdevs.isocord.chat.rows
 
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -26,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +63,6 @@ import me.palmdevs.isocord.expressions.rememberReactionFlight
  * viewer's footer, where the button is always shown). [moreCount] above 0 adds a "+N" chip that calls [onMore]
  * (ForumPostActionBarReactions).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Reactions(
   messageId: String,
@@ -72,14 +73,29 @@ internal fun Reactions(
   moreCount: Int = 0,
   onMore: () -> Unit = {},
 ) {
+  // A view reused for another message (forum cards, the media viewer) doesn't animate from one to the other.
+  key(messageId) { Chips(messageId, reactions, addReaction, addLabel, modifier, moreCount, onMore) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Chips(
+  messageId: String,
+  reactions: List<Reaction>,
+  addReaction: Boolean,
+  addLabel: String?,
+  modifier: Modifier,
+  moreCount: Int,
+  onMore: () -> Unit,
+) {
   // Native ReactionView: 6dp corners, 1dp border, 6/5dp padding, 40dp minimum width, 20dp emoji, 14sp count.
   val shape = RoundedCornerShape(6.dp)
   // Chips present at first composition show at once; later ones scale in. A removed chip stays until it has scaled out.
-  val initialKeys = remember { reactions.map { it.key }.toSet() }
+  val initialIds = remember { reactions.map { it.id }.toSet() }
   var shown by remember { mutableStateOf(reactions) }
-  val keys = reactions.map { it.key }.toSet()
+  val ids = reactions.map { it.id }.toSet()
   val chips = reactions.toMutableList()
-  shown.forEachIndexed { index, old -> if (old.key !in keys) chips.add(minOf(index, chips.size), old) }
+  shown.forEachIndexed { index, old -> if (old.id !in ids) chips.add(minOf(index, chips.size), old) }
   LaunchedEffect(reactions) { shown = chips }
   FlowRow(
     // The horizontal gap sits inside each animated chip, so it grows and shrinks with it.
@@ -88,12 +104,13 @@ internal fun Reactions(
     modifier = modifier,
   ) {
     chips.forEach { reaction ->
-      key(reaction.key) {
+      key(reaction.id) {
+        val appeared = reaction.id !in initialIds
         ScalingChip(
-          visible = reaction.key in keys,
-          startVisible = reaction.key in initialKeys,
-          onGone = { shown = shown.filter { it.key != reaction.key } },
-        ) { ReactionChip(messageId, reaction, shape, leaving = reaction.key !in keys) }
+          visible = reaction.id in ids,
+          startVisible = !appeared,
+          onGone = { shown = shown.filter { it.id != reaction.id } },
+        ) { ReactionChip(messageId, reaction, shape, appeared, leaving = reaction.id !in ids) }
       }
     }
     if (moreCount > 0) Box(Modifier.padding(end = CHIP_GAP)) { MoreChip(moreCount, shape, onMore) }
@@ -179,42 +196,79 @@ private fun chipColors(reaction: Reaction, theme: ChatTheme): ChipColors {
   )
 }
 
+/** How long a super reaction's chip takes to its colours. Own value. */
+private const val COLORS_FADE_MS = 220
+
+/** A chip's colours outside a flight, kept for the next one. */
+private class SettledColors(var colors: ChipColors?)
+
 /**
- * One reaction: tap reacts or unreacts, hold lists who reacted. A super reaction chip names itself with `/burst`.
- * The picked emoji flies onto it (ExpressionFlight.kt), unless it is a super reaction or [leaving].
+ * Returns the chip's colours now. Our own: a super reaction's crossfade, and wait until its [flight] is about to land.
+ * A chip that appears with the flight has the plain ones until then.
  */
 @Composable
-private fun ReactionChip(messageId: String, reaction: Reaction, shape: Shape, leaving: Boolean) {
+private fun shownColors(reaction: Reaction, theme: ChatTheme, flight: ActiveFlight?): ChipColors {
+  val target = chipColors(reaction, theme)
+  if (!reaction.burst) return target
+  // A theme change shows at once, like the rest of the chat.
+  return key(theme) {
+    val settled = remember { SettledColors(null) }
+    val held = if (flight == null || flight.settling) target else settled.colors ?: chipColors(reaction.copy(burstColors = null), theme)
+    SideEffect { settled.colors = held }
+    val spec = tween<Color>(COLORS_FADE_MS, easing = FastOutSlowInEasing)
+    ChipColors(
+      background = animateColorAsState(held.background, spec).value,
+      border = animateColorAsState(held.border, spec).value,
+      text = animateColorAsState(held.text, spec).value,
+    )
+  }
+}
+
+/**
+ * One reaction: tap reacts or unreacts, hold lists who reacted. A super reaction chip names itself with `/burst`.
+ * The picked emoji flies onto it (ExpressionFlight.kt), unless it is [leaving]. [appeared] marks a chip the message
+ * was first shown without.
+ */
+@Composable
+private fun ReactionChip(messageId: String, reaction: Reaction, shape: Shape, appeared: Boolean, leaving: Boolean) {
   val theme = LocalChatTheme.current
   val actions = LocalChatActions.current
-  val colors = chipColors(reaction, theme)
+  val flight = if (leaving) null else rememberReactionFlight(messageId, reaction.id)
+  val colors = shownColors(reaction, theme, flight)
   val path = "$messageId/${Uri.encode(reaction.key)}" + if (reaction.burst) "/${Links.BURST_PART}" else ""
-  // Tap reacts or unreacts, hold lists who reacted. The chip takes both gestures, so the message's own long press stays quiet.
-  Row(
-    verticalAlignment = Alignment.CenterVertically,
-    modifier = Modifier
-      .clip(shape)
-      .chatPress(
-        onClick = { actions.onLinkPress("${Links.SCHEME}${LinkKind.REACT}/$path") },
-        onLongClick = { actions.onLinkPress("${Links.SCHEME}${LinkKind.REACTIONS}/$path") },
-      )
-      .background(colors.background, shape)
-      .border(1.dp, colors.border, shape)
-      .widthIn(min = 40.dp)
-      .padding(horizontal = 6.dp, vertical = 5.dp),
-  ) {
-    ReactionGlyph(reaction, if (reaction.burst || leaving) null else rememberReactionFlight(messageId, reaction.key))
-    BasicText(
-      text = reaction.count.toString(),
-      style = chipTextStyle(colors.text),
-      modifier = Modifier.padding(start = 6.dp),
+  val motion = rememberGlyphMotion(reaction, appeared)
+  Box {
+    // Tap reacts or unreacts, hold lists who reacted. The chip takes both gestures, so the message's own long press
+    // stays quiet. Behind the emoji, which moves past the corners this is clipped to.
+    Box(
+      Modifier
+        .matchParentSize()
+        .clip(shape)
+        .chatPress(
+          onClick = {
+            motion.onTap(reaction)
+            actions.onLinkPress("${Links.SCHEME}${LinkKind.REACT}/$path")
+          },
+          onLongClick = { actions.onLinkPress("${Links.SCHEME}${LinkKind.REACTIONS}/$path") },
+        )
+        .background(colors.background, shape)
+        .border(1.dp, colors.border, shape),
     )
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      modifier = Modifier
+        .widthIn(min = 40.dp)
+        .padding(horizontal = 6.dp, vertical = 5.dp),
+    ) {
+      ReactionGlyph(reaction, flight, motion.modifier)
+      RollingCount(reaction.count, chipTextStyle(colors.text), Modifier.padding(start = 6.dp))
+    }
   }
 }
 
 /** The chip's emoji, where [flight] lands. */
 @Composable
-private fun ReactionGlyph(reaction: Reaction, flight: ActiveFlight?) {
+private fun ReactionGlyph(reaction: Reaction, flight: ActiveFlight?, modifier: Modifier) {
   // The picker's snapshot, until the new chip's own copy of the image has loaded.
   val placeholder = remember { flight?.bitmap?.let(::BitmapPainter) }
   if (reaction.emojiUrl != null) {
@@ -222,13 +276,13 @@ private fun ReactionGlyph(reaction: Reaction, flight: ActiveFlight?) {
       model = reaction.emojiUrl,
       contentDescription = reaction.emoji,
       placeholder = placeholder,
-      modifier = Modifier.size(20.dp).flightTarget(flight),
+      modifier = modifier.size(20.dp).flightTarget(flight),
     )
   } else {
     BasicText(
       text = reaction.emoji,
       style = TextStyle(fontSize = 17.sp, lineHeight = 20.sp),
-      modifier = Modifier.flightTarget(flight),
+      modifier = modifier.flightTarget(flight),
     )
   }
 }

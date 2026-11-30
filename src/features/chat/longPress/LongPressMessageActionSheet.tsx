@@ -110,7 +110,7 @@ export function LongPressMessageActionSheet({
     // A spoiler stays covered: its rows are offered without the picture.
     const preview = held && !held.source.spoiler ? held.source : undefined
     const showEmojiRow = canReact(session, message)
-    const react = (emoji: SearchEmoji, flightId: string) => {
+    const react = (emoji: SearchEmoji, flightId: string, burst = false) => {
         recordEmojiUsage(
             session,
             emoji.type === 'unicode' ? (emoji.parent ?? emoji) : emoji,
@@ -121,7 +121,7 @@ export function LongPressMessageActionSheet({
             channelId,
             messageId,
             toReactionEmoji(emoji),
-            false,
+            burst,
             flightId,
         )
     }
@@ -129,7 +129,11 @@ export function LongPressMessageActionSheet({
         close()
         openActionSheet(
             'message-reaction-picker',
-            <ReactionPickerSheet channelId={channelId} onPickEmoji={react} />,
+            <ReactionPickerSheet
+                channelId={channelId}
+                superReactions
+                onPickEmoji={react}
+            />,
             { stackingBehavior: 'stack' },
         )
     }
