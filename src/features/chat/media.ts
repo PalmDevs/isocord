@@ -130,6 +130,10 @@ function embedMedia(media: EmbedMedia | undefined): MediaRow | undefined {
     }
 }
 
+/** Returns the still frame the proxy serves of a video it hosts, which stands in for a missing thumbnail. */
+export const videoFrame = (video: EmbedMedia | undefined) =>
+    video?.proxy_url && video.width && video.height ? video : undefined
+
 /** The footer's timestamp: "Today at 1:25 PM", "Yesterday at 1:25 PM", or the date. */
 function calendar(iso: string): string {
     const date = new Date(iso)
@@ -250,11 +254,7 @@ function embedRow(
     const image = embedMedia(embed.image)
     const video = embed.video
     const videoUrl = video && (video.proxy_url || video.url)
-    // The proxy serves a still frame of a video it hosts, which stands in for a missing thumbnail.
-    const frame =
-        video?.proxy_url && video.width && video.height
-            ? { url: video.proxy_url, width: video.width, height: video.height }
-            : undefined
+    const frame = embedMedia(videoFrame(video))
     // Hosted players (YouTube, ...) cannot be played here; a proxied file can (transformEmbeds).
     const hasVideo = Boolean(video)
     const playsInline =

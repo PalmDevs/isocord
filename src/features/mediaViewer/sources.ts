@@ -3,7 +3,7 @@ import {
     SPOILER_FILENAME_PREFIX,
 } from '../../core/discord/messages'
 import { t } from '../../i18n'
-import { cornerThumbnail } from '../chat/media'
+import { cornerThumbnail, videoFrame } from '../chat/media'
 import { hasSpoilerLink } from '../chat/rows/buildRows'
 import { parseMarkdown } from '../chat/rows/markdown'
 import {
@@ -92,19 +92,20 @@ const imageKind = (media: EmbedMedia): 'gif' | 'image' =>
 
 /**
  * MediaSourceUtil.extractMediaFromEmbed: the embed's picture, and what plays over it. The picture is the one the
- * tile shows: the search tiles' (embedImage, thumbnail first) or the chat's (image first). `spoiler`: the link was
- * written inside `||...||`.
+ * tile shows: the search tiles' (embedImage, thumbnail first) or the chat's (image first). A video without either,
+ * as a link to a file has, shows its own frame. `spoiler`: the link was written inside `||...||`.
  */
 function embedSource(
     embed: Embed,
     spoiler: string | undefined,
     thumbnailFirst = false,
 ): ViewerSource | undefined {
-    const media = thumbnailFirst
-        ? (embed.thumbnail ?? embed.image)
-        : (embed.image ?? embed.thumbnail)
-    if (!media) return undefined
     const video = embed.video
+    const media =
+        (thumbnailFirst
+            ? (embed.thumbnail ?? embed.image)
+            : (embed.image ?? embed.thumbnail)) ?? videoFrame(video)
+    if (!media) return undefined
     const videoUrl = video?.proxy_url
     const file = Boolean(videoUrl && (embed.type === 'gifv' || video))
     const hosted = video && !videoUrl ? video.url : undefined
