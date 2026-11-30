@@ -5,7 +5,7 @@
 </p>
 
 > [!WARNING]  
-> Isocord is not affiliated with, endorsed by, or supported by Discord Inc. See [NOTICE.md](NOTICE.md) before using or redistributing it.
+> Isocord is not affiliated with, endorsed by, or supported by Discord Inc. See [LICENSE] and [NOTICE.md](NOTICE.md) before using or redistributing it.
 
 <p>
   <img src="./assets/servers.png" width="19%" />
@@ -29,10 +29,13 @@ More screenshots and videos can be found in the [assets](assets) folder.
 
 ### Coming soon
 
-- Set status
+- Joining/creating servers
 - Basic server settings
 - Friend requests
+- Create/edit posts in forums
+- Slash commands
 - Voice parity (Soundboard, Stage channels)
+- Set status
 - Friend nicknames
 - More notifications settings
 - Events
@@ -52,6 +55,7 @@ Full Discord feature parity, which includes:
 - Quests and orbs
 - Some account settings (Account, Data & Privacy, Family Center, Devices, Connected Apps, Clips)
 - Launchpad
+- Activities
 
 ### Performance
 
@@ -119,11 +123,7 @@ Twemoji isn't committed. Everything extracted from Discord is, so a clone builds
 
 ## License
 
-```
-Copyright (c) 2026 Pasuthorn Buala. All rights reserved.
-```
-
-Discord and Twemoji assets are not covered by this license. See [NOTICE.md](NOTICE.md) for details.
+See [LICENSE](LICENSE).
 
 Isocord will remain source-available and free-to-use non-commercially while I decide whether to open-source it.  
 You can make forks or add contributions (note that I'll own the copyright to contributions), but you cannot redistribute it or use it in any other way without my permission.
