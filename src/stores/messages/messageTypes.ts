@@ -129,6 +129,11 @@ export interface ChannelMessages {
      * reach the present. Live messages are not added to it, and `loadNewerMessages` / `jumpToPresent` extend it.
      */
     hasMoreAfter?: boolean
+    /**
+     * The newest messages, kept up to date while a detached window is shown (ChannelMessages._after), so
+     * `jumpToPresent` needs no request. Absent when they were never loaded.
+     */
+    present?: { messages: Message[]; hasMore: boolean }
     /** The blocked or ignored messages group shown open, by its oldest message (revealedMessageId). One at a time. */
     revealedId?: string
 }

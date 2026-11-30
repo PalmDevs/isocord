@@ -269,10 +269,9 @@ private fun ChatListContent(
               }
               highlight.flash(jumpTarget)
             }
-            // A detached window has to load the newest page first; JS then asks for the scroll itself.
-            hasNewer -> {
-              onJumpToPresent()
-              scope.launch { jump.run { state.leaveForPresent(jump.fade) { snapshotFlow { detached }.first { !it } } } }
+            // A detached window has to give way to the newest rows first; JS then asks for the scroll itself.
+            hasNewer -> scope.launch {
+              jump.run { state.leaveForPresent(jump.fade, onJumpToPresent) { snapshotFlow { detached }.first { !it } } }
             }
             else -> scope.launch { jump.run { state.scrollToRow(center = false, scrollMargin, jump.fade) { 0 } } }
           }

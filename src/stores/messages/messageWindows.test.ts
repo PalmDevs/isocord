@@ -11,7 +11,9 @@ const { addPendingMessage, messagesStore, setAtBottom } = await import(
 )
 const {
     jumpToMessage,
+    jumpToPresent,
     loadMessages,
+    loadNewerMessages,
     nearestMessageIndex,
     refreshExpiredHistory,
 } = await import('./messageWindows')
@@ -74,7 +76,8 @@ function chat(
         } satisfies Partial<MessagesState>)
     const receive = (id: number) =>
         handlers.get('MESSAGE_CREATE')?.(message(id))
-    return { session, requests, channel, loaded, receive }
+    const emit = (type: string, event: unknown) => handlers.get(type)?.(event)
+    return { session, requests, channel, loaded, receive, emit }
 }
 
 test('a new message at the bottom drops the oldest past 100, which load again', () => {
@@ -252,4 +255,87 @@ test('an embed of a proxied external image never counts as expired', async () =>
     refreshExpiredHistory(session, CHANNEL)
     await loadMessages(session, CHANNEL)
     expect(requests.length).toBe(0)
+})
+
+const ids = (messages: Message[] | undefined) =>
+    messages?.map(({ id }) => Number(id))
+
+test('a jump back to the present needs no request and has what came meanwhile', async () => {
+    const { session, requests, channel, loaded, receive, emit } = chat(() =>
+        range(101, 125),
+    )
+    loaded(range(901, 940), true)
+    await jumpToMessage(session, CHANNEL, '113')
+    expect(channel()?.hasMoreAfter).toBe(true)
+    receive(941)
+    emit('MESSAGE_DELETE', { id: '940', channel_id: CHANNEL })
+    emit('MESSAGE_UPDATE', {
+        id: '939',
+        channel_id: CHANNEL,
+        content: 'edited',
+    })
+    // The window itself is left alone.
+    expect(ids(channel()?.messages)).toEqual(ids(range(101, 125)))
+    await jumpToPresent(session, CHANNEL)
+    expect(requests.length).toBe(1)
+    expect(ids(channel()?.messages)).toEqual([
+        941,
+        ...(ids(range(916, 939)) ?? []),
+    ])
+    expect(channel()?.messages[1]?.content).toBe('edited')
+    expect(channel()?.hasMoreAfter).toBe(false)
+    expect(channel()?.hasMore).toBe(true)
+    expect(channel()?.present).toBeUndefined()
+})
+
+test('a second jump keeps the present, a message sent from the window goes with it', async () => {
+    const { session, channel, loaded } = chat(({ around }) =>
+        around === '113' ? range(101, 125) : range(201, 225),
+    )
+    loaded(range(901, 910))
+    await jumpToMessage(session, CHANNEL, '113')
+    await jumpToMessage(session, CHANNEL, '213')
+    addPendingMessage(session, { ...message(999), nonce: '999' })
+    await jumpToPresent(session, CHANNEL)
+    expect(ids(channel()?.messages)).toEqual([
+        999,
+        ...(ids(range(901, 910)) ?? []),
+    ])
+    expect(channel()?.messages[0]?.state).toBe('sending')
+    expect(channel()?.hasMore).toBe(false)
+})
+
+test('a present with possible gaps is not trusted', async () => {
+    const { session, requests, channel, loaded } = chat(({ around }) =>
+        around ? range(101, 125) : range(951, 960),
+    )
+    loaded(range(901, 910))
+    await jumpToMessage(session, CHANNEL, '113')
+    // A reconnect that could not resume.
+    const store = session.get(messagesStore)
+    store.setState(state => ({
+        channels: Object.fromEntries(
+            Object.entries(state.channels).map(([id, value]) => [
+                id,
+                { ...value, stale: true },
+            ]),
+        ),
+    }))
+    await jumpToMessage(session, CHANNEL, '1')
+    expect(channel()?.present).toBeUndefined()
+    await jumpToPresent(session, CHANNEL)
+    expect(requests.length).toBe(3)
+    expect(ids(channel()?.messages)).toEqual(ids(range(951, 960)))
+})
+
+test('scrolling down to the present forgets the kept one', async () => {
+    const { session, channel, loaded } = chat(({ around }) =>
+        around ? range(101, 125) : range(126, 130),
+    )
+    loaded(range(126, 130))
+    await jumpToMessage(session, CHANNEL, '113')
+    expect(channel()?.present).toBeDefined()
+    await loadNewerMessages(session, CHANNEL)
+    expect(channel()?.hasMoreAfter).toBe(false)
+    expect(channel()?.present).toBeUndefined()
 })

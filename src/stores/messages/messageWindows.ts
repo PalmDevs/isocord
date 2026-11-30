@@ -237,7 +237,12 @@ export async function loadMessages(
             // A detached window (`jumpToPresent`) is replaced the same way; it never holds newer messages.
             const merged = mergeNewest(known, page, loadedBefore)
             // MessagesRenderer fetchMoreBefore: the next page waits for the list to near its top.
-            set({ ...merged, hasMoreAfter: false, stale: false })
+            set({
+                ...merged,
+                hasMoreAfter: false,
+                present: undefined,
+                stale: false,
+            })
             return
         }
         // A new message trimmed the oldest meanwhile: the page no longer joins up. The list asks again.
@@ -260,6 +265,20 @@ export async function loadMessages(
             return
         if (older) windowState(session).failures.set(channelId, Date.now())
         set({ error: true })
+    }
+}
+
+/** Returns what to keep of the present when a detached window replaces `channel`. None when it may have gaps. */
+function presentOf(
+    channel: ChannelMessages | undefined,
+): ChannelMessages['present'] {
+    if (!channel || channel.stale || channel.error) return undefined
+    if (channel.hasMoreAfter) return channel.present
+    const { messages, hasMore } = channel
+    if (messages.length === 0) return undefined
+    return {
+        messages: messages.slice(0, PAGE_SIZE),
+        hasMore: hasMore || messages.length > PAGE_SIZE,
     }
 }
 
@@ -302,9 +321,15 @@ export async function jumpToMessage(
             return 'missing'
         }
         upsertUsers(session, messages)
+        const edges = aroundEdges(messages, index)
+        const before = store.getState().channels[channelId]
         patchChannel(session, channelId, {
             messages,
-            ...aroundEdges(messages, index),
+            ...edges,
+            present:
+                edges.hasMoreAfter && !current?.error
+                    ? presentOf(before)
+                    : undefined,
             stale: false,
         })
         return 'loaded'
@@ -348,6 +373,7 @@ export async function loadNewerMessages(
                 ...known,
             ].sort((a, b) => compareSnowflakes(b.id, a.id)),
             hasMoreAfter: page.length === PAGE_SIZE,
+            ...(page.length === PAGE_SIZE ? {} : { present: undefined }),
         })
     } catch {
         if (windowGeneration(session, channelId) !== generation) return
@@ -356,7 +382,10 @@ export async function loadNewerMessages(
     }
 }
 
-/** Leaves a detached window: the newest page replaces it (see `loadMessages`). */
+/**
+ * ChannelMessages.jumpToPresent: leaves a detached window for the present kept beside it. Without one that can be
+ * trusted, the newest page is loaded and replaces it (see `loadMessages`).
+ */
 export async function jumpToPresent(
     session: Session,
     channelId: string,
@@ -365,6 +394,25 @@ export async function jumpToPresent(
     if (!current?.hasMoreAfter) return
     // Requests for the window are discarded; the window stays on screen until the newest page arrives.
     replaceWindow(session, channelId)
+    const { present } = current
+    if (
+        present &&
+        !current.stale &&
+        !present.messages.some(hasExpiredAttachmentUrl)
+    ) {
+        const ids = new Set(present.messages.map(message => message.id))
+        // A message sent from the window goes with the user.
+        const sending = current.messages.filter(
+            message => message.state !== undefined && !ids.has(message.id),
+        )
+        patchChannel(session, channelId, {
+            messages: [...sending, ...present.messages],
+            hasMore: present.hasMore,
+            hasMoreAfter: false,
+            present: undefined,
+        })
+        return
+    }
     patchChannel(session, channelId, { stale: true })
     await loadMessages(session, channelId)
 }

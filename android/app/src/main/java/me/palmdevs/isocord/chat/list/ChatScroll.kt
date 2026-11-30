@@ -166,25 +166,44 @@ suspend fun LazyListState.scrollToRow(center: Boolean, margin: Float, fade: Chat
 }
 
 /** A far scroll's first leg: one viewport [direction]wards while the list fades out. */
-private suspend fun LazyListState.leave(direction: Float, fade: ChatJumpFade, fadeMs: Int = LEG_ONE_MS) = coroutineScope {
+private suspend fun LazyListState.leave(
+  direction: Float,
+  fade: ChatJumpFade,
+  fadeMs: Int = LEG_ONE_MS,
+  alpha: Float = 0f,
+) = coroutineScope {
   val viewport = (layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset).toFloat()
-  launch { fade.hide(fadeMs) }
+  launch { fade.hide(fadeMs, alpha) }
   animateScrollBy(direction * viewport, tween(LEG_ONE_MS, easing = LinearEasing))
 }
 
-/** A jump to the present fades faster than a scroll's legs: it also waits for the page in between. */
+/** A jump to the present fades faster than a scroll's legs, and not all the way: it may wait for the page in between. */
 private const val PRESENT_HIDE_MS = 100
 internal const val PRESENT_SHOW_MS = 140
+internal const val PRESENT_ALPHA = 0.25f
+
+/** When the rows are asked for, so they arrive about as the first leg ends and don't cut it short. */
+private const val PRESENT_REQUEST_MS = 70L
 
 /** The longest a list that left for the present stays hidden. A slower page finds it shown. */
 private const val PRESENT_WAIT_MS = 1_500L
 
 /**
- * Leaves a detached window while the newest page loads, as a far [scrollToRow] starts. [arrived] waits for the page,
- * which replaces the rows and lands with [settleOnNewest].
+ * Leaves a detached window, as a far [scrollToRow] starts, for the present [request] brings. [arrived] waits for it.
+ * It replaces the rows and lands with [settleOnNewest].
  */
-internal suspend fun LazyListState.leaveForPresent(fade: ChatJumpFade, arrived: suspend () -> Unit) = fade.around(PRESENT_SHOW_MS) {
-  leave(direction = -1f, fade, PRESENT_HIDE_MS)
+internal suspend fun LazyListState.leaveForPresent(
+  fade: ChatJumpFade,
+  request: () -> Unit,
+  arrived: suspend () -> Unit,
+) = fade.around(PRESENT_SHOW_MS) {
+  coroutineScope {
+    launch {
+      delay(PRESENT_REQUEST_MS)
+      request()
+    }
+    leave(direction = -1f, fade, PRESENT_HIDE_MS, PRESENT_ALPHA)
+  }
   withTimeoutOrNull(PRESENT_WAIT_MS) { arrived() }
 }
 
@@ -215,11 +234,11 @@ class ChatJumpFade(private val scope: CoroutineScope) {
   val hidden: Boolean get() = alpha < HIDDEN_BELOW
 
   /** Hides the list at once, from the composition that replaces its rows. */
-  fun cut() {
-    alpha = 0f
+  fun cut(to: Float = 0f) {
+    alpha = to
   }
 
-  suspend fun hide(millis: Int) = run(0f, millis)
+  suspend fun hide(millis: Int, to: Float = 0f) = run(to, millis)
 
   suspend fun show(millis: Int = LEG_TWO_MS) = run(1f, millis)
 

@@ -56,9 +56,13 @@ internal fun NewestRowsEffect(
   val replacedWindow = { previous: String? ->
     previous != null && newestKey != null && rows.none { changes.lazyKey(it.key) == previous } && !changes.deletedOnly
   }
-  // Hidden in the frame that gets the new rows, before the effect below runs.
-  SideEffect { if (previousNewest[0] != newestKey && replacedWindow(previousNewest[0])) fade.cut() }
   val previousHasNewer = remember { BooleanArray(1) }
+  // Hidden in the frame that gets the new rows, before the effect below runs.
+  SideEffect {
+    if (previousNewest[0] != newestKey && replacedWindow(previousNewest[0])) {
+      fade.cut(if (previousHasNewer[0] && !hasNewer) PRESENT_ALPHA else 0f)
+    }
+  }
   val scope = rememberCoroutineScope()
   // Positions are only recorded once the first rows have been placed, so the initial (0, 0) can't erase one.
   var positioned by remember { mutableStateOf(false) }

@@ -14,7 +14,13 @@ import type { StoreApi } from 'zustand/vanilla'
 import type { Session } from '../../core/session'
 import type { Message } from '../readStates'
 import type { User } from '../users'
-import type { Attachment, Embed, MessagesState, Reaction } from './messageTypes'
+import type {
+    Attachment,
+    ChannelMessages,
+    Embed,
+    MessagesState,
+    Reaction,
+} from './messageTypes'
 import type { DebouncedReaction, ReactionChange } from './reactionEdits'
 
 export type ReactionEvent = {
@@ -129,6 +135,25 @@ export function setAtBottom(
     }
     if (atBottom) away.delete(channelId)
     else away.add(channelId)
+}
+
+/** Changes a channel's loaded messages, and its present while a detached window is shown. */
+function changeMessages(
+    channel: ChannelMessages,
+    change: (messages: Message[]) => Message[],
+): ChannelMessages {
+    const messages = change(channel.messages)
+    const { present } = channel
+    const newest = present && change(present.messages)
+    if (messages === channel.messages && newest === present?.messages)
+        return channel
+    return {
+        ...channel,
+        messages,
+        ...(present && newest
+            ? { present: { ...present, messages: newest } }
+            : {}),
+    }
 }
 
 /**
@@ -288,13 +313,10 @@ export const messagesStore = defineStore(
             store.setState(state => {
                 let next: Partial<MessagesState> | undefined
                 const channel = state.channels[channelId]
-                const messages = channel && change(channel.messages)
-                if (channel && messages && messages !== channel.messages)
+                const edited = channel && changeMessages(channel, change)
+                if (edited && edited !== channel)
                     next = {
-                        channels: {
-                            ...state.channels,
-                            [channelId]: { ...channel, messages },
-                        },
+                        channels: { ...state.channels, [channelId]: edited },
                     }
                 const shown = state.preview
                 if (shown?.channelId === channelId) {
@@ -323,10 +345,34 @@ export const messagesStore = defineStore(
                 return next
             })
 
-        // A detached window does not reach the present: the message is picked up when the user returns to it.
+        // A detached window does not reach the present: the message joins the present it is kept beside.
+        const receivePresent = (message: Message) =>
+            store.setState(state => {
+                const channel = state.channels[message.channel_id]
+                if (!channel?.present) return state
+                const messages = confirmPending(
+                    channel.present.messages,
+                    message,
+                )
+                const trim = messages.length > MAX_LOADED_MESSAGES
+                return {
+                    channels: {
+                        ...state.channels,
+                        [message.channel_id]: {
+                            ...channel,
+                            present: {
+                                messages: trim
+                                    ? messages.slice(0, MAX_LOADED_MESSAGES)
+                                    : messages,
+                                hasMore: trim || channel.present.hasMore,
+                            },
+                        },
+                    },
+                }
+            })
         dispatch.on('MESSAGE_CREATE', message => {
             if (store.getState().channels[message.channel_id]?.hasMoreAfter)
-                return
+                return receivePresent(message)
             receive(store, session, message.channel_id, messages =>
                 confirmPending(messages, message),
             )
@@ -514,14 +560,9 @@ function editChannel(
     session.get(messagesStore).setState(state => {
         const channel = state.channels[channelId]
         if (!channel) return state
-        const messages = change(channel.messages)
-        if (messages === channel.messages) return state
-        return {
-            channels: {
-                ...state.channels,
-                [channelId]: { ...channel, messages },
-            },
-        }
+        const edited = changeMessages(channel, change)
+        if (edited === channel) return state
+        return { channels: { ...state.channels, [channelId]: edited } }
     })
 }
 
