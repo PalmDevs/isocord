@@ -6,6 +6,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import { RipplePressable } from '../../../design/components/buttons/RipplePressable'
 import { Text } from '../../../design/components/Text'
 import { Icon } from '../../../design/icons/Icon'
+import { useSurfaceColor } from '../../../design/surfaceTint'
 import { t } from '../../../i18n'
 import { FILTERS, filtersFor } from './catalog'
 import type { SearchContext } from '../types'
@@ -57,6 +58,12 @@ export function FilterBar({
 }) {
     const insets = useSafeAreaInsets()
     const { theme } = useUnistyles()
+    // Opaque on a gradient theme: the results scroll under the bar while it rides on the keyboard.
+    const surface = useSurfaceColor(
+        theme.colors.BACKGROUND_BASE_LOW,
+        undefined,
+        null,
+    )
     const [widths, setWidths] = useState<Partial<Record<FilterKind, number>>>(
         {},
     )
@@ -67,7 +74,7 @@ export function FilterBar({
             <View
                 accessibilityRole="toolbar"
                 accessibilityLabel={t('search.filters')}
-                style={styles.bar}
+                style={[styles.bar, { backgroundColor: surface }]}
             >
                 <Text
                     accessibilityRole="header"
@@ -168,7 +175,6 @@ const styles = StyleSheet.create((theme, runtime) => ({
         paddingBottom: runtime.insets.bottom,
         borderTopWidth: 1,
         borderTopColor: theme.colors.BORDER_SUBTLE,
-        backgroundColor: theme.colors.BACKGROUND_BASE_LOW,
     },
     header: {
         paddingHorizontal: theme.space.PX_12,
