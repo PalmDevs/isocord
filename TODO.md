@@ -16,6 +16,7 @@ Design rule (2026-11-17): keep the chat consistent with itself. Use the referenc
   - [ ] Verify on device: the sample sticker and custom emoji ids (some are made up) and that the media loads (picsum.photos, MDN CC0 files).
   - [x] The showcase's `PENDING_TYPES` list is gone; every type is in `MessageType` (2026-11-18).
   - [x] `RichMessage` and `ApiPoll` exported from `rows/rich.ts`; the fixture copies are gone (2026-11-18).
+  - [x] Poll card laid out as poll_recycler_view.xml and poll_text_and_image_answer_view.xml. The result bars had no height in the list, so they never showed. They grow in as results appear. Built 2026-11-30, untested on device.
 
 - Owner's fixes (2026-11-18):
   - [x] Tapping the replied-message preview ripples the whole message (shares the row's interaction source). Built 2026-11-18, untested on device.

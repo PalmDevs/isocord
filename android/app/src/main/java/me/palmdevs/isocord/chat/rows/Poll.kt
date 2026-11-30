@@ -1,5 +1,9 @@
 package me.palmdevs.isocord.chat.rows
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -17,15 +20,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -94,91 +100,121 @@ private fun answerLook(style: String, theme: ChatTheme): AnswerLook = when (styl
   else -> AnswerLook(null, theme.pollBar, Marker.HOLLOW, theme.pollRadio, theme.pollRadioMark)
 }
 
-private val CARD_SHAPE = RoundedCornerShape(8.dp)
+private val CARD_SHAPE = RoundedCornerShape(16.dp)
+private val CARD_PADDING = 16.dp
+/** BORDER_RADIUS and the button corners with the visual refresh. */
 private val ANSWER_SHAPE = RoundedCornerShape(8.dp)
+private val ANSWER_GAP = 8.dp
+private val ANSWER_MIN_HEIGHT = 56.dp
+private val EMOJI_SIZE = 24.dp
 /** PollCheckboxView: a 24dp marker, round (12dp corners) or with 8dp corners for checkboxes. */
 private val MARKER_SIZE = 24.dp
+/** VOTED_TRANSITION_DURATION_MS: a bar growing from nothing. */
+private const val BAR_MS = 1200
+private const val PERCENT = 100f
 
-/** A poll card (PollTextAndImageView): question and prompt, the answers, and the votes line with the actions. */
+/**
+ * A poll card (BasePollWithRecyclerView, poll_recycler_view.xml): question and prompt, the answers, the primary
+ * button over the whole width, and the votes line with Show results.
+ */
 @Composable
 fun PollView(poll: Poll) {
   val theme = LocalChatTheme.current
   val fonts = LocalChatFonts.current
-  val muted = TextStyle(color = theme.textMuted, fontFamily = fonts.sans, fontSize = 12.sp, lineHeight = 16.sp)
   Column(
     Modifier
       .padding(top = 4.dp)
       .fillMaxWidth()
       .background(theme.pollBackground, CARD_SHAPE)
       .border(1.dp, theme.codeBorder, CARD_SHAPE)
-      .padding(12.dp),
+      .padding(CARD_PADDING),
   ) {
     BasicText(
       poll.question,
-      style = TextStyle(color = theme.textStrong, fontFamily = fonts.sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 20.sp),
+      style = TextStyle(color = theme.headingPrimary, fontFamily = fonts.sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 20.sp),
     )
-    poll.hint?.let { BasicText(it, style = muted, modifier = Modifier.padding(top = 2.dp)) }
-    Spacer(Modifier.size(8.dp))
-    poll.answers.forEach { PollAnswerView(it, poll) }
+    poll.hint?.let {
+      BasicText(
+        it,
+        style = TextStyle(color = theme.pollText, fontFamily = fonts.sans, fontSize = 14.sp, lineHeight = 18.sp),
+        modifier = Modifier.padding(top = 8.dp),
+      )
+    }
+    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(ANSWER_GAP)) {
+      poll.answers.forEach { PollAnswerView(it, poll) }
+    }
+    poll.primary?.let { PollActionView(it, Modifier.padding(top = 16.dp).fillMaxWidth()) }
     PollFooter(poll)
   }
 }
 
-/** ImageAndTextAnswerHolder: emoji, label, then the percentage and votes once results show, then the marker. */
+/**
+ * ImageAndTextAnswerHolder (poll_text_and_image_answer_view.xml): emoji, then the label over the percentage and the
+ * votes once results show, then the marker.
+ */
 @Composable
 private fun PollAnswerView(answer: PollAnswer, poll: Poll) {
   val theme = LocalChatTheme.current
-  val fonts = LocalChatFonts.current
   val actions = LocalChatActions.current
   val look = answerLook(answer.style, theme)
-  val label = TextStyle(color = theme.headingPrimary, fontFamily = fonts.sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp)
   val url = answer.url
-  Box(
+  Row(
     Modifier
-      .padding(bottom = 6.dp)
       .fillMaxWidth()
+      .heightIn(min = ANSWER_MIN_HEIGHT)
       .clip(ANSWER_SHAPE)
       .background(theme.pollAnswerBackground)
+      .resultBar(poll.showResults, answer.percent, look.bar)
       .then(if (look.border != null) Modifier.border(1.dp, look.border, ANSWER_SHAPE) else Modifier)
-      .then(if (url != null) Modifier.chatPress(onClick = { actions.onLinkPress(url) }) else Modifier),
+      .then(if (url != null) Modifier.chatPress(onClick = { actions.onLinkPress(url) }) else Modifier)
+      .padding(horizontal = 16.dp, vertical = 10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
-    if (poll.showResults) ResultBar(answer.percent, look.bar)
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-      if (answer.emojiUrl != null) {
-        AsyncImage(model = answer.emojiUrl, contentDescription = answer.emoji, modifier = Modifier.padding(end = 8.dp).size(20.dp))
-      } else if (answer.emoji != null) {
-        BasicText(answer.emoji, style = TextStyle(fontSize = 17.sp, lineHeight = 20.sp), modifier = Modifier.padding(end = 8.dp))
-      }
-      BasicText(answer.text, style = label, modifier = Modifier.weight(1f))
-      if (poll.showResults) {
-        BasicText("${answer.percent}%", style = label.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(start = 8.dp))
-        BasicText(answer.votes, style = label.copy(fontWeight = FontWeight.Medium), modifier = Modifier.padding(start = 8.dp))
-      }
-      AnswerMarker(look, if (poll.interaction == CHECKBOX) 8.dp else MARKER_SIZE / 2, Modifier.padding(start = 8.dp))
+    if (answer.emojiUrl != null) {
+      AsyncImage(model = answer.emojiUrl, contentDescription = answer.emoji, modifier = Modifier.size(EMOJI_SIZE))
+    } else if (answer.emoji != null) {
+      BasicText(answer.emoji, style = TextStyle(fontSize = 20.sp, lineHeight = 24.sp))
     }
+    Column(Modifier.weight(1f)) {
+      AnswerText(answer, poll.showResults)
+    }
+    AnswerMarker(look, if (poll.interaction == CHECKBOX) 8.dp else MARKER_SIZE / 2)
   }
 }
 
-/** The percentage bar from the leading edge, behind the answer's row. */
+/** The label, over "50%  3 votes" once results show. */
 @Composable
-private fun ResultBar(percent: Int, color: Color) {
-  Box(
-    Modifier
-      .fillMaxHeight()
-      .layout { measurable, constraints ->
-        val width = (constraints.maxWidth * percent / 100f).toInt()
-        val p = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-        layout(p.width, p.height) { p.place(0, 0) }
-      }
-      .background(color),
+private fun AnswerText(answer: PollAnswer, showResults: Boolean) {
+  val text = TextStyle(color = LocalChatTheme.current.textDefault, fontFamily = LocalChatFonts.current.sans)
+  BasicText(answer.text, style = text.copy(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp))
+  if (!showResults) return
+  val result = text.copy(fontSize = 12.sp, lineHeight = 16.sp)
+  Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    BasicText("${answer.percent}%", style = result.copy(fontWeight = FontWeight.Bold))
+    BasicText(answer.votes, style = result.copy(fontWeight = FontWeight.Medium))
+  }
+}
+
+/**
+ * The percentage bar from the left edge, behind the answer. Grows as results come up or votes come in. The reference
+ * only animates it for the user's own vote.
+ */
+@Composable
+private fun Modifier.resultBar(shown: Boolean, percent: Int, color: Color): Modifier {
+  val share by animateFloatAsState(
+    targetValue = if (shown) percent / PERCENT else 0f,
+    animationSpec = if (shown) tween(BAR_MS, easing = FastOutSlowInEasing) else snap(),
+    label = "pollBar",
   )
+  return drawBehind { drawRect(color, size = Size(size.width * share, size.height)) }
 }
 
 /** PollCheckboxView.configure. NONE keeps the space empty (INVISIBLE). */
 @Composable
-private fun AnswerMarker(look: AnswerLook, corner: Dp, modifier: Modifier) {
+private fun AnswerMarker(look: AnswerLook, corner: Dp) {
   val shape = RoundedCornerShape(corner)
-  val base = modifier.size(MARKER_SIZE)
+  val base = Modifier.size(MARKER_SIZE)
   when (look.marker) {
     Marker.NONE -> Spacer(base)
     // A 2dp ring.
@@ -206,19 +242,16 @@ private fun Checkmark(look: AnswerLook, shape: RoundedCornerShape, modifier: Mod
   }
 }
 
-/** The votes line and Show results at the start, the primary button at the end. */
+/** The votes line at the start, Show results at the end. */
 @Composable
 private fun PollFooter(poll: Poll) {
   Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(8.dp),
-    modifier = Modifier.padding(top = 2.dp).fillMaxWidth(),
+    modifier = Modifier.padding(top = 16.dp).fillMaxWidth(),
   ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-      poll.secondary?.let { PollActionView(it) }
-      poll.tertiary?.let { PollActionView(it) }
-    }
-    poll.primary?.let { PollActionView(it) }
+    Box(Modifier.weight(1f)) { poll.secondary?.let { PollActionView(it) } }
+    poll.tertiary?.let { PollActionView(it) }
   }
 }
 
@@ -227,7 +260,7 @@ private fun PollFooter(poll: Poll) {
  * (8dp corners) in the primary or secondary control colours. A button without a link is drawn disabled.
  */
 @Composable
-private fun PollActionView(action: PollAction) {
+private fun PollActionView(action: PollAction, modifier: Modifier = Modifier) {
   val theme = LocalChatTheme.current
   val fonts = LocalChatFonts.current
   val actions = LocalChatActions.current
@@ -240,26 +273,29 @@ private fun PollActionView(action: PollAction) {
       BasicText(
         action.label,
         maxLines = 1,
-        style = text.copy(color = if (primary) theme.controlPrimaryText else theme.controlSecondaryText, fontWeight = FontWeight.Medium),
-        modifier = Modifier
+        style = text.copy(
+          color = if (primary) theme.controlPrimaryText else theme.controlSecondaryText,
+          fontWeight = FontWeight.Medium,
+          textAlign = TextAlign.Center,
+        ),
+        modifier = modifier
           .alpha(if (url == null) 0.5f else 1f)
-          .heightIn(min = 32.dp)
-          .clip(CARD_SHAPE)
+          .clip(ANSWER_SHAPE)
           .background(if (primary) theme.controlPrimary else theme.controlSecondary)
           .then(press)
-          .padding(horizontal = 12.dp, vertical = 7.dp),
+          .padding(horizontal = 12.dp, vertical = 8.dp),
       )
     }
     "textButton" -> BasicText(
       action.label,
       maxLines = 1,
       style = text.copy(color = theme.pollTextButton, fontWeight = FontWeight.SemiBold),
-      modifier = Modifier.clip(RoundedCornerShape(4.dp)).then(press),
+      modifier = modifier.clip(RoundedCornerShape(4.dp)).then(press),
     )
     else -> BasicText(
       action.label,
       style = text.copy(color = theme.pollText, fontWeight = FontWeight.Medium),
-      modifier = Modifier.clip(RoundedCornerShape(4.dp)).then(press),
+      modifier = modifier.clip(RoundedCornerShape(4.dp)).then(press),
     )
   }
 }

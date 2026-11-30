@@ -189,11 +189,11 @@ export interface PollRow {
     interaction: 'list' | 'radio' | 'checkbox'
     /** canShowVoteCounts: vote counts and bars are drawn. */
     showResults: boolean
-    /** Vote, Remove Vote or Go back to vote, at the end of the footer. */
+    /** Vote, Remove Vote or Go back to vote, over the whole width under the answers. */
     primary?: PollActionRow
     /** "12 votes • 3 hours left" (lists the voters), or "View original message to interact". */
     secondary?: PollActionRow
-    /** "Show results", after the votes line. */
+    /** "Show results", at the end of the votes line. */
     tertiary?: PollActionRow
 }
 
