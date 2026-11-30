@@ -362,7 +362,7 @@ export function mediaActions({
               ]),
         {
             key: 'copyMediaLink',
-            label: t('mediaViewer.copyMediaLink'),
+            label: t('chat.actions.copyMediaLink'),
             icon: 'LinkIcon',
             onPress: () => copyMediaLink(source.file),
         },

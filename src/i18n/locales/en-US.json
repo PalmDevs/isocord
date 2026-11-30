@@ -657,6 +657,7 @@
   "chat.actions.copyLink": "Copy Message Link",
   "chat.actions.copyId": "Copy Message ID",
   "chat.actions.saveMedia": "Save Media",
+  "chat.actions.copyMediaLink": "Copy Media Link",
   "chat.actions.openMediaLink": "Open Media Link",
   "chat.actions.copyProxiedMediaLink": "Copy Proxied Media Link",
   "chat.actions.removeAllReactions": "Remove All Reactions",
