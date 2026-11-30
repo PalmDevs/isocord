@@ -3,7 +3,7 @@ import { joinBlocker, reachedChannelLimit } from '../joinChecks'
 import { rtcStore } from '../rtc'
 import { watchStream } from '../streamActions'
 import { openMaxCapacityAlert, openNoJoinPermissionsAlert } from './joinAlerts'
-import { openPreJoin, preJoinStore } from './preJoinStore'
+import { openPreJoin } from './preJoinStore'
 import type { Session } from '../../../core/session'
 
 /**
@@ -36,9 +36,9 @@ export function joinFromPreJoin(
 }
 
 /**
- * VoiceChannel's press. The first tap on a channel we are not in opens the pre-join card (openGuildVoiceModal). A
- * second tap on the same channel joins, like Join Voice. A tap on the channel we are in does nothing, and on our
- * dropped call there it rejoins like Join Voice.
+ * VoiceChannel's press. A tap on a channel we are not in opens the pre-join card (openGuildVoiceModal), which is the
+ * only way in: unlike the reference, a second tap doesn't join. A tap on the channel we are in does nothing, and on
+ * our dropped call there it rejoins like Join Voice.
  */
 export function tapVoiceChannel(
     session: Session,
@@ -50,11 +50,6 @@ export function tapVoiceChannel(
         if (rtc.connection === 'disconnected')
             joinFromPreJoin(session, guildId, channelId)
         else void selectVoiceChannel(session, guildId, channelId)
-        return
-    }
-    const preJoin = session.get(preJoinStore).getState()
-    if (preJoin.channelId === channelId && !preJoin.closing) {
-        joinFromPreJoin(session, guildId, channelId)
         return
     }
     openPreJoin(session, guildId, channelId)

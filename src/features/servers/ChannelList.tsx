@@ -160,7 +160,7 @@ function useChannelPress(guildId: string, id: string) {
     const { openChat } = useServersPanels()
     const onPress = () => {
         const type = session.get(channelsStore).getState().channels[id]?.type
-        // VoiceChannel's press: the pre-join card first, then a second tap joins.
+        // VoiceChannel's press: the pre-join card.
         if (type === ChannelType.GUILD_VOICE) {
             tapVoiceChannel(session, guildId, id)
             return

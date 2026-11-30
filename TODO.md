@@ -447,6 +447,7 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 - [x] "(edited)" was missing when a message ended in a code block; it now goes on its own line below the block. With no text at all (attachments only), the label still isn't shown.
 - [ ] Send button: no pressed colour blend (static brand background over Button's animated colour), no ripple (Button has none; the reference scales), ChatInputActionButtonTransitionItem bounce not ported.
 - [x] Invite card banner: the server's picked colour, else its icon's (Palette, as ColorCutQuantizer). The banner image also shows for a server that isn't discoverable and picked no colour, and for one without a profile (departures), over the gradient. Built 2026-11-30, untested on device.
+- [x] A second tap on a voice channel no longer joins. Built 2026-11-30, untested on device.
 
 ### Fixes (2026-11-16), built, not installed or seen on a device
 - [x] Category rail (expression picker, add-reaction sheet): its system bar inset shrinks with the keyboard (`keyboard.progress`), so the rail sits right on the keyboard while searching. In the composer panel the keyboard still covers the rail and the grid's bottom while its search has focus.
