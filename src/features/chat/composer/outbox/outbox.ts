@@ -16,6 +16,7 @@ import { channelsStore } from '../../../../stores/channels/channels'
 import {
     addPendingMessage,
     confirmPendingMessage,
+    findMessage,
     messagesStore,
     removePendingMessage,
     setPendingState,
@@ -24,6 +25,10 @@ import { jumpToPresent } from '../../../../stores/messages/messageWindows'
 import { usersStore } from '../../../../stores/users'
 import { clearAttachments, uploadAll, uploadsStore } from '../../../upload'
 import { toast } from '../toast'
+import {
+    ALLOWED_MENTION_PARSE,
+    allowedMentionsForEdit,
+} from './allowedMentions'
 import type { Session } from '../../../../core/session'
 import type {
     Attachment,
@@ -32,6 +37,7 @@ import type {
 } from '../../../../stores/messages/messageTypes'
 import type { Message } from '../../../../stores/readStates'
 import type { MessageAttachment, PendingAttachment } from '../../../upload'
+import type { AllowedMentions } from './allowedMentions'
 
 /** What a reply points at. */
 export interface ReplyTarget {
@@ -68,7 +74,7 @@ interface SendBody {
         channel_id: string
         guild_id?: string
     }
-    allowed_mentions?: { parse: string[]; replied_user: boolean }
+    allowed_mentions?: AllowedMentions
 }
 
 /** A session's sends in flight. */
@@ -219,7 +225,7 @@ function sendBody(
     // Replying without a ping still lets the message mention whoever it writes out.
     if (!reply.shouldMention)
         body.allowed_mentions = {
-            parse: ['users', 'roles', 'everyone'],
+            parse: ALLOWED_MENTION_PARSE,
             replied_user: false,
         }
     return body
@@ -331,6 +337,26 @@ export function discardMessage(
     removePendingMessage(session, channelId, nonce)
 }
 
+/** editMessage's request body: the text, and the mentions that keep the reply's ping as it was. */
+function editBody(
+    session: Session,
+    channelId: string,
+    edited: Message,
+    content: string,
+): { content: string; allowed_mentions?: AllowedMentions } {
+    const state = session.get(messagesStore).getState()
+    // The message as it is now: the one the edit began on may predate a MESSAGE_UPDATE.
+    const message = findMessage(state, channelId, edited.id) ?? edited
+    const referencedId = message.message_reference?.message_id
+    const referenced =
+        message.referenced_message ??
+        (referencedId && message.referenced_message !== null
+            ? findMessage(state, channelId, referencedId)
+            : undefined)
+    const allowed = allowedMentionsForEdit(message, referenced)
+    return allowed ? { content, allowed_mentions: allowed } : { content }
+}
+
 /**
  * Saves an edit. The new content arrives with MESSAGE_UPDATE. Resolves false while the edit is already saving, or
  * when the server refused it (toasted). Unchanged content saves nothing and resolves true.
@@ -348,7 +374,7 @@ export async function saveEdit(
     try {
         await session.rest.patch(
             Endpoint.channelMessage(channelId, message.id),
-            { body: { content } },
+            { body: editBody(session, channelId, message, content) },
         )
         return true
     } catch {
