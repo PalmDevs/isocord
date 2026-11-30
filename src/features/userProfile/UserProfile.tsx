@@ -10,6 +10,7 @@ import { t } from '../../i18n'
 import { membersStore } from '../../stores/members'
 import { fetchUserProfile } from '../../stores/userProfiles'
 import { isNonUserBot } from '../../stores/users'
+import { PrivateNotice } from './PrivateNotice'
 import { ProfileActions } from './ProfileActions'
 import { ProfileActivity } from './ProfileActivity'
 import { ProfileBadges } from './ProfileBadges'
@@ -115,6 +116,7 @@ function ProfileContent({
             </View>
             {afterIdentity}
             <RemediatedNotice userId={user.id} />
+            {profile?.private ? <PrivateNotice username={view.name} /> : null}
             <ProfileActions user={user} />
             {/* UserProfileActivity: the voice card comes before the activities. */}
             <ProfileVoiceSettings userId={user.id} />

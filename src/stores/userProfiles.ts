@@ -55,6 +55,8 @@ export interface UserProfile {
     connected_accounts?: ConnectedAccount[]
     mutual_guilds?: MutualGuild[]
     mutual_friends?: User[]
+    /** The user hides their profile from those who are not friends (DisplayProfile.private). */
+    private?: boolean
     premium_type?: number | null
     premium_since?: string | null
 }

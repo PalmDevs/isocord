@@ -1103,6 +1103,7 @@
   "userProfile.addFriend": "Add Friend",
   "userProfile.friends": "Friends",
   "userProfile.pending": "Pending",
+  "userProfile.private": "{username}'s profile is private, so some info is hidden. Add them as a friend to see more.",
   "userProfile.accept": "Accept",
   "userProfile.removeFriend": "Remove Friend",
   "userProfile.removeFriendBody": "Are you sure you want to remove {name} from your friends?",
