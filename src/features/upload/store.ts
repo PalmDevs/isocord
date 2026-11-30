@@ -31,6 +31,7 @@ export type AttachmentError =
 export interface PendingAttachment {
     /** Ties the item to its native work and to the pending list. */
     id: string
+    /** The list it was added to. */
     channelId: string
     /** Shows the picked file: the uri it came from. */
     previewUri: string
@@ -147,19 +148,24 @@ function tasksOf(session: Session): Map<string, Task> {
     return tasks
 }
 
+/** Returns the key of the list that holds a file. A sent file's list moves to its pending message. */
+const listOf = (state: UploadsState, id: string) =>
+    Object.keys(state.channels).find(key =>
+        state.channels[key]?.some(item => item.id === id),
+    )
+
 function patch(
     session: Session,
-    channelId: string,
     id: string,
     changes: Partial<PendingAttachment>,
 ) {
     session.get(uploadsStore).setState(state => {
-        const list = state.channels[channelId]
-        if (!list?.some(item => item.id === id)) return state
+        const key = listOf(state, id)
+        if (key === undefined) return state
         return {
             channels: {
                 ...state.channels,
-                [channelId]: list.map(item =>
+                [key]: (state.channels[key] ?? []).map(item =>
                     item.id === id ? { ...item, ...changes } : item,
                 ),
             },
@@ -167,19 +173,18 @@ function patch(
     })
 }
 
-function find(session: Session, channelId: string, id: string) {
-    return session
-        .get(uploadsStore)
-        .getState()
-        .channels[channelId]?.find(item => item.id === id)
+function find(session: Session, id: string) {
+    const state = session.get(uploadsStore).getState()
+    const key = listOf(state, id)
+    return key === undefined
+        ? undefined
+        : state.channels[key]?.find(item => item.id === id)
 }
 
 /** Follows the native upload progress of the session's files until it ends. Ids of other sessions' files are not found. */
 function listenForProgress(session: Session): () => void {
     return Uploader.onProgress(event => {
-        const channelId = event.id.split(wire.idSeparator)[0]
-        if (!channelId) return
-        const item = find(session, channelId, event.id)
+        const item = find(session, event.id)
         if (!item) return
         // Each phase counts on its own scale; a late event of the finished one must not move the bar back.
         const phase =
@@ -189,7 +194,7 @@ function listenForProgress(session: Session): () => void {
                   ? wire.phaseUpload
                   : undefined
         if (event.phase !== phase) return
-        patch(session, channelId, event.id, {
+        patch(session, event.id, {
             progress: event.total > 0 ? event.done / event.total : 0,
         })
     })
@@ -268,23 +273,18 @@ function errorCode(error: unknown): string {
     return 'no code'
 }
 
-function fail(session: Session, channelId: string, id: string, error: unknown) {
+function fail(session: Session, id: string, error: unknown) {
     const kind = errorKind(error)
     // Not the message: native errors can contain the file's URI or path.
     log.warn(`Attachment failed (${kind}, ${errorCode(error)})`)
-    patch(session, channelId, id, { state: 'error', error: kind })
+    patch(session, id, { state: 'error', error: kind })
 }
 
-async function run(
-    session: Session,
-    channelId: string,
-    id: string,
-    task: Task,
-) {
-    const item = find(session, channelId, id)
+async function run(session: Session, id: string, task: Task) {
+    const item = find(session, id)
     if (!item) return
     try {
-        patch(session, channelId, id, {
+        patch(session, id, {
             state: 'preparing',
             progress: 0,
             error: undefined,
@@ -298,7 +298,7 @@ async function run(
         } catch (error) {
             if (errorCode(error) === wire.errorCancelled) return
             log.warn(`Preparing an attachment failed (${errorCode(error)})`)
-            patch(session, channelId, id, {
+            patch(session, id, {
                 state: 'error',
                 error: 'unreadable',
             })
@@ -311,13 +311,13 @@ async function run(
             return
         }
         if (prepared.size > task.maxFileSize) {
-            patch(session, channelId, id, {
+            patch(session, id, {
                 state: 'error',
                 error: 'too_large',
             })
             return
         }
-        patch(session, channelId, id, {
+        patch(session, id, {
             filename: prepared.filename,
             mimeType: prepared.mimeType,
             size: prepared.size,
@@ -330,25 +330,24 @@ async function run(
     } catch (error) {
         if (task.removed) return
         if (errorCode(error) === wire.errorCancelled) return
-        fail(session, channelId, id, error)
+        fail(session, id, error)
         return
     }
-    if (!task.defer) await upload(session, channelId, id, task, channelId)
+    if (!task.defer) await upload(session, id, task, item.channelId)
 }
 
 /** Sends a prepared file to Discord's storage, with an upload url issued for `target`. */
 async function upload(
     session: Session,
-    channelId: string,
     id: string,
     task: Task,
     targetChannelId: string,
 ) {
-    const item = find(session, channelId, id)
+    const item = find(session, id)
     const uri = task.uploadUri
     if (!item || !uri) return
     try {
-        patch(session, channelId, id, { state: 'uploading', progress: 0 })
+        patch(session, id, { state: 'uploading', progress: 0 })
         const target = await requestUploadUrl(session, targetChannelId, item)
         if (task.removed) {
             session.rest
@@ -356,7 +355,7 @@ async function upload(
                 .catch(() => {})
             return
         }
-        patch(session, channelId, id, {
+        patch(session, id, {
             uploadedFilename: target.upload_filename,
         })
         await Uploader.upload(
@@ -367,11 +366,11 @@ async function upload(
             item.size,
         )
         log.info(`Uploaded an attachment of ${item.size} bytes`)
-        patch(session, channelId, id, { state: 'uploaded', progress: 1 })
+        patch(session, id, { state: 'uploaded', progress: 1 })
     } catch (error) {
         if (task.removed) return
         if (errorCode(error) === wire.errorCancelled) return
-        fail(session, channelId, id, error)
+        fail(session, id, error)
     }
 }
 
@@ -383,7 +382,7 @@ function start(
 ) {
     const task: Task = { done: Promise.resolve(), maxFileSize, defer }
     tasksOf(session).set(item.id, task)
-    task.done = run(session, item.channelId, item.id, task)
+    task.done = run(session, item.id, task)
 }
 
 /**
@@ -453,22 +452,22 @@ export function addAttachments(
 }
 
 /** Drops the file; stops it if running, and tells Discord to forget an upload already made. */
-export function removeAttachment(
-    session: Session,
-    channelId: string,
-    id: string,
-) {
-    const item = find(session, channelId, id)
+export function removeAttachment(session: Session, id: string) {
+    const item = find(session, id)
     const tasks = tasksOf(session)
     const task = tasks.get(id)
-    session.get(uploadsStore).setState(state => ({
-        channels: {
-            ...state.channels,
-            [channelId]: (state.channels[channelId] ?? []).filter(
-                other => other.id !== id,
-            ),
-        },
-    }))
+    session.get(uploadsStore).setState(state => {
+        const key = listOf(state, id)
+        if (key === undefined) return state
+        return {
+            channels: {
+                ...state.channels,
+                [key]: (state.channels[key] ?? []).filter(
+                    other => other.id !== id,
+                ),
+            },
+        }
+    })
     if (task) {
         task.removed = true
         Uploader.cancel(id)
@@ -482,31 +481,21 @@ export function removeAttachment(
     }
 }
 
-export function setSpoiler(
-    session: Session,
-    channelId: string,
-    id: string,
-    spoiler: boolean,
-) {
-    patch(session, channelId, id, { spoiler })
+export function setSpoiler(session: Session, id: string, spoiler: boolean) {
+    patch(session, id, { spoiler })
 }
 
 export function setDescription(
     session: Session,
-    channelId: string,
     id: string,
     description: string,
 ) {
-    patch(session, channelId, id, { description })
+    patch(session, id, { description })
 }
 
 /** Starts a failed file again from the beginning. */
-export function retryAttachment(
-    session: Session,
-    channelId: string,
-    id: string,
-) {
-    const item = find(session, channelId, id)
+export function retryAttachment(session: Session, id: string) {
+    const item = find(session, id)
     const task = tasksOf(session).get(id)
     if (item?.state !== 'error' || !task) return
     if (task.compressed && task.uploadUri) Uploader.deleteFile(task.uploadUri)
@@ -533,13 +522,7 @@ export async function uploadAll(
         held.map(item => {
             const task = tasks.get(item.id)
             if (item.state !== 'prepared' || !task) return task?.done
-            task.done = upload(
-                session,
-                channelId,
-                item.id,
-                task,
-                targetChannelId,
-            )
+            task.done = upload(session, item.id, task, targetChannelId)
             return task.done
         }),
     )
@@ -560,6 +543,14 @@ export async function uploadAll(
             attachment.waveform = item.waveform
         }
         return attachment
+    })
+}
+
+/** Hands a list's files to another list, such as that of the message they are sent with. Their work goes on. */
+export function moveAttachments(session: Session, from: string, to: string) {
+    session.get(uploadsStore).setState(state => {
+        const { [from]: items, ...rest } = state.channels
+        return items ? { channels: { ...rest, [to]: items } } : state
     })
 }
 

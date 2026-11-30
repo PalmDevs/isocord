@@ -57,7 +57,7 @@ async function sendForward(
         },
     })
     if (content !== '' && !isSlowmoded(session, channelId))
-        await send(session, channelId, { content, silent })
+        send(session, channelId, { content, silent })
 }
 
 /** sendForwards: forwards to every destination at once. Returns those it failed for. */
@@ -120,12 +120,11 @@ export async function sendShares(
                     defer: true,
                 },
             )
-            const sent = await send(session, channelId, {
+            const sent = send(session, channelId, {
                 content,
                 silent,
                 files: key,
             })
-            // A failed upload keeps its list for a retry in the chat; here nothing shows it.
             if (!sent) clearAttachments(session, key)
             return sent
         }),

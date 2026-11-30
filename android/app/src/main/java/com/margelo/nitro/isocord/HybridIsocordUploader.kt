@@ -19,10 +19,11 @@ import kotlinx.coroutines.sync.withPermit
 import me.palmdevs.isocord.upload.MediaPrep
 import me.palmdevs.isocord.upload.UploadEngine
 import me.palmdevs.isocord.upload.UploadFailedException
+import me.palmdevs.isocord.upload.UploadProgress
 
 /** What JS reads from the uploader's ids, rejections and progress events. */
 object UploaderWire {
-  /** An upload id is `<channelId>:<n>`: JS tells a progress event's channel by the text before the separator. */
+  /** An upload id is `<list>:<n>`, the list it was added to and a count. */
   const val ID_SEPARATOR = ":"
   const val ERROR_CANCELLED = "ECANCELLED"
   const val ERROR_FAILED = "EFAILED"
@@ -93,6 +94,7 @@ class HybridIsocordUploader : HybridIsocordUploaderSpec() {
   override fun cancel(id: String) {
     jobs.remove(id)?.cancel()
     engine.cancel(id)
+    UploadProgress.forget(id)
   }
 
   override fun deleteFile(uri: String) = prep.delete(uri)
@@ -131,6 +133,7 @@ class HybridIsocordUploader : HybridIsocordUploaderSpec() {
   }
 
   private fun emit(id: String, phase: String, done: Double, total: Double) {
+    UploadProgress.report(id, compressing = phase == UploaderWire.PHASE_COMPRESS, if (total > 0) (done / total).toFloat() else 0f)
     val event = ProgressEvent(id, phase, done, total)
     for (listener in listeners) listener(event)
   }

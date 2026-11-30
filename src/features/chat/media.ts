@@ -35,6 +35,7 @@ const AUDIO = /\.(mp3|m4a|wav|ogg|opus|flac)$/i
 
 export function attachmentRows(
     attachments: Attachment[] | undefined,
+    uploading = false,
 ): AttachmentRow[] {
     // Thumbnails of other attachments (IS_THUMBNAIL = 1 << 1) are not shown on their own.
     return (attachments ?? [])
@@ -48,6 +49,7 @@ export function attachmentRows(
                 filename.startsWith(SPOILER_FILENAME_PREFIX) ||
                 Boolean((attachment.flags ?? 0) & AttachmentFlag.IS_SPOILER)
             const base = {
+                uploadId: uploading ? attachment.upload_id : undefined,
                 filename: spoiler
                     ? filename.replace(SPOILER_FILENAME_PREFIX, '')
                     : filename,
@@ -61,10 +63,12 @@ export function attachmentRows(
                     : undefined,
             }
             const source = attachment.proxy_url || attachment.url
-            if (width && height && isImageFile(filename)) {
+            // A file of our own may not be measured yet; its tile is square until then.
+            const visual = (width && height) || attachment.upload_id
+            if (visual && isImageFile(filename)) {
                 return { ...base, kind: 'image', url: source }
             }
-            if (width && height && isVideoFile(filename)) {
+            if (visual && isVideoFile(filename)) {
                 // The proxy serves a still frame of a video, so the poster is the same URL.
                 return {
                     ...base,

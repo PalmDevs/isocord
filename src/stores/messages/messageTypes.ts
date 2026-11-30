@@ -17,6 +17,8 @@ export interface Attachment {
     duration_secs?: number
     /** Voice messages: base64 of up to 256 amplitude bytes. */
     waveform?: string
+    /** Only on a pending message's files: the upload's id. */
+    upload_id?: string
 }
 
 export interface EmbedMedia {

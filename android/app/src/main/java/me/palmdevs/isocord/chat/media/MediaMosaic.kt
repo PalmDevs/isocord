@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.BitmapImage
 import coil3.compose.AsyncImage
 import me.palmdevs.isocord.chat.chatPress
 import me.palmdevs.isocord.chat.list.LocalChatActions
@@ -67,6 +69,8 @@ class MediaTile(
   val spoiler: String? = null,
   val description: String? = null,
   val altLabel: String? = null,
+  /** Draws the progress of a file that is uploading. */
+  val upload: (@Composable (Modifier) -> Unit)? = null,
   /** Tapping a still image, with the tile's place in the window ([originOf]) for the media viewer to grow from. */
   val onOpen: ((origin: String) -> Unit)? = null,
   /** Long press, so the message's own menu still opens over its media. */
@@ -229,6 +233,8 @@ private fun MediaTileView(tile: MediaTile, flight: ActiveFlight? = null) {
         model = image,
         contentDescription = tile.description,
         placeholder = placeholder,
+        // The local file stays until the server's copy has loaded.
+        onSuccess = { if (tile.upload != null) fallback = (it.result.image as? BitmapImage)?.bitmap?.asImageBitmap() },
         contentScale = ContentScale.Crop,
         modifier = Modifier.fillMaxSize(),
       )
@@ -237,9 +243,10 @@ private fun MediaTileView(tile: MediaTile, flight: ActiveFlight? = null) {
     if (player != null && !hidden) VideoSurface(player, aspect, Modifier.fillMaxSize())
     if (cover > 0f) TileSpoilerCover(tile.spoiler.orEmpty(), cover)
     if (!hidden) {
-      if (isVideo && !tile.gifv && !state.playing) PlayButton(Modifier.align(Alignment.Center))
+      if (isVideo && !tile.gifv && !state.playing && tile.upload == null) PlayButton(Modifier.align(Alignment.Center))
       tile.altLabel?.let { AltBadge(it, Modifier.align(Alignment.BottomStart)) }
     }
+    tile.upload?.invoke(Modifier.align(Alignment.Center))
   }
 }
 

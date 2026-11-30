@@ -2,7 +2,6 @@ import { uploadsStore } from '../../../upload'
 import { serializeMessage } from '../parsing/parse'
 import { parseContext } from '../parsing/parseContext'
 import { composerStore, endEdit, setReply } from '../state/composerStore'
-import { loadDraft, saveDraft } from './drafts'
 import { fitsLength, saveEdit, send, sendSticker } from './outbox'
 import type { RefObject } from 'react'
 import type { Session } from '../../../../core/session'
@@ -81,13 +80,11 @@ async function startThread(
 /** chatInputCreateThread: the thread is created with or without a first message, which takes the files. */
 async function createThread(sender: Sender, content: string, silent: boolean) {
     const { session, input, drafts, channelId } = sender
-    const created = await startThread(sender, threadId =>
+    const created = await startThread(sender, async threadId =>
         send(session, threadId, {
             content,
             silent,
             files: drafts.draftId(channelId),
-            // The thread exists by now: its first message goes without the files.
-            dropFailedFiles: true,
         }),
     )
     if (created && input.channelId === channelId) drafts.clear(channelId)
@@ -103,36 +100,14 @@ async function finishEdit(sender: Sender, message: Message, content: string) {
 }
 
 /** Sends the text with the channel's reply and files, then clears the draft that was sent. */
-async function sendText(
-    sender: Sender,
-    text: string,
-    content: string,
-    silent: boolean,
-    hasFiles: boolean,
-) {
-    const { session, store, input, drafts, channelId } = sender
+function sendText(sender: Sender, content: string, silent: boolean) {
+    const { session, drafts, channelId } = sender
     const reply = session.get(composerStore).getState().replies[channelId]
-    if (
-        !(await send(session, channelId, {
-            content,
-            silent,
-            reply,
-            files: channelId,
-        }))
-    )
+    if (!send(session, channelId, { content, silent, reply, files: channelId }))
         return
     setReply(session, channelId, null)
-    // Without files nothing was awaited since the text was read, so the input still holds it.
-    if (!hasFiles) return drafts.clear(channelId)
-    // After an upload, text typed while the files went up is a new draft and stays; only the text that was sent is
-    // cleared. The input may show another chat by now: then its text and pending save are left alone.
-    const now = input.channelId === channelId ? await input.flushText() : null
-    if (now === null || input.channelId !== channelId) {
-        if (loadDraft(session, channelId) === text)
-            saveDraft(session, channelId, '', store)
-        return
-    }
-    if (now === text) drafts.clear(channelId)
+    // Nothing was awaited since the text was read, so the input still holds it.
+    drafts.clear(channelId)
 }
 
 /**
@@ -164,7 +139,7 @@ export function createSender(sender: Sender) {
                     ?.length ?? 0) > 0
             if (content.length === 0 && !hasFiles) return
             if (editing) return finishEdit(sender, editing, content)
-            return sendText(sender, text, content, silent, hasFiles)
+            return sendText(sender, content, silent)
         },
 
         // A sticker picked while creating a thread is its first message (ThreadCreationHooks' sendMessage).
@@ -187,7 +162,7 @@ export function createSender(sender: Sender) {
             if (creatingThread) {
                 let sent = false
                 const created = await startThread(sender, async threadId => {
-                    sent = await send(session, threadId, {
+                    sent = send(session, threadId, {
                         content: gif.url,
                         silent: false,
                     })
@@ -211,13 +186,13 @@ export function createSender(sender: Sender) {
                 },
             ]
             if (
-                !(await send(session, channelId, {
+                !send(session, channelId, {
                     content: gif.url,
                     silent: false,
                     reply,
                     previewEmbeds,
                     flightId,
-                }))
+                })
             )
                 return false
             setReply(session, channelId, null)

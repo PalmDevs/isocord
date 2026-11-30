@@ -165,13 +165,7 @@ function MediaSources({ channelId }: ComposerSlotProps) {
     )
 }
 
-function DescriptionAlert({
-    channelId,
-    item,
-}: {
-    channelId: string
-    item: PendingAttachment
-}) {
+function DescriptionAlert({ item }: { item: PendingAttachment }) {
     const session = useSession()
     const [value, setValue] = useState(item.description)
     return (
@@ -193,12 +187,7 @@ function DescriptionAlert({
                     <AlertActionButton
                         text={t('composer.attachment.save')}
                         onPress={() =>
-                            setDescription(
-                                session,
-                                channelId,
-                                item.id,
-                                value.trim(),
-                            )
+                            setDescription(session, item.id, value.trim())
                         }
                     />
                     <AlertActionButton
@@ -267,7 +256,7 @@ function SmallButton({
 
 function AttachmentItem({ item }: { item: PendingAttachment }) {
     const session = useSession()
-    const { channelId, id } = item
+    const { id } = item
     const failed = item.state === 'error'
     const busy = item.state === 'preparing' || item.state === 'uploading'
     return (
@@ -279,9 +268,7 @@ function AttachmentItem({ item }: { item: PendingAttachment }) {
                         <RipplePressable
                             accessibilityRole="button"
                             accessibilityLabel={t('composer.attachment.retry')}
-                            onPress={() =>
-                                retryAttachment(session, channelId, id)
-                            }
+                            onPress={() => retryAttachment(session, id)}
                             style={styles.overlayFill}
                         >
                             <Icon
@@ -315,9 +302,7 @@ function AttachmentItem({ item }: { item: PendingAttachment }) {
                             : 'composer.attachment.spoiler',
                     )}
                     active={item.spoiler}
-                    onPress={() =>
-                        setSpoiler(session, channelId, id, !item.spoiler)
-                    }
+                    onPress={() => setSpoiler(session, id, !item.spoiler)}
                 />
                 <SmallButton
                     icon="PencilIcon"
@@ -326,17 +311,14 @@ function AttachmentItem({ item }: { item: PendingAttachment }) {
                     onPress={() =>
                         openAlert(
                             `attachment-description:${id}`,
-                            <DescriptionAlert
-                                channelId={channelId}
-                                item={item}
-                            />,
+                            <DescriptionAlert item={item} />,
                         )
                     }
                 />
                 <SmallButton
                     icon="CircleXIcon"
                     label={t('composer.attachment.remove')}
-                    onPress={() => removeAttachment(session, channelId, id)}
+                    onPress={() => removeAttachment(session, id)}
                 />
             </View>
         </View>

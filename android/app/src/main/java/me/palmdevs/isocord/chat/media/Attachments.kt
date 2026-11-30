@@ -37,6 +37,7 @@ fun AttachmentList(messageId: String, attachments: List<Attachment>, link: Strin
         spoiler = a.spoiler,
         description = a.description ?: a.filename,
         altLabel = a.altLabel,
+        upload = a.uploadId?.let { id -> { modifier -> UploadOverlay(messageId, id, modifier) } },
         onOpen = { origin -> actions.onLinkPress("${Links.SCHEME}$link/$messageId/$index?${Links.ORIGIN_PARAM}=$origin") },
         onLongPress = { actions.onMediaLongPress(messageId, "${Links.SCHEME}$link/$messageId/$index") },
       )
@@ -53,7 +54,12 @@ fun AttachmentList(messageId: String, attachments: List<Attachment>, link: Strin
       a.kind == "image" || a.kind == "video" -> Unit
       a.kind == "voice" -> VoiceMessage(messageId + a.url, a)
       a.kind == "audio" -> AudioAttachment(messageId + a.url, a, hold)
-      else -> FileAttachment(a, onOpen = { actions.onLinkPress(fileLink) }, onHold = hold)
+      else -> FileAttachment(
+        a,
+        onOpen = { actions.onLinkPress(fileLink) },
+        onHold = hold,
+        upload = a.uploadId?.let { id -> { UploadOverlay(messageId, id) } },
+      )
     }
   }
 }

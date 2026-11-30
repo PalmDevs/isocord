@@ -678,7 +678,10 @@ function messageRow(
         ),
         reply: replyRow(message, env),
         swipe: context.swipeActions?.(message),
-        attachments: attachmentRows(message.attachments),
+        attachments: attachmentRows(
+            message.attachments,
+            message.state === 'sending',
+        ),
         embeds,
         stickers: stickerRows(message.sticker_items),
         addReaction: canAddReaction(message, context),

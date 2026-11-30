@@ -130,6 +130,8 @@ export type ChatLink =
     | { kind: 'addReaction'; messageId: string }
     /** A message that failed to send, by its nonce. */
     | { kind: 'retry'; nonce: string }
+    /** A file of a message whose files upload, by the message's nonce. */
+    | { kind: 'cancelUpload'; nonce: string; uploadId: string }
     /** Channel mentions, message links, reply previews and forward footers. */
     | {
           kind: 'channel'
@@ -358,6 +360,11 @@ export function parseChatLink(url: string): ChatLink | undefined {
             return first ? { kind: 'addReaction', messageId: first } : undefined
         case linkKind.retry:
             return first ? { kind: 'retry', nonce: first } : undefined
+        case linkKind.cancelUpload:
+            // <nonce>/<uploadId>
+            return first && second
+                ? { kind: 'cancelUpload', nonce: first, uploadId: second }
+                : undefined
         case linkKind.channel:
             // <guildId|@me>/<channelId>[/<messageId>][?account=<userId>]
             return second

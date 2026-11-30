@@ -1,4 +1,5 @@
 import { createStore } from 'zustand/vanilla'
+import { compareSnowflakes } from '../../core/discord/snowflake'
 import { defineStore } from '../../core/session'
 import { SECOND } from '../../core/time'
 import { channelsStore } from '../channels/channels'
@@ -13,7 +14,7 @@ import type { StoreApi } from 'zustand/vanilla'
 import type { Session } from '../../core/session'
 import type { Message } from '../readStates'
 import type { User } from '../users'
-import type { Embed, MessagesState, Reaction } from './messageTypes'
+import type { Attachment, Embed, MessagesState, Reaction } from './messageTypes'
 import type { DebouncedReaction, ReactionChange } from './reactionEdits'
 
 export type ReactionEvent = {
@@ -249,7 +250,15 @@ function confirmPending(messages: Message[], message: Message): Message[] {
             (existing, index) =>
                 index !== pending && existing.id !== message.id,
         )
-        const at = Math.min(pending, rest.length)
+        const held = Math.min(pending, rest.length)
+        // A message whose files took a while is newer than the messages that came in meanwhile: it goes above them.
+        const passed = rest.findIndex(
+            (other, index) =>
+                index < held &&
+                other.state === undefined &&
+                compareSnowflakes(other.id, message.id) < 0,
+        )
+        const at = passed === -1 ? held : passed
         return [...rest.slice(0, at), resolved, ...rest.slice(at)]
     }
     const existingIndex = messages.findIndex(
@@ -613,6 +622,22 @@ export function setPendingState(
         messages.map(message =>
             message.state && String(message.nonce) === nonce
                 ? { ...message, state }
+                : message,
+        ),
+    )
+}
+
+/** Replaces a pending message's attachments, after one was taken off it. */
+export function setPendingAttachments(
+    session: Session,
+    channelId: string,
+    nonce: string,
+    attachments: Attachment[],
+): void {
+    editChannel(session, channelId, messages =>
+        messages.map(message =>
+            message.state && String(message.nonce) === nonce
+                ? { ...message, attachments }
                 : message,
         ),
     )

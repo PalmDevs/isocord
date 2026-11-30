@@ -24,6 +24,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.Options
 import coil3.request.crossfade
 import coil3.size.pxOrElse
+import coil3.video.VideoFrameDecoder
 import com.facebook.react.modules.network.OkHttpClientProvider
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
@@ -89,6 +90,8 @@ internal fun buildImageLoader(context: PlatformContext): ImageLoader =
       add(OkHttpNetworkFetcherFactory(callFactory = { OkHttpClientProvider.getOkHttpClient() }))
       add(ProxyImageMapper())
       add(ApngDecoder.Factory())
+      // The stills of local videos, for files that are uploading.
+      add(VideoFrameDecoder.Factory())
       add(if (Build.VERSION.SDK_INT >= 28) AnimatedImageDecoder.Factory() else GifDecoder.Factory())
     }
     .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.25).build() }

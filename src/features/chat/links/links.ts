@@ -21,7 +21,7 @@ import { chatGesturesStore } from '../../../stores/settings/chatGestures'
 import { handleTapCall } from '../../calls/tapCall'
 import { openMediaViewer } from '../../mediaViewer/store'
 import { tapVoiceChannel } from '../../voice/prejoin/preJoinActions'
-import { retryMessage } from '../composer/outbox/outbox'
+import { cancelUpload, retryMessage } from '../composer/outbox/outbox'
 import { toast } from '../composer/toast'
 import { handleHeaderPress, openUserProfile } from '../headerActions'
 import { heldFile, openAttachment } from '../longPress/fileActions'
@@ -174,6 +174,10 @@ export function handleChatLink(url: string, context: LinkContext): void {
             return
         case 'retry':
             if (channelId) retryMessage(session, channelId, link.nonce)
+            return
+        case 'cancelUpload':
+            if (channelId)
+                cancelUpload(session, channelId, link.nonce, link.uploadId)
             return
         case 'channel':
             void openLinkedChannel(link, context)

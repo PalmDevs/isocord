@@ -21,6 +21,7 @@ export interface LinkKindConstants {
     reactions: string
     result: string
     retry: string
+    cancelUpload: string
     viewer: string
 }
 

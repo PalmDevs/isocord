@@ -28,7 +28,7 @@ import me.palmdevs.isocord.chat.rows.Attachment
 import me.palmdevs.isocord.chat.rows.ChatTheme
 
 @Composable
-internal fun FileAttachment(a: Attachment, onOpen: () -> Unit, onHold: () -> Unit) {
+internal fun FileAttachment(a: Attachment, onOpen: () -> Unit, onHold: () -> Unit, upload: (@Composable () -> Unit)? = null) {
   val theme = LocalChatTheme.current
   val fonts = LocalChatFonts.current
   Row(cardModifier().chatPress(onClick = onOpen, onLongClick = onHold).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -45,7 +45,7 @@ internal fun FileAttachment(a: Attachment, onOpen: () -> Unit, onHold: () -> Uni
         style = TextStyle(color = theme.textMuted, fontFamily = fonts.sans, fontSize = 12.sp, lineHeight = 16.sp),
       )
     }
-    DownloadIcon(theme.textMuted, Modifier.size(24.dp))
+    if (upload != null) upload() else DownloadIcon(theme.textMuted, Modifier.size(24.dp))
   }
 }
 

@@ -78,6 +78,8 @@ export interface AttachmentRow {
     durationSecs?: number
     /** Voice messages: base64 of up to 256 amplitude bytes. */
     waveform?: string
+    /** The file is uploading: its progress is drawn over it, by the upload's id. */
+    uploadId?: string
 }
 
 export interface MediaRow {

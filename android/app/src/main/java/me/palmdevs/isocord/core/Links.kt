@@ -57,6 +57,8 @@ object LinkKind {
   const val REACTIONS = "reactions"
   const val RESULT = "result"
   const val RETRY = "retry"
+  /** Takes a file off a message while its files upload. */
+  const val CANCEL_UPLOAD = "cancel-upload"
   const val VIEWER = "viewer"
 }
 

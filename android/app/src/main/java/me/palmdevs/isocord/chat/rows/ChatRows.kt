@@ -82,6 +82,8 @@ data class Attachment(
   val altLabel: String? = null,
   val durationSecs: Float = 0f,
   val waveform: String? = null,
+  /** The file is uploading: its progress is drawn over it. */
+  val uploadId: String? = null,
 ) {
   val isImage get() = kind == "image"
 }

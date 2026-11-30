@@ -60,6 +60,7 @@ class HybridIsocordConstants : HybridIsocordConstantsSpec() {
       reactions = LinkKind.REACTIONS,
       result = LinkKind.RESULT,
       retry = LinkKind.RETRY,
+      cancelUpload = LinkKind.CANCEL_UPLOAD,
       viewer = LinkKind.VIEWER,
     ),
     embedTextPart = EmbedTextPartConstants(

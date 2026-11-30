@@ -19,11 +19,19 @@ import {
     findMessage,
     messagesStore,
     removePendingMessage,
+    setPendingAttachments,
     setPendingState,
 } from '../../../../stores/messages/messages'
 import { jumpToPresent } from '../../../../stores/messages/messageWindows'
 import { usersStore } from '../../../../stores/users'
-import { clearAttachments, uploadAll, uploadsStore } from '../../../upload'
+import {
+    clearAttachments,
+    moveAttachments,
+    removeAttachment,
+    retryAttachment,
+    uploadAll,
+    uploadsStore,
+} from '../../../upload'
 import { toast } from '../toast'
 import {
     ALLOWED_MENTION_PARSE,
@@ -55,8 +63,6 @@ interface Outgoing {
     reply?: ReplyTarget
     /** The upload list whose files go with the message. They upload for the channel the message goes to. */
     files?: string
-    /** Sends without the files when they fail to upload, instead of not sending. The list is cleared either way. */
-    dropFailedFiles?: boolean
     /** Local-only embeds rendered while pending (not posted to Discord). */
     previewEmbeds?: Embed[]
     /** Staged picker flight id bound to the pending message's nonce. */
@@ -81,8 +87,6 @@ interface SendBody {
 interface Work {
     /** Bodies of pending or failed messages, by nonce, so a retry sends exactly the same thing. */
     bodies: Map<string, SendBody>
-    /** Upload lists being waited for, so a second tap does not send twice. */
-    uploading: Set<string>
     /** Messages whose edit is on its way, so a second tap does not save it twice. */
     savingEdits: Set<string>
 }
@@ -94,7 +98,6 @@ function work(session: Session): Work {
     if (!state) {
         state = {
             bodies: new Map(),
-            uploading: new Set(),
             savingEdits: new Set(),
         }
         sessionWork.set(session, state)
@@ -139,72 +142,88 @@ export function fitsLength(session: Session, content: string): boolean {
     return false
 }
 
-/** Uploads the list's files for the channel. Returns undefined when there are none or they failed (toasted). */
-async function uploadFiles(
-    session: Session,
-    channelId: string,
-    key: string,
-): Promise<
-    { payload: MessageAttachment[]; items: PendingAttachment[] } | undefined
-> {
-    const { uploading } = work(session)
-    try {
-        uploading.add(key)
-        const payload = await uploadAll(session, key, channelId)
-        const items = session.get(uploadsStore).getState().channels[key] ?? []
-        return { payload, items }
-    } catch {
-        // Unless dropped, the failed files stay in the strip with a retry button.
-        toast(t('composer.uploadFailed'))
-        return undefined
-    } finally {
-        uploading.delete(key)
-    }
-}
+/** The upload list of a message being sent, by its nonce: the composer's is free for the next message. */
+const filesOf = (session: Session, nonce: string) =>
+    session.get(uploadsStore).getState().channels[nonce]
 
 /**
- * Sends a message. Its files upload first. It then shows at once as pending, and becomes the real message when the
- * server answers (or the gateway echoes it). On failure it stays as a failed message to retry or delete. Resolves
- * false when nothing was sent: no content or files, files still uploading from an earlier tap, or an upload failed.
+ * Sends a message. It shows at once as pending, uploads its files, and becomes the real message when the server
+ * answers (or the gateway echoes it). On failure it stays as a failed message to retry or delete. Returns false when
+ * nothing was sent: no content or files, or a file that already failed, which stays in the strip with a retry button.
  */
-export async function send(
+export function send(
     session: Session,
     channelId: string,
     outgoing: Outgoing,
-): Promise<boolean> {
-    const { files } = outgoing
-    const hasFiles =
-        files !== undefined &&
-        (session.get(uploadsStore).getState().channels[files]?.length ?? 0) > 0
-    let attachments: Awaited<ReturnType<typeof uploadFiles>>
-    if (files && hasFiles) {
-        if (work(session).uploading.has(files)) return false
-        attachments = await uploadFiles(session, channelId, files)
-        if (attachments || outgoing.dropFailedFiles)
-            clearAttachments(session, files)
-        if (!attachments && !outgoing.dropFailedFiles) return false
+): boolean {
+    const files =
+        (outgoing.files !== undefined &&
+            session.get(uploadsStore).getState().channels[outgoing.files]) ||
+        []
+    if (files.some(file => file.state === 'error')) {
+        toast(t('composer.uploadFailed'))
+        return false
     }
-    if (outgoing.content.length === 0 && !attachments) return false
+    if (outgoing.content.length === 0 && files.length === 0) return false
     const nonce = createNonce()
     const body = sendBody(session, channelId, nonce, outgoing)
-    if (attachments) body.attachments = attachments.payload
     work(session).bodies.set(nonce, body)
+    if (outgoing.files !== undefined && files.length > 0)
+        moveAttachments(session, outgoing.files, nonce)
     addPendingMessage(
         session,
-        pendingMessage(
-            session,
-            channelId,
-            body,
-            attachments?.items ?? [],
-            outgoing.previewEmbeds,
-        ),
+        pendingMessage(session, channelId, body, files, outgoing.previewEmbeds),
     )
     if (outgoing.flightId)
         IsocordExpressionFlight?.bind(outgoing.flightId, nonce)
     // Sent from a jumped-to window: back to the present, where the message belongs (the pending one is kept).
     void jumpToPresent(session, channelId)
-    void post(session, channelId, nonce)
+    void deliver(session, channelId, nonce)
     return true
+}
+
+/** Uploads a pending message's files, then posts it. */
+async function deliver(
+    session: Session,
+    channelId: string,
+    nonce: string,
+): Promise<void> {
+    const body = work(session).bodies.get(nonce)
+    if (!body) return
+    if (filesOf(session, nonce)) {
+        const unfollow = followFiles(session, channelId, nonce)
+        try {
+            const attachments = await uploadAll(session, nonce, channelId)
+            body.attachments = attachments.length > 0 ? attachments : undefined
+        } catch {
+            // The files are kept for the retry.
+            setPendingState(session, channelId, nonce, 'failed')
+            return
+        } finally {
+            unfollow()
+        }
+    }
+    // Discarded while its files went up.
+    if (!work(session).bodies.has(nonce)) return
+    await post(session, channelId, nonce)
+}
+
+/** Keeps a pending message's files at their sizes, which are only known once a file is prepared. */
+function followFiles(
+    session: Session,
+    channelId: string,
+    nonce: string,
+): () => void {
+    const sizesOf = (files: PendingAttachment[] = []) =>
+        files.map(file => `${file.id}:${file.width}x${file.height}`).join()
+    let shown = sizesOf(filesOf(session, nonce))
+    return session.get(uploadsStore).subscribe(() => {
+        const files = filesOf(session, nonce)
+        const sizes = sizesOf(files)
+        if (!files || sizes === shown) return
+        shown = sizes
+        setPendingAttachments(session, channelId, nonce, files.map(toPreview))
+    })
 }
 
 function sendBody(
@@ -282,6 +301,7 @@ function pendingMessage(
 function toPreview(item: PendingAttachment, index: number): Attachment {
     return {
         id: String(index),
+        upload_id: item.id,
         filename: (item.spoiler ? SPOILER_FILENAME_PREFIX : '') + item.filename,
         size: item.size,
         url: item.previewUri,
@@ -308,6 +328,7 @@ async function post(
             { body },
         )
         bodies.delete(nonce)
+        clearAttachments(session, nonce)
         noteSent(session, channelId)
         confirmPendingMessage(session, channelId, message)
     } catch {
@@ -316,25 +337,54 @@ async function post(
     }
 }
 
-/** Sends a failed message again. */
+/** Sends a failed message again, with the files that did not upload. */
 export function retryMessage(
     session: Session,
     channelId: string,
     nonce: string,
 ): void {
     if (!work(session).bodies.has(nonce)) return
+    for (const file of filesOf(session, nonce) ?? [])
+        if (file.state === 'error') retryAttachment(session, file.id)
     setPendingState(session, channelId, nonce, 'sending')
-    void post(session, channelId, nonce)
+    void deliver(session, channelId, nonce)
 }
 
-/** Drops a failed message. */
+/** Drops a message that failed, or whose files are still uploading. */
 export function discardMessage(
     session: Session,
     channelId: string,
     nonce: string,
 ): void {
     work(session).bodies.delete(nonce)
+    for (const file of filesOf(session, nonce) ?? [])
+        removeAttachment(session, file.id)
+    clearAttachments(session, nonce)
     removePendingMessage(session, channelId, nonce)
+}
+
+/** Returns whether a pending message still has files to upload. */
+export const isUploading = (session: Session, nonce: string): boolean =>
+    filesOf(session, nonce)?.some(file => file.state !== 'uploaded') ?? false
+
+/** onCancelUploadItem: takes a file off a message while its files upload. Nothing left to send drops the message. */
+export function cancelUpload(
+    session: Session,
+    channelId: string,
+    nonce: string,
+    id: string,
+): void {
+    const body = work(session).bodies.get(nonce)
+    const files = filesOf(session, nonce)
+    // Without a file still on its way the message is being posted with all of them.
+    if (!body || !files || !isUploading(session, nonce)) return
+    const left = files.filter(file => file.id !== id)
+    if (left.length === 0 && body.content.length === 0) {
+        discardMessage(session, channelId, nonce)
+        return
+    }
+    removeAttachment(session, id)
+    setPendingAttachments(session, channelId, nonce, left.map(toPreview))
 }
 
 /** editMessage's request body: the text, and the mentions that keep the reply's ping as it was. */

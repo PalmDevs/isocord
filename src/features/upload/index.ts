@@ -3,6 +3,7 @@ export * from './pickers'
 export {
     addAttachments,
     clearAttachments,
+    moveAttachments,
     removeAttachment,
     retryAttachment,
     setDescription,

@@ -20,6 +20,7 @@ import {
     saveMedia,
 } from '../../mediaViewer/actions'
 import { canForwardMessage } from '../../share/canForward'
+import { isUploading } from '../composer/outbox/outbox'
 import { allTextDisplayContent } from '../messageComponents/apiComponent'
 import { canEndPollEarly, endPollAction } from '../polls/pollActions'
 import {
@@ -198,8 +199,16 @@ function unsentGroups(
         const { retry, discard } = failedActions(env)
         return [[retry, ...(hasText ? [copy] : []), discard]]
     }
-    // A message that is still sending cannot be cancelled here.
-    if (message.state === 'sending') return hasText ? [[copy]] : []
+    // A message that is being posted cannot be taken back, one whose files still upload can.
+    if (message.state === 'sending') {
+        const group = [
+            ...(hasText ? [copy] : []),
+            ...(isUploading(env.session, String(message.nonce))
+                ? [failedActions(env).discard]
+                : []),
+        ]
+        return group.length > 0 ? [group] : []
+    }
     if ((flags & MessageFlag.EPHEMERAL) !== 0) {
         const group = [
             ...(hasText ? [copy] : []),
