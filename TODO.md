@@ -516,14 +516,32 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 
 ### Performance (2026-11-30), built, untested on device
 
-- [ ] Verify on the low-end phone: profile guild/global switch, voice member rows in the channel list (check the `-PX_4` top margin on the first voice user row for clipping), Links/Files predictive back with native card shadows, OverlaySpacer, far jump last leg, composer with 20+ mentions, emoji search.
+- [ ] Verify on the low-end phone: profile guild/global switch, voice member rows in the channel list (check the `-PX_4` top margin on the first voice user row for clipping), OverlaySpacer, composer with 20+ mentions, emoji search.
 - [ ] Other CSS `boxShadow` users (ContextMenu, Menu, ToastHost, RowButton, AlertPile, Coachmark, InAppNotificationHost, composer Suggestions, FilterSuggestions) should use `theme.nativeShadows` like the reference.
 - [ ] Predictive back frames reach the preview through the JS thread (`IsocordBack.onBackPreview` to `offset.set(withTiming)` in `usePanelBackPreview`). A busy JS thread stalls the gesture. Drive the offset natively or from a worklet.
 - [ ] Composer: SendButton's `unchanged` selector (`builtins.tsx`) runs `serializeMessage` and `parseContext` on every composer store update while editing. Compute it once per text change.
 - [ ] Composer: cache `mentionRuns` per sent string (`parse.ts`), so a restyle doesn't re-run the markdown parser for every mention.
 - [ ] Composer emoji suggestions build a new expression context per keystroke (`suggestions/search.ts`), so the `listEmojis` and `matchNames` caches always miss. Reuse one context per channel. `StickerGrid` does the same (low priority).
+- [x] Links/Files predictive back (2026-11-30, A06, battery saver, gradient theme, Perfetto): the thumbnails' rounded clip made the GPU build clip masks on the CPU every frame. Samples building them: Links 233 to 0, Files 322 to 0, Media 0. Frames over 22 ms: Links 19% to 16%, Files 27% to 12%, Media 8.8%. One recording each, not identical gestures. The card shadow's native elevation drew under 1% of RenderThread samples; the shadow is removed anyway.
+  - [ ] RenderThread takes about 9 to 10 ms per frame on every tab on the gradient theme, close to the 11.1 ms budget at 90 Hz. Look at what the gradient costs (full-screen translucent backgrounds).
+  - [ ] Files: a Compose view redraws on nearly every frame of the gesture (1198 of 1801). Not identified; maybe animated content in the chat behind the panel.
+  - [ ] Card shadows as CSS `boxShadow` have not been traced.
+- [x] Jump to present from a detached window snapped with no animation (Perfetto: `NewestRowsEffect` then `scrollToItem(0)`, no later scroll). It now lands a viewport above the newest row and eases down (`settleOnNewest`).
+  - [ ] Loaded far jump (`scrollToRow`): not reproduced as slow by the user, so not changed.
+  - [ ] Jump in Chat into an old message: rows are placed at the bottom of the new window first, and `LoadNewerEffect` can request a page that cancels or shifts the scroll. Read from the code, not reproduced.
+- [ ] Animated images keep the chat redrawing at about 16 fps on the low-end phone (`AnimatedImageThread` busy after the jump).
 - [ ] Chat list far jump: leg one's rows are composed and thrown away, and the snap frame composes about 2 viewports. Consider `LazyLayoutCacheWindow` or skipping leg one on slow devices.
 - [ ] Voice members in the channel list aren't animated. Reanimated `entering`/`exiting` fires on recycling, not on joins, and FlashList v2 has no item layout animation.
+
+### Fixes (2026-11-30, second round), built, untested on device unless noted
+
+- [ ] Verify on device: reply edits keep the ping state, chat input focus with no send permission, voice link swipe back, VC limit pill while connected, Browse Channels uncategorized spacing, modern invite card, Block button, reaction flight (and the sticker and GIF flights, which changed too), one-letter emoji shortcodes, emoji ranking.
+- [ ] Custom emoji `:name:` in a URL is converted when sending (`parse.ts` `scanTokens`); the Unicode one already skips links. Same fix there.
+- [ ] Invite card: no card tap (Discord opens `GuildProfileActionSheet`), the banner colour without a brand colour is grey (needs colour extraction from the icon), no "Apply to Join" labels, cards for group DM, friend, event, activity, voice and hub invites are not drawn as such.
+- [ ] Reaction flight ignores the composer when it checks that a chip is on screen.
+- [ ] Emoji search: a substring hit outranks a typo (`hart` shows `chart` before `heart`); `:+` alone finds nothing.
+- [ ] Emoji search on a low-end phone is unmeasured (bun numbers only).
+- [ ] An edit of a reply whose original message is not loaded still sends no `allowed_mentions`.
 
 ## Chat write path (phase 5)
 
