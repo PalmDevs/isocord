@@ -1,14 +1,12 @@
-import { guildIconUrl, guildSplashUrl } from '../../../core/discord/cdn'
 import {
     InviteErrorCode,
     MAX_USER_GUILDS,
     MAX_USER_GUILDS_PREMIUM,
 } from '../../../core/discord/invite'
 import { parseDiscordInviteUrl } from '../../../core/discord/inviteUrl'
-import { cdnSize } from '../../../design/components/avatars/avatarUrl'
-import { guildAcronym } from '../../../design/components/avatars/guildAcronym'
 import { t } from '../../../i18n'
-import { chatLink } from '../links/chatLink'
+import { codeRanges, inRanges } from '../composer/parsing/shortcode'
+import { inviteProfileRow } from './inviteProfile'
 import { LINK_TYPES } from './markdown'
 import type { Invite } from '../../../core/discord/invite'
 import type { Guild } from '../../../stores/guilds'
@@ -17,11 +15,6 @@ import type { Message } from '../../../stores/readStates'
 import type { User } from '../../../stores/users'
 import type { MarkdownNode } from './markdown'
 import type { InviteEmbedRow } from './rows'
-
-/** GuildInvite.createGuildInvite: the server icon is fetched at 128. */
-const ICON_SIZE = 128
-/** GuildInvite.createGuildInvite: the splash is 400 wide. */
-const SPLASH_WIDTH = 400
 
 /** What the invite cards read besides the message. */
 export interface InviteEmbedSources {
@@ -35,15 +28,17 @@ export interface InviteEmbedSources {
     userId: string
     /** canUseIncreasedGuildCap: Nitro raises the server limit. */
     premium: () => boolean
-    /** The mention icon of a channel type (ChannelUtils.getChannelIcon). */
-    channelIcon: (type: number) => string
 }
+
+/** An invite typed without `https://`, at the start of a word (`discord.gg/code`, `discord.com/invite/code`). */
+const BARE_INVITE =
+    /(?<=^|\s)(?:www\.)?(?:discord\.gg|(?:(?:canary\.|ptb\.)?discord(?:app)?\.com)\/invite)\/([a-z0-9-]+)/gi
 
 const children = (node: MarkdownNode): MarkdownNode[] =>
     Array.isArray(node.content) ? node.content : []
 
 /** findCodedLinks: the invite codes of the links in a message, once each, in order. */
-function inviteCodes(nodes: MarkdownNode[]): string[] {
+function inviteCodes(content: string, nodes: MarkdownNode[]): string[] {
     const codes = new Set<string>()
     const visit = (list: MarkdownNode[]) => {
         for (const node of list) {
@@ -57,6 +52,11 @@ function inviteCodes(nodes: MarkdownNode[]): string[] {
         }
     }
     visit(nodes)
+    // Bare hosts are not link nodes; findCodedLinks prefixes them before it looks.
+    const code = codeRanges(content)
+    for (const match of content.matchAll(BARE_INVITE)) {
+        if (!inRanges(code, match.index) && match[1]) codes.add(match[1])
+    }
     return [...codes]
 }
 
@@ -154,59 +154,6 @@ function erroredRow(
     }
 }
 
-/** createGuildInvite: the server's card with its counts and the Join button. */
-function guildRow(
-    code: string,
-    entry: InviteEntry,
-    invite: Invite & { guild: NonNullable<Invite['guild']> },
-    own: boolean,
-    sources: InviteEmbedSources,
-): InviteEmbedRow {
-    // A server we are in shows its own copy, and "Joined".
-    const joinedGuild = sources.guild(invite.guild.id)
-    const guild = joinedGuild ?? invite.guild
-    const members = invite.approximate_member_count
-    const online = invite.approximate_presence_count
-    const { channel } = invite
-    return {
-        header: t(
-            own ? 'chat.invite.headerOwn' : 'chat.invite.header',
-        ).toUpperCase(),
-        title: guild.name,
-        subtitle: channel?.name ?? undefined,
-        subtitleIcon: channel ? sources.channelIcon(channel.type) : undefined,
-        thumbnailUrl: guild.icon
-            ? guildIconUrl(guild.id, guild.icon, ICON_SIZE)
-            : undefined,
-        thumbnailText: guild.icon ? undefined : guildAcronym(guild.name),
-        splashUrl: invite.guild.splash
-            ? guildSplashUrl(
-                  invite.guild.id,
-                  invite.guild.splash,
-                  cdnSize(SPLASH_WIDTH),
-              )
-            : undefined,
-        online:
-            members != null && online != null
-                ? t('guildActions.onlineCount', {
-                      count: online.toLocaleString(),
-                  })
-                : undefined,
-        members:
-            members != null
-                ? t(
-                      members === 1
-                          ? 'servers.header.members.one'
-                          : 'servers.header.members.other',
-                      { count: members.toLocaleString() },
-                  )
-                : undefined,
-        button: t(joinedGuild ? 'chat.invite.joined' : 'chat.invite.join'),
-        disabled: Boolean(joinedGuild) || entry.state === 'accepting',
-        url: chatLink.inviteEmbed(code),
-    }
-}
-
 /** createInviteEmbed for one code: undefined while it is not held, and for the invites with no card yet. */
 function inviteEmbedRow(
     message: Message,
@@ -221,7 +168,7 @@ function inviteEmbedRow(
     const own = message.author.id === sources.userId
     switch (entry.state) {
         case 'resolving':
-            return { header: t('chat.invite.resolving').toUpperCase() }
+            return undefined
         case 'expired':
         case 'banned':
             return expiredRow(message, own, sources)
@@ -231,15 +178,16 @@ function inviteEmbedRow(
                 : erroredRow(entry, own, sources)
     }
     const { invite } = entry
-    // Group DM and friend invites have no card yet.
+    // Group DM and friend invites have no card yet. Every server invite gets the profile card (the reference falls back
+    // to the older GuildInvite card for hubs and voice, stage and thread channels).
     return invite?.guild
-        ? guildRow(
-              code,
-              entry,
-              { ...invite, guild: invite.guild },
-              own,
-              sources,
-          )
+        ? {
+              profile: inviteProfileRow(
+                  code,
+                  { ...invite, guild: invite.guild },
+                  sources.guild(invite.guild.id),
+              ),
+          }
         : undefined
 }
 
@@ -249,7 +197,7 @@ export function inviteEmbedRows(
     nodes: MarkdownNode[],
     sources: InviteEmbedSources,
 ): InviteEmbedRow[] | undefined {
-    const rows = inviteCodes(nodes).flatMap(code => {
+    const rows = inviteCodes(message.content ?? '', nodes).flatMap(code => {
         const row = inviteEmbedRow(message, code, sources)
         return row ? [row] : []
     })

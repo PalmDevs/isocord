@@ -15,6 +15,13 @@ export const guildIconUrl = (guildId: string, hash: string, size: number) =>
 export const guildSplashUrl = (guildId: string, hash: string, size: number) =>
     `${CDN_BASE}/splashes/${guildId}/${hash}.webp?size=${size}`
 
+/** Returns a guild profile's banner (getGuildDiscoverySplashURL). */
+export const guildDiscoverySplashUrl = (
+    guildId: string,
+    hash: string,
+    size: number,
+) => `${CDN_BASE}/discovery-splashes/${guildId}/${hash}.jpg?size=${size}`
+
 /** Returns a guild banner image (getGuildBannerURL). */
 export const guildBannerUrl = (
     guildId: string,

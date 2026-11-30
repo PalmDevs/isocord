@@ -55,7 +55,7 @@ export function roleColors(
 
 /** A role's icon: its uploaded image, or the Twemoji art of its Unicode emoji. */
 export function roleIcon(
-    role: Role,
+    role: Pick<Role, 'id' | 'icon' | 'unicode_emoji'>,
 ): { url: string; emoji?: string } | undefined {
     if (role.icon)
         return {

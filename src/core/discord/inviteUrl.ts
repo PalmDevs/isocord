@@ -4,7 +4,7 @@ export interface DiscordInviteUrl {
 }
 
 const DISCORD_INVITE_URL =
-    /^https?:\/\/(?:discord\.gg|(?:(?:canary\.|ptb\.)?discord(?:app)?\.com)\/invite)\/([a-z0-9-]+)\/?(?:[?#].*)?$/i
+    /^https?:\/\/(?:www\.)?(?:discord\.gg|(?:(?:canary\.|ptb\.)?discord(?:app)?\.com)\/invite)\/([a-z0-9-]+)\/?(?:[?#].*)?$/i
 
 /** Parses a Discord invite URL across discord.gg and main, PTB, canary and legacy hosts. */
 export function parseDiscordInviteUrl(

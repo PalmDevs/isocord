@@ -342,32 +342,65 @@ export interface ThreadEmbedRow {
     url: string
 }
 
-/** GuildInviteEmbed: the card for an invite link in a message (createInviteEmbed). Drawn by InviteEmbedCard.kt. */
+/** GuildInviteView's cards: an invite that is resolving, expired, paused or refused. Drawn by InviteEmbedCard.kt. */
 export interface InviteEmbedRow {
-    /** The small caps line above, already upper-cased ("YOU'VE BEEN INVITED TO JOIN A SERVER"). */
-    header: string
-    /** The server's name, or the error's title. Absent while the invite resolves. */
+    /** The small caps line above, already upper-cased ("YOU RECEIVED AN INVITE, BUT..."). */
+    header?: string
+    /** The error's title. Absent while the invite resolves. */
     title?: string
     /** The title is an error: drawn in red. */
     error?: boolean
-    /** The channel's name, or the error's description. */
+    /** The error's description. */
     subtitle?: string
-    /** Mention icon name before the subtitle (the channel's type icon, MessageText.kt). */
-    subtitleIcon?: string
+    /** A server's card instead (GuildProfileInvite): the rest is not drawn. */
+    profile?: InviteProfileRow
+}
+
+/** The badge beside a server's name (GuildBadgeImageSource): the image is picked by the theme. */
+export type InviteBadge =
+    | 'verified'
+    | 'partnered'
+    | 'community'
+    | 'discoverable'
+
+/** GuildProfileInvite's role pill: the dot's colour, then the icon or the emoji. */
+export interface InviteRoleRow {
+    name: string
+    /** Absent for the default role colour. */
+    color?: number
+    iconUrl?: string
+    emoji?: string
+}
+
+/** GuildProfileInvite: the card of an invite to a server. Drawn by InviteProfileCard.kt. */
+export interface InviteProfileRow {
+    title: string
     /** The server's icon, or its first letters in `thumbnailText` when it has none. */
     thumbnailUrl?: string
     thumbnailText?: string
-    /** The server's invite splash, over the top of the card. */
+    /** The profile's banner, over the gradient. */
     splashUrl?: string
+    /** The gradient's colour, the one the server picked. The icon's without. */
+    bannerColor?: number
+    /** The gradient's colour by theme while the icon's isn't known. */
+    bannerDefault: { light: number; dark: number }
+    badge?: InviteBadge
+    /** The boosted badge image (community and discoverable servers only). */
+    badgePremium?: boolean
     /** "1,234 Online" and "5,678 Members", each after a dot. */
     online?: string
     members?: string
-    /** "Join" or "Joined". Absent: no button. */
-    button?: string
-    /** The button is drawn muted: joined, or the join is under way. */
-    disabled?: boolean
-    /** Reported when the card or its button is tapped (`isocord://invite-embed/<code>`). */
-    url?: string
+    /** "Est. Jan 2019". */
+    established?: string
+    body?: string
+    /** The profile has traits or games that the card's description fades out over. */
+    overflow?: boolean
+    rolesHeading?: string
+    roles?: InviteRoleRow[]
+    /** "Join", "Go to Server" or "Accept". */
+    button: string
+    /** Reported when the button is tapped (`isocord://invite-embed/<code>`). */
+    url: string
 }
 
 export interface MessageRow {

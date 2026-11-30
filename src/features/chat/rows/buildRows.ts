@@ -408,7 +408,6 @@ function inviteSourcesOf(
         premium: () =>
             (users[session.userId]?.premium_type ?? PremiumType.NONE) !==
             PremiumType.NONE,
-        channelIcon: type => MENTION_ICONS[type] ?? 'text',
     }
 }
 

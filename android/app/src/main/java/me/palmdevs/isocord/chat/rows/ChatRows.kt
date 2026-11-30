@@ -205,31 +205,74 @@ data class ThreadEmbed(
   val url: String = "",
 )
 
-/** The card for an invite link (GuildInviteView). Absent fields are not drawn. */
+/** The card of an invite that is resolving, expired, paused or refused (GuildInviteView). Absent fields are not drawn. */
 @Immutable
 @Serializable
 data class InviteEmbed(
   /** The small line above, already upper-cased. */
   val header: String = "",
-  /** The server's name, or an error's title. Null while the invite resolves: only [header] is drawn. */
+  /** An error's title. Null while the invite resolves: only [header] is drawn. */
   val title: String? = null,
   /** The title is an error: drawn in red. */
   val error: Boolean = false,
   val subtitle: String? = null,
-  /** A mention icon name before [subtitle] (mentionIcon). */
-  val subtitleIcon: String? = null,
+  /** A server's card instead (GuildProfileInviteView): the rest is not drawn. */
+  val profile: InviteProfile? = null,
+)
+
+/** The badge beside a server's name (GuildBadgeImageSource): the image is picked by the theme. */
+@Serializable
+enum class InviteBadge {
+  @SerialName("verified") VERIFIED,
+  @SerialName("partnered") PARTNERED,
+  @SerialName("community") COMMUNITY,
+  @SerialName("discoverable") DISCOVERABLE,
+}
+
+/** A colour of the banner in each theme. */
+@Immutable
+@Serializable
+data class InviteBannerColors(val light: Color = Color.Transparent, val dark: Color = Color.Transparent)
+
+/** A role the invite grants (GuildProfileInviteRoleView): the dot, the icon or emoji, and the name. */
+@Immutable
+@Serializable
+data class InviteRole(
+  val name: String = "",
+  /** Null for the default role colour. */
+  val color: Color? = null,
+  val iconUrl: String? = null,
+  val emoji: String? = null,
+)
+
+/** The card of an invite to a server (GuildProfileInviteView). */
+@Immutable
+@Serializable
+data class InviteProfile(
+  val title: String = "",
   val thumbnailUrl: String? = null,
   /** The server's first letters, drawn when it has no icon. */
   val thumbnailText: String? = null,
+  /** The profile's banner, over the gradient. */
   val splashUrl: String? = null,
+  /** The gradient's colour, the one the server picked. The icon's without. */
+  val bannerColor: Color? = null,
+  /** The gradient's colour while the icon's isn't known. */
+  val bannerDefault: InviteBannerColors = InviteBannerColors(),
+  val badge: InviteBadge? = null,
+  /** The boosted badge image. */
+  val badgePremium: Boolean = false,
   val online: String? = null,
   val members: String? = null,
-  /** "Join" or "Joined"; null draws no button. */
-  val button: String? = null,
-  /** The button is muted: joined, or the join is under way. */
-  val disabled: Boolean = false,
-  /** Reported when the card or its button is tapped. */
-  val url: String? = null,
+  val established: String? = null,
+  val body: String? = null,
+  /** The description fades out at its end even when it fits (the profile has traits or games). */
+  val overflow: Boolean = false,
+  val rolesHeading: String? = null,
+  val roles: List<InviteRole> = emptyList(),
+  val button: String = "",
+  /** Reported when the button is tapped. */
+  val url: String = "",
 )
 
 /** A DM call drawn as a card (CallSystemMessageView). The system row's content is its title. */
