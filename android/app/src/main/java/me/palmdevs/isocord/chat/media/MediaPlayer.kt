@@ -1,6 +1,8 @@
 package me.palmdevs.isocord.chat.media
 
+import android.content.Context
 import android.view.TextureView
+import androidx.annotation.OptIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.requiredSize
@@ -29,20 +31,56 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import kotlinx.coroutines.delay
 
 /**
  * Inline playback of user-started videos and audio, on media3 ExoPlayer.
- * A player exists only while wanted: disposed rows release it, and starting a clip releases the previous one.
+ * A player exists only while wanted: disposed rows release it, and starting a clip releases the previous one. Another
+ * view of the same file takes the running player over.
  * GIF-style loops: see Gifv.kt.
  */
 object PlaybackCoordinator {
   /** The id of the video or audio clip that currently owns playback. */
   var active by mutableStateOf<String?>(null)
+
+  private var last: MediaState? = null
+
+  /** Whether the file at [url] plays now, in a view [begin] takes it from. */
+  internal fun plays(url: String): Boolean = last?.plays(url) == true
+
+  // Not a paused one: the viewer's is paused while it closes, and the chat starts over.
+  private fun MediaState.plays(url: String) = this.url == url && player?.playWhenReady == true
+
+  /**
+   * [state] starts playing [url]. Returns the player that already plays it, taken over from its view (a tile's, for the
+   * viewer). A clip whose player is gone starts over.
+   */
+  internal fun begin(state: MediaState, url: String): ExoPlayer? {
+    val before = last
+    last = state
+    state.url = url
+    if (before === state) return null
+    return before?.takeIf { it.plays(url) }?.handOver()
+  }
 }
 
 class MediaState(val id: String) {
+  /** What it plays, once it started. */
+  internal var url: String? = null
+
+  /** Stops following the player. */
+  internal var detach: () -> Unit = {}
+
+  /** The player waits for data. */
+  internal var buffering by mutableStateOf(false)
+
+  /** Playback was asked for and hasn't got its data yet. */
+  val loading get() = buffering || (requested && player == null)
+
   var player by mutableStateOf<ExoPlayer?>(null)
   var playing by mutableStateOf(false)
   var positionMs by mutableLongStateOf(0L)
@@ -56,6 +94,18 @@ class MediaState(val id: String) {
 
   /** The user asked for playback; a player is created and kept (even when paused) until another clip takes over. */
   var requested by mutableStateOf(false)
+
+  /** Gives the player up without stopping it. */
+  internal fun handOver(): ExoPlayer? {
+    val p = player ?: return null
+    detach()
+    positionMs = 0
+    player = null
+    playing = false
+    buffering = false
+    requested = false
+    return p
+  }
 
   fun toggle() {
     val p = player
@@ -80,6 +130,20 @@ class MediaState(val id: String) {
   }
 }
 
+private const val MEDIA_CACHE_BYTES = 256L * 1024 * 1024
+
+/** Videos and audio, so a replay skips the network. */
+@OptIn(UnstableApi::class)
+private val PlayedMedia = MediaCache("media", MEDIA_CACHE_BYTES)
+
+/** A player for the file at [url]. A local one (a file that is uploading) is not cached. */
+@OptIn(UnstableApi::class)
+private fun buildPlayer(context: Context, url: String): ExoPlayer {
+  val direct = DefaultDataSource.Factory(context)
+  val data = if (url.startsWith("http")) PlayedMedia.source(context, direct) else direct
+  return ExoPlayer.Builder(context).setMediaSourceFactory(DefaultMediaSourceFactory(data)).build()
+}
+
 @Composable
 fun rememberMedia(id: String, url: String): MediaState {
   val context = LocalContext.current
@@ -92,22 +156,28 @@ fun rememberMedia(id: String, url: String): MediaState {
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   DisposableEffect(state.requested, url) {
     if (!state.requested) return@DisposableEffect onDispose {}
-    val player = ExoPlayer.Builder(context).build().apply {
+    val player = PlaybackCoordinator.begin(state, url)?.apply {
+      // The viewer's mute is its own.
+      volume = 1f
+      play()
+    } ?: buildPlayer(context, url).apply {
       setAudioAttributes(
         AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
         true,
       )
       setMediaItem(MediaItem.fromUri(url))
-      setPlaybackSpeed(state.speed)
       playWhenReady = true
       prepare()
     }
+    player.setPlaybackSpeed(state.speed)
+    state.positionMs = player.currentPosition
     val listener = object : Player.Listener {
       override fun onIsPlayingChanged(isPlaying: Boolean) {
         state.playing = isPlaying
       }
 
       override fun onPlaybackStateChanged(playbackState: Int) {
+        state.buffering = playbackState == Player.STATE_BUFFERING
         if (playbackState == Player.STATE_READY) state.durationMs = player.duration.coerceAtLeast(0L)
         if (playbackState == Player.STATE_ENDED) {
           // Back to the start, paused, so the play button returns.
@@ -118,16 +188,29 @@ fun rememberMedia(id: String, url: String): MediaState {
       }
     }
     player.addListener(listener)
+    // prepare(), or the view it was taken from, already moved it on.
+    state.buffering = player.playbackState == Player.STATE_BUFFERING
+    state.playing = player.isPlaying
+    if (player.playbackState == Player.STATE_READY) state.durationMs = player.duration.coerceAtLeast(0L)
     // Playback never continues once the app leaves the screen.
     val observer = LifecycleEventObserver { _, event ->
       if (event == Lifecycle.Event.ON_STOP) player.pause()
     }
     lifecycle.addObserver(observer)
     state.player = player
-    onDispose {
+    state.detach = {
+      player.removeListener(listener)
       lifecycle.removeObserver(observer)
+    }
+    onDispose {
+      state.detach()
+      // Handed over: it plays on elsewhere.
+      if (state.player !== player) return@onDispose
+      // The next play starts over, so no progress is left behind.
+      state.positionMs = 0
       state.player = null
       state.playing = false
+      state.buffering = false
       player.release()
     }
   }

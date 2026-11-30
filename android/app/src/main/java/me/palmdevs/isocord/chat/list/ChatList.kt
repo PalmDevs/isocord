@@ -1,17 +1,11 @@
 package me.palmdevs.isocord.chat.list
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -46,8 +40,6 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -65,6 +57,7 @@ import me.palmdevs.isocord.chat.ChatPlaceholder
 import me.palmdevs.isocord.chat.ChatRipple
 import me.palmdevs.isocord.chat.HeldLink
 import me.palmdevs.isocord.chat.LocalHeldLink
+import me.palmdevs.isocord.chat.Spinner
 import me.palmdevs.isocord.chat.media.LocalChatScrolling
 import me.palmdevs.isocord.chat.media.LocalGifvPool
 import me.palmdevs.isocord.chat.media.rememberChatScrolling
@@ -378,21 +371,7 @@ private fun SeparatorRow(row: ChatRow.Separator) {
 @Composable
 internal fun LoadingRow() {
   val color = LocalChatTheme.current.textMuted
-  val angle by rememberInfiniteTransition(label = "spinner").animateFloat(
-    initialValue = 0f,
-    targetValue = 360f,
-    animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
-    label = "angle",
-  )
   Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)) {
-    Canvas(Modifier.size(24.dp)) {
-      drawArc(
-        color = color,
-        startAngle = angle,
-        sweepAngle = 270f,
-        useCenter = false,
-        style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
-      )
-    }
+    Spinner(color, Modifier.size(24.dp))
   }
 }

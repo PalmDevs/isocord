@@ -16,7 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +34,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import me.palmdevs.isocord.chat.Spinner
 import me.palmdevs.isocord.chat.chatPress
 import me.palmdevs.isocord.chat.list.LocalChatFonts
 import me.palmdevs.isocord.chat.list.LocalChatTheme
@@ -44,7 +50,11 @@ private fun AudioToggleButton(state: MediaState) {
     Modifier.size(40.dp).clip(CircleShape).background(theme.botTagBackground).clickable { state.toggle() },
     contentAlignment = Alignment.Center,
   ) {
-    if (state.playing) PauseIcon(Color.White, Modifier.size(16.dp)) else PlayIcon(Color.White, Modifier.size(16.dp))
+    when {
+      state.loading -> Spinner(Color.White, Modifier.size(16.dp))
+      state.playing -> PauseIcon(Color.White, Modifier.size(16.dp))
+      else -> PlayIcon(Color.White, Modifier.size(16.dp))
+    }
   }
 }
 
@@ -129,6 +139,26 @@ internal fun VoiceMessage(id: String, a: Attachment) {
       text = formatDuration(if (state.playing || state.positionMs > 0) state.positionMs else total),
       style = TextStyle(color = theme.textMuted, fontFamily = fonts.sans, fontSize = 12.sp, lineHeight = 16.sp),
     )
+  }
+}
+
+/** A load shorter than this shows no spinner over the video. */
+private const val SPINNER_DELAY_MS = 150L
+
+/** Where [PlayButton] was, while the video loads. */
+@Composable
+internal fun MediaSpinner(modifier: Modifier) {
+  var shown by remember { mutableStateOf(false) }
+  LaunchedEffect(Unit) {
+    delay(SPINNER_DELAY_MS)
+    shown = true
+  }
+  if (!shown) return
+  Box(
+    contentAlignment = Alignment.Center,
+    modifier = modifier.size(48.dp).background(LocalChatTheme.current.overlayButton, CircleShape),
+  ) {
+    Spinner(Color.White, Modifier.size(24.dp))
   }
 }
 

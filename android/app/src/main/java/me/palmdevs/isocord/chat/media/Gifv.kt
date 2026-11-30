@@ -24,11 +24,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.datasource.cache.CacheDataSource
-import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
-import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -59,18 +55,9 @@ val LocalGifvPool = staticCompositionLocalOf<GifvPool> { error("GifvPool not pro
 /** True while the list is being dragged or flung. */
 val LocalChatScrolling = staticCompositionLocalOf<State<Boolean>> { mutableStateOf(false) }
 
-/** One `SimpleCache` per process: a second instance on the same directory throws. Loops and revisits skip the network. */
+/** Loops and revisits skip the network. */
 @UnstableApi
-private object GifvCache {
-  private var cache: SimpleCache? = null
-
-  @Synchronized
-  fun get(context: Context): SimpleCache = cache ?: SimpleCache(
-    context.applicationContext.cacheDir.resolve("gifv"),
-    LeastRecentlyUsedCacheEvictor(GIFV_CACHE_BYTES),
-    StandaloneDatabaseProvider(context.applicationContext),
-  ).also { cache = it }
-}
+private val GifvCache = MediaCache("gifv", GIFV_CACHE_BYTES)
 
 @UnstableApi
 class GifvPool(private val context: Context) {
@@ -79,10 +66,7 @@ class GifvPool(private val context: Context) {
   private var closed = false
 
   private fun build(): ExoPlayer {
-    val data = CacheDataSource.Factory()
-      .setCache(GifvCache.get(context))
-      .setUpstreamDataSourceFactory(DefaultHttpDataSource.Factory())
-      .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+    val data = GifvCache.source(context, DefaultHttpDataSource.Factory())
     // GIFs are short and small: a couple of seconds of buffer is plenty, the default asks for fifty.
     val load = DefaultLoadControl.Builder().setBufferDurationsMs(1_000, 2_000, 250, 500).build()
     return ExoPlayer.Builder(context)

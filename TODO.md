@@ -460,6 +460,8 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 - [x] Files send as a pending message: it shows at once with each file's progress (AttachmentUploadOverlayView), a tap on it takes the file off, and a failed one is retried from the message. The composer is free at once. Messages sent meanwhile are not held back, as in the reference. Built 2026-11-30, untested on device.
   - [x] Their images and videos show a thumbnail (Coil's VideoFrameDecoder for videos), before the file is measured too, and until the server's copy has loaded. Built 2026-11-30, untested on device.
   - [ ] Audio files show no progress, and the checkmark at the end is not drawn.
+- [x] The media viewer takes over a video playing in the chat, which starts over afterwards (from a disk cache, 256 MB), and videos and audio show a spinner while they load. Built 2026-11-30, untested on device.
+- [x] A linked video without a thumbnail didn't open in the media viewer. It opens on the proxy's frame, as its tile shows. Untested on device (2026-11-30).
 - [x] Invite card banner: the server's picked colour, else its icon's (Palette, as ColorCutQuantizer). The banner image also shows for a server that isn't discoverable and picked no colour, and for one without a profile (departures), over the gradient. Built 2026-11-30, untested on device.
 - [x] A jump to a deleted message lands near it and says so. Jump to present from a detached window scrolls down and fades out before the newest page replaces it. Built 2026-11-30, untested on device.
 - [x] Search filter suggestions and the filter bar are opaque on gradient themes. Built 2026-11-30, untested on device.

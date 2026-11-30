@@ -243,7 +243,12 @@ private fun MediaTileView(tile: MediaTile, flight: ActiveFlight? = null) {
     if (player != null && !hidden) VideoSurface(player, aspect, Modifier.fillMaxSize())
     if (cover > 0f) TileSpoilerCover(tile.spoiler.orEmpty(), cover)
     if (!hidden) {
-      if (isVideo && !tile.gifv && !state.playing && tile.upload == null) PlayButton(Modifier.align(Alignment.Center))
+      if (isVideo && !tile.gifv && tile.upload == null) {
+        when {
+          state.loading -> MediaSpinner(Modifier.align(Alignment.Center))
+          !state.playing -> PlayButton(Modifier.align(Alignment.Center))
+        }
+      }
       tile.altLabel?.let { AltBadge(it, Modifier.align(Alignment.BottomStart)) }
     }
     tile.upload?.invoke(Modifier.align(Alignment.Center))

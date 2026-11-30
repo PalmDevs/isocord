@@ -44,8 +44,10 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import me.palmdevs.isocord.chat.list.LocalChatFonts
 import me.palmdevs.isocord.chat.list.LocalChatTheme
+import me.palmdevs.isocord.chat.media.MediaSpinner
 import me.palmdevs.isocord.chat.media.MediaState
 import me.palmdevs.isocord.chat.media.PlayButton
+import me.palmdevs.isocord.chat.media.PlaybackCoordinator
 import me.palmdevs.isocord.chat.media.ProxyImage
 import me.palmdevs.isocord.chat.media.VideoSurface
 import me.palmdevs.isocord.chat.media.loadedCopy
@@ -233,6 +235,8 @@ private fun ViewerVideo(source: ViewerSource, active: Boolean, onPlayer: (MediaS
       onPlayer(state)
       onDispose { onPlayer(null) }
     }
+    // A video that plays in the chat goes on here as the page opens, before it is active.
+    LaunchedEffect(Unit) { if (PlaybackCoordinator.plays(source.videoUrl.orEmpty())) state.toggle() }
     LaunchedEffect(active) {
       if (active && !state.playing) state.toggle() else if (!active) state.player?.pause()
     }
@@ -241,6 +245,10 @@ private fun ViewerVideo(source: ViewerSource, active: Boolean, onPlayer: (MediaS
   val aspect = if (source.width > 0 && source.height > 0) source.width.toFloat() / source.height else 16f / 9
   Box(Modifier.fillMaxSize()) {
     if (player != null) VideoSurface(player, aspect, Modifier.fillMaxSize())
-    if (!gifv && !state.playing) PlayButton(Modifier.align(Alignment.Center)) { state.toggle() }
+    when {
+      gifv -> Unit
+      state.loading || (active && player == null) -> MediaSpinner(Modifier.align(Alignment.Center))
+      !state.playing -> PlayButton(Modifier.align(Alignment.Center)) { state.toggle() }
+    }
   }
 }
