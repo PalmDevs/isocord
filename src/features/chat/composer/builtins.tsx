@@ -27,6 +27,8 @@ import type { ComposerSlotProps } from './parsing/slots'
  * While a thread is created it is never muted, as in the reference (`requireTextContent` is off).
  * Unlike the reference, an empty input shows the thread icon and the "Create Thread" label.
  *
+ * Loading while an edit, a thread or a forward waits for the server. A sent message waits in the chat instead.
+ *
  * A forward's text may be empty: the button is live once a destination is picked. A share also needs text or files.
  * The reference has its own "Send" button beside the input there (ShareFooterLayout).
  */
@@ -55,6 +57,7 @@ function SendButton({ channelId }: ComposerSlotProps) {
     const enabled = attached
         ? attachedReady && (allowsEmpty || hasText || hasFiles)
         : (hasText || hasFiles || creatingThread) && !waiting && !unchanged
+    const sending = useComposerState(state => state.sending.includes(channelId))
     const createOnly = creatingThread && !hasText
     return (
         <ActionSlot>
@@ -66,7 +69,8 @@ function SendButton({ channelId }: ComposerSlotProps) {
                 accessibilityLabel={
                     createOnly ? t('threads.create') : t('composer.send')
                 }
-                disabled={!enabled}
+                disabled={!enabled || sending}
+                loading={sending}
                 onPress={composer.send}
                 buttonStyle={styles.send}
                 iconStyle={styles.sendIcon(enabled)}

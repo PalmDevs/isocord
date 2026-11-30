@@ -55,6 +55,8 @@ export interface ComposerState {
     suggestionKind: 'bar' | 'list' | null
     /** The user may send messages here. While not, the composer shows none of its panels and buttons. */
     canSend: boolean
+    /** Channels a press waits for the server in (an edit, a thread, a forward). Their send button loads. */
+    sending: string[]
     /** Seconds of slowmode left before the next message, 0 when none. */
     slowmode: number
     /** The composer writes the first message of a thread it creates (ComposerProvider's `thread`). */
@@ -183,6 +185,7 @@ const createLocalStore = (
         typingInset: 0,
         suggestionKind: null,
         canSend,
+        sending: [],
         slowmode,
         creatingThread,
         attached: attachedReady !== undefined,

@@ -110,6 +110,26 @@ function sendText(sender: Sender, content: string, silent: boolean) {
     drafts.clear(channelId)
 }
 
+/** Runs a press that waits for the server, with the send button loading meanwhile (`sending`). */
+async function whileSending(
+    { store, channelId }: Sender,
+    press: () => Promise<void>,
+) {
+    const mark = (sending: boolean) =>
+        store.setState(state => ({
+            sending: sending
+                ? [...state.sending, channelId]
+                : state.sending.filter(id => id !== channelId),
+        }))
+    if (store.getState().sending.includes(channelId)) return
+    mark(true)
+    try {
+        await press()
+    } finally {
+        mark(false)
+    }
+}
+
 /**
  * Returns the composer's send button, sticker and GIF sends. useChatInputRefs.handleSend then handleSaveEditing: whether
  * the press saves an edit is decided at the press.
@@ -131,14 +151,22 @@ export function createSender(sender: Sender) {
                 parseContext(session, channelId),
             )
             if (!fitsLength(session, content)) return
-            if (creatingThread) return createThread(sender, content, silent)
+            if (creatingThread)
+                return whileSending(sender, () =>
+                    createThread(sender, content, silent),
+                )
             if (sender.attached.current)
-                return sendAttached(sender, content, silent)
+                return whileSending(sender, () =>
+                    sendAttached(sender, content, silent),
+                )
             const hasFiles =
                 (session.get(uploadsStore).getState().channels[channelId]
                     ?.length ?? 0) > 0
             if (content.length === 0 && !hasFiles) return
-            if (editing) return finishEdit(sender, editing, content)
+            if (editing)
+                return whileSending(sender, () =>
+                    finishEdit(sender, editing, content),
+                )
             return sendText(sender, content, silent)
         },
 
