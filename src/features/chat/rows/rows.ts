@@ -627,6 +627,8 @@ export interface WelcomeAction {
     url: string
     /** The primary variant (brand fill), else secondary. */
     primary?: boolean
+    /** The critical variant (red fill): Block. Wins over `primary`. */
+    destructive?: boolean
     disabled?: boolean
 }
 

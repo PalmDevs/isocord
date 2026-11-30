@@ -379,14 +379,26 @@ private fun MutualPile(row: ChatRow.Welcome) {
   }
 }
 
-/** Button size sm, primary (the brand fill) or secondary. A disabled one is dimmed and takes no press. */
+/** Button size sm, primary (the brand fill), critical (red) or secondary. A disabled one is dimmed and takes no press. */
 @Composable
 private fun WelcomeButton(action: WelcomeAction) {
   val theme = LocalChatTheme.current
   val actions = LocalChatActions.current
-  val fill = if (action.primary) theme.controlPrimary else theme.controlSecondary
-  val border = if (action.primary) theme.controlPrimaryBorder else theme.controlSecondaryBorder
-  val textColor = if (action.primary) theme.controlPrimaryText else theme.controlSecondaryText
+  val fill = when {
+    action.destructive -> theme.controlCritical
+    action.primary -> theme.controlPrimary
+    else -> theme.controlSecondary
+  }
+  val border = when {
+    action.destructive -> theme.controlCriticalBorder
+    action.primary -> theme.controlPrimaryBorder
+    else -> theme.controlSecondaryBorder
+  }
+  val textColor = when {
+    action.destructive -> theme.controlCriticalText
+    action.primary -> theme.controlPrimaryText
+    else -> theme.controlSecondaryText
+  }
   Box(
     contentAlignment = Alignment.Center,
     modifier = Modifier

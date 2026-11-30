@@ -57,13 +57,20 @@ function relationshipActions(
     const button = (
         text: MessageKey,
         action: DmLinkAction,
-        options: { primary?: boolean; disabled?: boolean } = {},
+        options: {
+            primary?: boolean
+            destructive?: boolean
+            disabled?: boolean
+        } = {},
     ): WelcomeAction => ({
         text: t(text),
         url: chatLink.dm(user.id, action),
         ...options,
     })
-    const block = button('userProfile.block', DmLinkAction.block)
+    // The reference's Block is the secondary variant; ours is destructive on purpose.
+    const block = button('userProfile.block', DmLinkAction.block, {
+        destructive: true,
+    })
     const name = displayName(user)
     switch (relationship) {
         case RelationshipType.PENDING_INCOMING:

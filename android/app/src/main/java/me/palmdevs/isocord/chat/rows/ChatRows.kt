@@ -492,5 +492,7 @@ data class WelcomeAction(
   val text: String = "",
   val url: String = "",
   val primary: Boolean = false,
+  /** The critical variant. */
+  val destructive: Boolean = false,
   val disabled: Boolean = false,
 )
