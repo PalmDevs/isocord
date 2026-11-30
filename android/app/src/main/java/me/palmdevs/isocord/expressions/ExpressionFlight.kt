@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
+import com.facebook.react.bridge.ReactContext
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.PI
 import kotlin.math.roundToInt
@@ -259,6 +260,13 @@ object ExpressionFlightRegistry {
     return activeFlights[nonce]
   }
 
+  /** Drops [pieces] of confetti of [emoji] off [from], in window pixels, where [view] shows it. */
+  internal fun burst(view: View, from: Rect, emoji: ImageBitmap, pieces: Int) {
+    val activity = (view.context as? ReactContext)?.currentActivity ?: return
+    if (!ensureOverlay(activity)) return
+    confetti += FlightConfetti(emoji, { from }, { FlightLists.listRect(view) }, done = { true }, burst = pieces)
+  }
+
   /** Ends [flight], unless a newer one took its key. */
   internal fun finish(flight: ActiveFlight) {
     flight.done = true
@@ -447,7 +455,9 @@ private fun FlyingItem(flight: ActiveFlight, offsetX: Int, offsetY: Int) {
       var now = began
       while (!flight.aim(waited = now - began >= UNSHOWN_WAIT_MS * 1_000_000)) now = withFrameNanos { it }
     }
-    if (arrived != null && flight.burst) staged.bitmap?.let { ExpressionFlightRegistry.confetti += FlightConfetti(flight, it) }
+    if (arrived != null && flight.burst) staged.bitmap?.let {
+      ExpressionFlightRegistry.confetti += FlightConfetti(it, flight::currentRect, flight::exitBounds, done = { flight.done })
+    }
     if (arrived == null || !progress.fly(flight, shake)) {
       flight.aborted = true
       abortFade.animateTo(0f, tween(ABORT_FADE_MS))

@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
@@ -260,7 +261,7 @@ private fun ReactionChip(messageId: String, reaction: Reaction, shape: Shape, ap
         .widthIn(min = 40.dp)
         .padding(horizontal = 6.dp, vertical = 5.dp),
     ) {
-      ReactionGlyph(reaction, flight, motion.modifier)
+      ReactionGlyph(reaction, flight, motion)
       RollingCount(reaction.count, chipTextStyle(colors.text), Modifier.padding(start = 6.dp))
     }
   }
@@ -268,7 +269,7 @@ private fun ReactionChip(messageId: String, reaction: Reaction, shape: Shape, ap
 
 /** The chip's emoji, where [flight] lands. */
 @Composable
-private fun ReactionGlyph(reaction: Reaction, flight: ActiveFlight?, modifier: Modifier) {
+private fun ReactionGlyph(reaction: Reaction, flight: ActiveFlight?, motion: GlyphMotion) {
   // The picker's snapshot, until the new chip's own copy of the image has loaded.
   val placeholder = remember { flight?.bitmap?.let(::BitmapPainter) }
   if (reaction.emojiUrl != null) {
@@ -276,13 +277,14 @@ private fun ReactionGlyph(reaction: Reaction, flight: ActiveFlight?, modifier: M
       model = reaction.emojiUrl,
       contentDescription = reaction.emoji,
       placeholder = placeholder,
-      modifier = modifier.size(20.dp).flightTarget(flight),
+      onSuccess = { motion.image = it.result.image },
+      modifier = motion.modifier.size(20.dp).onPlaced { motion.place = it }.flightTarget(flight),
     )
   } else {
     BasicText(
       text = reaction.emoji,
       style = TextStyle(fontSize = 17.sp, lineHeight = 20.sp),
-      modifier = modifier.flightTarget(flight),
+      modifier = motion.modifier.flightTarget(flight),
     )
   }
 }

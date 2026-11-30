@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -27,7 +28,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
-// Our own, not in the reference: small copies of a super reaction's emoji, dropped along its flight.
+// Our own, not in the reference: small copies of a super reaction's emoji, dropped along its flight or off its chip.
 
 /** Time between two pieces. */
 private const val PIECE_INTERVAL_MS = 12f
@@ -66,8 +67,17 @@ private class Piece(val start: Offset, val bornMs: Float) {
 
 private fun between(from: Float, to: Float) = from + Random.nextFloat() * (to - from)
 
-/** The confetti of [flight], made of its [emoji]. Dropped until it ends, and gone once every piece faded out. */
-internal class FlightConfetti(private val flight: ActiveFlight, emoji: ImageBitmap) {
+/**
+ * Confetti made of an [emoji], off the window rect [from] says it is in. [burst] pieces come at once, and more until
+ * [done]. Gone once every piece faded out. Drawn inside [bounds], when there are any.
+ */
+internal class FlightConfetti(
+  emoji: ImageBitmap,
+  private val from: () -> Rect,
+  private val bounds: () -> Rect?,
+  private val done: () -> Boolean,
+  private val burst: Int = 0,
+) {
   private val image = emoji.fitted()
   private val pieces = ArrayList<Piece>()
 
@@ -77,11 +87,12 @@ internal class FlightConfetti(private val flight: ActiveFlight, emoji: ImageBitm
   suspend fun run() {
     val began = withFrameNanos { it }
     var dropped = 0
-    while (!flight.done || pieces.isNotEmpty()) {
+    repeat(burst) { pieces += Piece(from().randomPoint(), 0f) }
+    while (!done() || pieces.isNotEmpty()) {
       val ms = (withFrameNanos { it } - began) / 1_000_000f
       pieces.removeAll { ms - it.bornMs >= it.lifeMs }
-      while (!flight.done && dropped * PIECE_INTERVAL_MS <= ms) {
-        pieces += Piece(flight.randomPoint(), ms)
+      while (!done() && dropped * PIECE_INTERVAL_MS <= ms) {
+        pieces += Piece(from().randomPoint(), ms)
         dropped++
       }
       timeMs = ms.toLong()
@@ -89,7 +100,7 @@ internal class FlightConfetti(private val flight: ActiveFlight, emoji: ImageBitm
   }
 
   fun DrawScope.draw(offsetX: Int, offsetY: Int) {
-    val bounds = flight.exitBounds() ?: return drawPieces(offsetX, offsetY)
+    val bounds = bounds() ?: return drawPieces(offsetX, offsetY)
     clipRect(top = bounds.top - offsetY, bottom = bounds.bottom - offsetY) { drawPieces(offsetX, offsetY) }
   }
 
@@ -113,11 +124,8 @@ internal class FlightConfetti(private val flight: ActiveFlight, emoji: ImageBitm
   }
 }
 
-/** Somewhere on the emoji as it flies. */
-private fun ActiveFlight.randomPoint(): Offset {
-  val rect = currentRect()
-  return Offset(between(rect.left, rect.right), between(rect.top, rect.bottom))
-}
+/** Somewhere on the emoji. */
+private fun Rect.randomPoint() = Offset(between(left, right), between(top, bottom))
 
 /** Returns it at [PIECE_IMAGE_PX]. Drawn this small from the full image, it would shimmer. */
 private fun ImageBitmap.fitted(): ImageBitmap {

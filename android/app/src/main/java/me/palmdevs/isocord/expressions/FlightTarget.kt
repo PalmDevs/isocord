@@ -122,6 +122,9 @@ internal object FlightLists {
     return rect.copy(bottom = rect.bottom - covered).intersect(window)
   }
 
+  /** Returns where [view] shows its rows in the window when it is a list. */
+  fun listRect(view: View): Rect? = if (entries.any { it.view === view }) shownRect(view) else null
+
   /** Returns where [origin] fades out towards the message. None while a list shows it. */
   fun exit(messageId: String, origin: Rect): FlightExit? {
     val found = entries.filter { it.view.isShown }.mapNotNull { list -> list.sideOf(messageId)?.let { list.view to it } }

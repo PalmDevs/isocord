@@ -2,6 +2,7 @@ package me.palmdevs.isocord.chat.rows
 
 import android.content.Context
 import android.os.SystemClock
+import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -13,15 +14,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import coil3.Image
+import coil3.asDrawable
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import me.palmdevs.isocord.core.Haptics
+import me.palmdevs.isocord.expressions.ExpressionFlightRegistry
+import me.palmdevs.isocord.expressions.snapshotDrawable
 
 // Our own, not in the reference (its super reactions play a Lottie effect over the chat or the screen).
 
@@ -37,6 +48,12 @@ private const val SUPER_DIP_SCALE = 0.75f
 private const val SUPER_POP_SCALE = 1.35f
 private const val SUPER_HOLD_MS = 160L
 
+/** Confetti a super reaction drops off its chip. A flight drops its own. */
+private const val SUPER_PIECES = 3
+
+/** How long the confetti of a chip that just appeared waits for the chip and its image. */
+private const val PIECES_WAIT_MS = 1000L
+
 /** Someone else's super reaction: the emoji grows and tilts either way, then springs back. */
 private const val BURST_SCALE = 1.45f
 private const val BURST_MS = 160
@@ -49,7 +66,11 @@ private const val TAP_ANSWER_MS = 1000L
 private val springBack = spring<Float>(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)
 
 /** Moves a chip's emoji as its reaction changes. */
-internal class GlyphMotion(private val scope: CoroutineScope, private val context: Context) {
+internal class GlyphMotion(private val scope: CoroutineScope, private val context: Context, private val view: View) {
+  /** The emoji's image and place, for its confetti. */
+  var image: Image? = null
+  var place: LayoutCoordinates? = null
+
   private val scale = Animatable(1f)
   private val tilt = Animatable(0f)
   private val mutex = MutatorMutex()
@@ -96,12 +117,26 @@ internal class GlyphMotion(private val scope: CoroutineScope, private val contex
     straighten()
     scale.animateTo(SUPER_DIP_SCALE, tween(DIP_MS, easing = FastOutSlowInEasing))
     Haptics.heavyClick(context)
+    scope.launch { dropConfetti() }
     scale.animateTo(SUPER_POP_SCALE, tween(POP_MS, easing = FastOutSlowInEasing))
     delay(SUPER_HOLD_MS)
     scale.animateTo(1f, springBack)
   }
 
+  private suspend fun dropConfetti() {
+    val from = withTimeoutOrNull(PIECES_WAIT_MS) {
+      while (image == null || shownAt() == null) withFrameNanos {}
+      shownAt()
+    } ?: return
+    val emoji = snapshotDrawable(image?.asDrawable(view.resources), copy = true) ?: return
+    ExpressionFlightRegistry.burst(view, from, emoji, SUPER_PIECES)
+  }
+
+  /** Where the emoji is in the window, when any of it shows. */
+  private fun shownAt(): Rect? = place?.takeIf { it.isAttached }?.boundsInWindow()?.takeIf { !it.isEmpty }
+
   private fun burst() = play {
+    scope.launch { dropConfetti() }
     val angle = Random.nextFloat() * 2 * MAX_TILT_DEGREES - MAX_TILT_DEGREES
     coroutineScope {
       launch { scale.animateTo(BURST_SCALE, tween(BURST_MS, easing = FastOutSlowInEasing)) }
@@ -129,7 +164,8 @@ internal class GlyphMotion(private val scope: CoroutineScope, private val contex
 internal fun rememberGlyphMotion(reaction: Reaction, appeared: Boolean): GlyphMotion {
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
-  val motion = remember { GlyphMotion(scope, context) }
+  val view = LocalView.current
+  val motion = remember { GlyphMotion(scope, context, view) }
   val last = remember { LastReaction(reaction.takeUnless { appeared }) }
   LaunchedEffect(reaction.count, reaction.me) {
     motion.onChange(last.reaction, reaction)
