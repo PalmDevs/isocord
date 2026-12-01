@@ -151,7 +151,21 @@ class Ready(
   val sessions: List<RawSession> = emptyList(),
   val read_state: RawReadStates? = null,
   val relationships: List<RawRelationship> = emptyList(),
+  /** Base64 PreloadedUserSettings. */
+  val user_settings_proto: String? = null,
 )
+
+/** USER_SETTINGS_PROTO_UPDATE. */
+@Serializable
+class SettingsProtoUpdate(val settings: Settings) {
+  @Serializable
+  class Settings(val type: Int, val proto: String)
+
+  companion object {
+    /** UserSettingsTypes.PRELOADED_USER_SETTINGS. */
+    const val PRELOADED = 1
+  }
+}
 
 @Serializable
 class RawAttachment(

@@ -6,6 +6,7 @@ import {
 } from '../../core/accounts'
 import { logout } from '../../core/api/auth'
 import { CLIENT } from '../../core/constants'
+import { ReactionNotificationType } from '../../core/discord/notificationSettings'
 import { showConfirmModal } from '../../design/components/modals/showAlert'
 import {
     setModeTheme,
@@ -19,6 +20,7 @@ import {
     setAnimateEmoji,
     setDeveloperMode,
     setNewNotifications,
+    setReactionNotifications,
     setShowInAppNotifications,
     setSwipeRightToLeftMode,
 } from '../../stores/settings/settingsActions'
@@ -539,11 +541,47 @@ export const SETTING_RENDERER_CONFIG: Record<SettingKey, SettingNode> = {
         'systemNotifications.friendRequests',
         'NOTIF_CATEGORY_SOCIAL',
     ),
-    NOTIF_REACTIONS: notifKind(
-        notificationKind.reactions,
-        'systemNotifications.reactions',
-        'NOTIF_CATEGORY_SOCIAL',
-    ),
+    // ReactionNotificationsSettings, synced with the account. A choice clears the device's own toggle, which this
+    // replaced.
+    NOTIF_REACTIONS: {
+        type: 'radio',
+        parent: 'NOTIF_CATEGORY_SOCIAL',
+        title: () => t('systemNotifications.reactions'),
+        options: () => [
+            {
+                value: String(ReactionNotificationType.NOTIFICATIONS_ENABLED),
+                label: t('settings.reactions.all'),
+            },
+            {
+                value: String(ReactionNotificationType.ONLY_DMS),
+                label: t('settings.reactions.directMessages'),
+            },
+            {
+                value: String(ReactionNotificationType.NOTIFICATIONS_DISABLED),
+                label: t('settings.reactions.never'),
+            },
+        ],
+        value: context => {
+            // Another account's settings are not known here.
+            if (isNonActiveAccount(context)) return ''
+            const { kinds } = selectedSystemNotifications(context)
+            return String(
+                kinds[notificationKind.reactions] === false
+                    ? ReactionNotificationType.NOTIFICATIONS_DISABLED
+                    : (context.settings.reactionNotifications ??
+                          ReactionNotificationType.NOTIFICATIONS_ENABLED),
+            )
+        },
+        onValueChange: ({ session, notificationAccountId }, value) => {
+            setNotificationKind(
+                notificationAccountId,
+                notificationKind.reactions,
+                true,
+            )
+            setReactionNotifications(session, Number(value))
+        },
+        disabled: context => isNonActiveAccount(context) || cannotSave(context),
+    },
     NOTIF_MESSAGES: notifKind(
         notificationKind.messages,
         'systemNotifications.messages',

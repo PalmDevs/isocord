@@ -13,6 +13,7 @@ import me.palmdevs.isocord.network.ChannelType
 import me.palmdevs.isocord.network.MessageFlags
 import me.palmdevs.isocord.network.MessageType
 import me.palmdevs.isocord.network.NotificationLevel
+import me.palmdevs.isocord.network.ReactionNotifications
 import me.palmdevs.isocord.network.Status
 import me.palmdevs.isocord.notifications.gateway.MemberUpdate
 import me.palmdevs.isocord.notifications.gateway.RawChannel
@@ -29,6 +30,7 @@ import me.palmdevs.isocord.notifications.gateway.RawUser
 import me.palmdevs.isocord.notifications.gateway.Ready
 import me.palmdevs.isocord.notifications.gateway.RoleEvent
 import me.palmdevs.isocord.notifications.gateway.ScheduledEventUser
+import me.palmdevs.isocord.notifications.gateway.SettingsProtoUpdate
 
 private const val TAG = "IsocordNotifyState"
 
@@ -88,6 +90,7 @@ class NotificationState(selfId: String = "") {
   private val guildSettings = HashMap<String?, GuildSettings>()
   /** Events the account has marked Interested during this session. */
   private val interestedEvents = HashSet<String>()
+  private var synced = SyncedNotificationSettings()
 
   fun onReady(ready: Ready) {
     guilds.clear()
@@ -103,6 +106,13 @@ class NotificationState(selfId: String = "") {
     for (entry in ready.user_guild_settings?.entries.orEmpty()) onGuildSettings(entry)
     onSessions(ready.sessions)
     onRelationships(ready.relationships)
+    // READY carries the whole message: a category it lacks is at its defaults.
+    synced = ready.user_settings_proto?.let(::readNotificationSettings) ?: SyncedNotificationSettings()
+  }
+
+  fun onSettingsProto(update: SettingsProtoUpdate) {
+    if (update.settings.type != SettingsProtoUpdate.PRELOADED) return
+    readNotificationSettings(update.settings.proto)?.let { synced = it }
   }
 
   /** READY's relationships, replacing those known. */
@@ -144,6 +154,7 @@ class NotificationState(selfId: String = "") {
       if (context.settings != null) guildSettings[guildId] = context.settings else guildSettings.remove(guildId)
     }
     status = context.status
+    context.synced?.let { synced = it }
   }
 
   /** Do Not Disturb: nothing notifies (the server holds back the official app's pushes too). */
@@ -156,6 +167,14 @@ class NotificationState(selfId: String = "") {
   }
 
   fun guildMuted(guildId: String) = guildSettings[guildId]?.guildMuted(System.currentTimeMillis()) == true
+
+  /** UserSettings.ReactionNotifications, for a reaction in [channel]. Group DMs count as direct messages. */
+  fun reactionNotifies(channel: ChannelInfo): Boolean =
+    when (synced.reactions) {
+      ReactionNotifications.DISABLED -> false
+      ReactionNotifications.ONLY_DMS -> channel.isPrivate
+      else -> true
+    }
 
   /**
    * A new post in a forum or media channel set to notify on all messages, which is when Discord pushes "Forum

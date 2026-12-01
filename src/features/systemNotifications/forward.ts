@@ -144,6 +144,7 @@ function contextOf(session: Session, about: About): string {
     const settings = session.get(settingsStore).getState().guildSettings[
         settingsKey
     ]
+    const { reactionNotifications } = session.get(settingsStore).getState()
     const guildUnchanged = alreadySent(known.guilds, guildId ?? '', guild)
     const settingsUnchanged = alreadySent(known.settings, settingsKey, settings)
     return JSON.stringify({
@@ -160,6 +161,10 @@ function contextOf(session: Session, about: About): string {
         users: userIds.map(id => users[id]).filter(Boolean),
         status: session.get(presencesStore).getState().presences[session.userId]
             ?.status,
+        // SyncedNotificationSettings in UserSettingsProto.kt.
+        synced: {
+            reactions: reactionNotifications ?? 0,
+        },
     })
 }
 

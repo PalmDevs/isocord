@@ -271,6 +271,10 @@ export function setCustomStatus(
 export const setShowInAppNotifications = (session: Session, value: boolean) =>
     saveSetting(session, USER_SETTINGS.showInAppNotifications, value)
 
+/** ReactionUtils.updateReactionNotificationsSetting. */
+export const setReactionNotifications = (session: Session, type: number) =>
+    saveSetting(session, USER_SETTINGS.reactionNotifications, type)
+
 /**
  * NotificationSettingsModalActionCreators' account flag update with USE_NEW_NOTIFICATIONS ("New Unreads").
  * Optimistic, then `PATCH /users/@me/notification-settings` with the whole flags value.

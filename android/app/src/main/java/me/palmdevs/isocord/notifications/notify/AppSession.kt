@@ -32,6 +32,8 @@ class DispatchContext(
   val users: List<RawUser> = emptyList(),
   /** The account's status. */
   val status: String? = null,
+  /** The account's synced notification settings. */
+  val synced: SyncedNotificationSettings? = null,
 )
 
 /** READY as the app forwards it: only the relationships, to tell an accepted request. */

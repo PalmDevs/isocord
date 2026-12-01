@@ -256,6 +256,7 @@ class GatewayService : Service() {
       "GUILD_MEMBER_UPDATE" -> state.onMemberUpdate(dispatch.decode(MemberUpdate.serializer()))
       "GUILD_ROLE_CREATE", "GUILD_ROLE_UPDATE", "GUILD_ROLE_DELETE" -> state.onRole(dispatch.decode(RoleEvent.serializer()))
       "USER_GUILD_SETTINGS_UPDATE" -> state.onGuildSettings(dispatch.decode(RawGuildSettings.serializer()))
+      "USER_SETTINGS_PROTO_UPDATE" -> state.onSettingsProto(dispatch.decode(SettingsProtoUpdate.serializer()))
       "SESSIONS_REPLACE" -> state.onSessions(dispatch.decode(ListSerializer(RawSession.serializer())))
       "GUILD_SCHEDULED_EVENT_USER_ADD", "GUILD_SCHEDULED_EVENT_USER_REMOVE" ->
         state.onEventUser(dispatch.decode(ScheduledEventUser.serializer()), dispatch.type == "GUILD_SCHEDULED_EVENT_USER_ADD")

@@ -123,6 +123,12 @@ object ScheduledEventStatus {
   const val ACTIVE = 2
 }
 
+/** ReactionNotificationType: whose reactions notify. */
+object ReactionNotifications {
+  const val ONLY_DMS = 1
+  const val DISABLED = 2
+}
+
 /** ReadStateType. */
 object ReadStateType {
   const val CHANNEL = 0

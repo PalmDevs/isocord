@@ -346,6 +346,7 @@ export const settingsStore = defineStore(
             'textAndImages',
             'developerMode',
             'showInAppNotifications',
+            'reactionNotifications',
             'locale',
             'newNotifications',
             'mentionOnAllMessages',

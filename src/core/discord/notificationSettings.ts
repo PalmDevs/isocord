@@ -17,6 +17,13 @@ export const UnreadSetting = {
 } as const
 export type UnreadSetting = (typeof UnreadSetting)[keyof typeof UnreadSetting]
 
+/** ReactionNotificationType (preloaded_user_settings): whose reactions notify. */
+export const ReactionNotificationType = {
+    NOTIFICATIONS_ENABLED: 0,
+    ONLY_DMS: 1,
+    NOTIFICATIONS_DISABLED: 2,
+} as const
+
 /** notifications/NotificationConstants AccountNotificationFlags: user-wide notification settings. */
 export const AccountNotificationFlags = {
     /** Unread settings apply apart from the notification level ("New Unreads"). */

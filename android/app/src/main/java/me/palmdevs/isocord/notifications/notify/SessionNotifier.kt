@@ -115,7 +115,7 @@ class SessionNotifier(
   private fun onReaction(reaction: ReactionAdd, state: NotificationState, account: AccountConfig, replayed: Boolean) {
     if (reaction.message_author_id != state.selfId || reaction.user_id == state.selfId) return
     val channel = state.channels[reaction.channel_id] ?: return
-    if (replayed || state.dnd || state.muted(channel)) return
+    if (replayed || state.dnd || state.muted(channel) || !state.reactionNotifies(channel)) return
     alert(reactionAlert(reaction, channel, state, account))
   }
 

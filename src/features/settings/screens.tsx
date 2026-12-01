@@ -227,8 +227,13 @@ export function SettingsNotifSocialScreen() {
                     settings: [
                         'NOTIF_DIRECT_MESSAGES',
                         'NOTIF_FRIEND_REQUESTS',
-                        'NOTIF_REACTIONS',
                     ],
+                },
+                {
+                    settings: ['NOTIF_REACTIONS'],
+                    subLabel:
+                        label &&
+                        t('settings.notifications.switchAccountRequired'),
                 },
             ]}
         />

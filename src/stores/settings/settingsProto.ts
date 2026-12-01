@@ -123,6 +123,8 @@ export interface UserSettings {
     developerMode?: boolean
     /** ShowInAppNotifications: in-app notifications for new messages. Unset means on. */
     showInAppNotifications?: boolean
+    /** ReactionNotificationType: whose reactions notify. */
+    reactionNotifications?: number
     /** The account's chosen language. Unset means the system's. */
     locale?: string
     /** StatusSettings.status: the chosen status, empty or "unknown" for online. */
@@ -145,6 +147,7 @@ export const USER_SETTINGS: Descriptors<UserSettings> = {
         codec: boolValueCodec,
         default: true,
     },
+    reactionNotifications: { path: [7, 7], codec: enumCodec, default: 0 },
     // LocaleStore sends it as X-Discord-Locale.
     locale: { path: [12, 1], codec: stringValueCodec },
     // `status` (11) `status` (1), read by SelfPresenceStore for the presence update.
