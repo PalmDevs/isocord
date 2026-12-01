@@ -105,7 +105,11 @@ export function OnboardingStepPage({
         <PageScaffold
             icon={<GuildIcon guild={server} size={ICON_SIZE} />}
             title={
-                prompt ? <PromptTitle prompt={prompt} /> : t('onboarding.rules')
+                prompt ? (
+                    <PromptTitle prompt={prompt} variant="heading-xl/bold" />
+                ) : (
+                    t('onboarding.rules')
+                )
             }
             description={
                 prompt

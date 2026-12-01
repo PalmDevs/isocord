@@ -8,6 +8,7 @@ import {
 } from '../../design/components/table/TableControlRows'
 import { TableRowGroup } from '../../design/components/table/TableRowGroup'
 import type { ReactNode } from 'react'
+import type { TextVariant } from '../../design/tokens'
 import type {
     OnboardingOption,
     OnboardingPrompt,
@@ -34,12 +35,19 @@ const hasEmoji = (option: OnboardingOption) =>
     Boolean(option.emoji?.id || option.emoji?.name)
 
 /** PromptTitle: a required prompt gets a red star. */
-export function PromptTitle({ prompt }: { prompt: OnboardingPrompt }) {
+export function PromptTitle({
+    prompt,
+    variant = 'text-md/bold',
+}: {
+    prompt: OnboardingPrompt
+    /** The star's, with the title's line height. A smaller one cuts off the title's last line. */
+    variant?: TextVariant
+}) {
     return (
         <>
             {prompt.title}
             {prompt.required && (
-                <Text variant="text-md/bold" color="TEXT_FEEDBACK_CRITICAL">
+                <Text variant={variant} color="TEXT_FEEDBACK_CRITICAL">
                     {' *'}
                 </Text>
             )}
