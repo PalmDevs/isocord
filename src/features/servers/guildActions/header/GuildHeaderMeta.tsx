@@ -63,7 +63,13 @@ function BoostPill({ count, tier }: { count: number; tier: number }) {
 }
 
 /** GuildActionSheetMemberCount: online or total member count with a status dot. */
-function MemberCount({ online, count }: { online: boolean; count: number }) {
+export function MemberCount({
+    online,
+    count,
+}: {
+    online: boolean
+    count: number
+}) {
     const label = online
         ? t('guildActions.onlineCount', { count: count.toLocaleString() })
         : t(

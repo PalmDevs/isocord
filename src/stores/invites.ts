@@ -4,7 +4,7 @@ import { ApiError } from '../core/api/rest'
 import { InviteErrorCode } from '../core/discord/invite'
 import { logger } from '../core/log'
 import { defineStore } from '../core/session'
-import type { Invite } from '../core/discord/invite'
+import type { AcceptedInvite, Invite } from '../core/discord/invite'
 import type { Session } from '../core/session'
 
 const log = logger('Invites')
@@ -47,13 +47,16 @@ function setEntry(session: Session, code: string, entry: InviteEntry) {
 
 /**
  * resolveInvite (as MessageCodedLinkManager asks for it): fetches an invite once. A failure shows as expired, or
- * banned when the account is banned from the server (handleInviteResolveFailure).
+ * banned when the account is banned from the server (handleInviteResolveFailure). With `retry`, one that failed is
+ * asked for again: it may only have been the network.
  */
 export async function resolveInvite(
     session: Session,
     code: string,
+    retry = false,
 ): Promise<void> {
-    if (session.get(invitesStore).getState().invites[code]) return
+    const held = session.get(invitesStore).getState().invites[code]
+    if (held && !(retry && held.state === 'expired')) return
     setEntry(session, code, { state: 'resolving' })
     try {
         const invite = await session.rest.get<Invite>(Endpoint.invite(code), {
@@ -78,22 +81,27 @@ export async function resolveInvite(
 
 /**
  * acceptInvite: joins the server (an account write). The card shows the failure the server gave
- * (INVITE_ACCEPT_FAILURE). Returns whether the invite was accepted.
+ * (INVITE_ACCEPT_FAILURE). Returns the accepted invite, undefined when it was not accepted.
  */
 export async function acceptInvite(
     session: Session,
     code: string,
-): Promise<boolean> {
+): Promise<AcceptedInvite | undefined> {
     const entry = session.get(invitesStore).getState().invites[code]
-    if (!entry?.invite || entry.state === 'accepting') return false
+    if (!entry?.invite || entry.state === 'accepting') return undefined
     const { invite } = entry
     setEntry(session, code, { state: 'accepting', invite })
     try {
-        await session.rest.post(Endpoint.invite(code), {
-            body: { session_id: session.gateway.currentSessionId ?? undefined },
-        })
+        const accepted = await session.rest.post<AcceptedInvite>(
+            Endpoint.invite(code),
+            {
+                body: {
+                    session_id: session.gateway.currentSessionId ?? undefined,
+                },
+            },
+        )
         setEntry(session, code, { state: 'resolved', invite })
-        return true
+        return accepted
     } catch (error) {
         log.warn('Accepting an invite failed', error)
         // A request that never got an answer (a cancelled captcha, no network) leaves the invite as it was.
@@ -111,6 +119,6 @@ export async function acceptInvite(
                   }
                 : { state: 'resolved', invite },
         )
-        return false
+        return undefined
     }
 }

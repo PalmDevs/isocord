@@ -1,57 +1,155 @@
 import { useNavigation, useRoute } from '@react-navigation/native'
-import { View } from 'react-native'
-import { StyleSheet } from 'react-native-unistyles'
+import { useEffect } from 'react'
+import { InviteErrorCode } from '../../core/discord/invite'
 import { openLink } from '../../core/openLink'
+import { useSession, useSessionStore } from '../../core/react'
+import { ActivityIndicator } from '../../design/components/ActivityIndicator'
 import { Button } from '../../design/components/buttons/Button'
-import { NavigatorHeader } from '../../design/components/layout/NavigatorHeader'
-import { Text } from '../../design/components/Text'
-import { Icon } from '../../design/icons/Icon'
+import { PageScaffold } from '../../design/components/layout/PageScaffold'
 import { t } from '../../i18n'
+import { waitForGuild } from '../../stores/guildActions'
+import { guildsStore } from '../../stores/guilds'
+import { acceptInvite, invitesStore, resolveInvite } from '../../stores/invites'
+import { usersStore } from '../../stores/users'
+import { describeInviteError } from '../chat/rows/inviteEmbed'
+import { PremiumType } from '../expressions/data/availability'
+import { openOnboarding } from '../onboarding/flow'
+import { hasIncompleteOnboarding, hasPendingRules } from '../onboarding/steps'
+import { showServer } from '../servers/showServer'
+import { showToast } from '../toasts'
+import { InviteCard } from './InviteCard'
+import type { InviteFailure } from '../../stores/invites'
 
-/** Placeholder screen for Discord invite links until invite preview and join UI is implemented. */
-export function InviteScreen() {
+/** InviteError's line under a join the server refused. */
+function failureText(
+    failure: InviteFailure | undefined,
+    premium: boolean,
+): string {
+    if (failure?.code === InviteErrorCode.INVITES_DISABLED)
+        return t('chat.invite.pausedTitle')
+    const described = describeInviteError(failure?.code, () => premium)
+    if (described) return `${described.title} ${described.description}`
+    return failure?.message ?? t('invite.somethingWrong')
+}
+
+/** InviteError: an invite that leads nowhere, or one of a server that banned the user. */
+function DeadInvite({ banned }: { banned: boolean }) {
     const navigation = useNavigation()
-    const { code, url } = useRoute().params as { code: string; url: string }
     return (
-        <View style={styles.container}>
-            <NavigatorHeader
-                title={t('servers.header.invite')}
-                backIcon="XLargeIcon"
-                backLabel={t('common.close')}
-                onBack={() => navigation.goBack()}
-            />
-            <View style={styles.body}>
-                <Icon name="LinkIcon" size="lg" color="TEXT_MUTED" />
-                <Text variant="heading-lg/semibold" color="TEXT_DEFAULT">
-                    {code}
-                </Text>
-                <Text
-                    variant="text-md/normal"
-                    color="TEXT_MUTED"
-                    style={styles.subtitle}
-                >
-                    {url}
-                </Text>
+        <PageScaffold
+            centered
+            title={t('invite.expired')}
+            description={t(banned ? 'invite.banned' : 'invite.tryAnother')}
+            footer={
                 <Button
-                    text={t('chat.linkOptions.openLink')}
-                    icon="LinkExternalSmallIcon"
-                    variant="secondary"
-                    size="md"
-                    onPress={() => void openLink(url)}
+                    size="lg"
+                    grow
+                    text={t('invite.gotIt')}
+                    onPress={() => navigation.goBack()}
                 />
-            </View>
-        </View>
+            }
+        />
     )
 }
 
-const styles = StyleSheet.create(theme => ({
-    container: { flex: 1 },
-    body: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingHorizontal: theme.space.PX_24,
-        gap: theme.space.PX_12,
-    },
-    subtitle: { textAlign: 'center' },
-}))
+/** AcceptInvite: joins the server and shows it. Its onboarding opens over it, or its rules when it only has those. */
+function useAccept(code: string) {
+    const session = useSession()
+    const navigation = useNavigation()
+    return async () => {
+        const accepted = await acceptInvite(session, code)
+        const guild = accepted?.guild
+        if (!guild) return
+        // A server that can't be previewed sends nothing until its rules are accepted.
+        if (
+            !accepted.show_verification_form ||
+            session.get(guildsStore).getState().guilds[guild.id]
+        )
+            await waitForGuild(session, guild.id)
+        const joined = session.get(guildsStore).getState().guilds[guild.id]
+        // Left meanwhile: the server is joined, but its screen must not come back up.
+        if (!navigation.isFocused()) return
+        if (joined) {
+            showServer(session, navigation, guild.id)
+            // The Servers tab opens the onboarding, which ends on the rules.
+            if (hasPendingRules(joined) && !hasIncompleteOnboarding(joined))
+                void openOnboarding(session, guild.id)
+        } else if (accepted.show_verification_form) {
+            navigation.goBack()
+            const opened = await openOnboarding(session, guild.id, {
+                name: guild.name,
+                icon: guild.icon ?? null,
+            })
+            if (!opened)
+                showToast({ content: t('composer.guard.pendingMember') })
+        } else navigation.goBack()
+    }
+}
+
+/** The page of an invite link. Invites to group DMs and friends have no card yet and open in the browser. */
+export function InviteScreen() {
+    const session = useSession()
+    const navigation = useNavigation()
+    const { code, url } = useRoute().params as { code: string; url: string }
+    const entry = useSessionStore(invitesStore, state => state.invites[code])
+    const guild = entry?.invite?.guild
+    const held = useSessionStore(guildsStore, state =>
+        guild ? state.guilds[guild.id] : undefined,
+    )
+    const premium = useSessionStore(
+        usersStore,
+        state =>
+            (state.users[session.userId]?.premium_type ?? PremiumType.NONE) !==
+            PremiumType.NONE,
+    )
+    const accept = useAccept(code)
+    useEffect(() => void resolveInvite(session, code, true), [session, code])
+
+    if (!entry || entry.state === 'resolving')
+        return (
+            <PageScaffold centered>
+                <ActivityIndicator />
+            </PageScaffold>
+        )
+    const { invite } = entry
+    if (!invite) return <DeadInvite banned={entry.state === 'banned'} />
+    if (!guild)
+        return (
+            <PageScaffold
+                centered
+                title={code}
+                footer={
+                    <Button
+                        size="lg"
+                        grow
+                        text={t('chat.linkOptions.openLink')}
+                        onPress={() => void openLink(url)}
+                    />
+                }
+            />
+        )
+    const member =
+        held !== undefined &&
+        !invite.roles?.some(role => !held.myRoles.includes(role.id))
+    return (
+        <PageScaffold centered>
+            <InviteCard
+                invite={invite}
+                guild={guild}
+                member={member}
+                accepting={entry.state === 'accepting'}
+                error={
+                    entry.state === 'error'
+                        ? failureText(entry.error, premium)
+                        : undefined
+                }
+                onAccept={
+                    member
+                        ? () => showServer(session, navigation, guild.id)
+                        : () => void accept()
+                }
+                onDecline={() => navigation.goBack()}
+            />
+        </PageScaffold>
+    )
+}

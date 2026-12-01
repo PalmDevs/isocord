@@ -61,7 +61,7 @@ function inviteCodes(content: string, nodes: MarkdownNode[]): string[] {
 }
 
 /** getDescriptiveInviteError: the title and description of the errors with their own words. */
-function describeError(
+export function describeInviteError(
     code: number | undefined,
     premium: () => boolean,
 ): { title: string; description: string } | undefined {
@@ -143,7 +143,7 @@ function erroredRow(
     own: boolean,
     sources: InviteEmbedSources,
 ): InviteEmbedRow {
-    const described = describeError(entry.error?.code, sources.premium)
+    const described = describeInviteError(entry.error?.code, sources.premium)
     return {
         header: t(
             own ? 'chat.invite.expiredHeaderOwn' : 'chat.invite.expiredHeader',

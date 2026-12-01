@@ -22,7 +22,7 @@ interface Openers {
     plaintextFilePreview: (url: string, fileName: string) => void
     /** Set by the main tabs: what a server still asks of the user. */
     onboarding: (guildId: string) => void
-    /** Set by the main tabs: the placeholder screen for a Discord invite link. */
+    /** Set by the main tabs: the page of a Discord invite link. */
     invite: (code: string, url: string) => void
     /** Set by the main tabs: the screen that forwards a message or sends what another app shared. */
     share: (params: ShareParams) => void
@@ -68,7 +68,7 @@ export function openOnboardingSteps(guildId: string): void {
     openers.onboarding?.(guildId)
 }
 
-/** Opens the placeholder invite screen for a Discord invite link. */
+/** Opens the page of a Discord invite link. */
 export function openInvite(code: string, url: string): void {
     openers.invite?.(code, url)
 }

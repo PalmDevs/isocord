@@ -503,7 +503,7 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 - [x] Pending sticker and GIF messages: a GIF shows a local embed until the server's unfurl replaces it. If none arrives, the local embed is dropped 10 s after the confirm, and it is never cached.
 - [x] After sending a sticker or GIF, the system keyboard opens, as in `ExpressionPickerKeyboard` (`onPressSticker`, `onPressGIF`).
 - [x] Klipy's pending GIF preview uses the size Klipy returns. Checked with curl: every `media_format` and the klipy.com unfurl tags give the same size as the file (220x229).
-- [x] Placeholder invite screen (`features/invite`) for discord.gg and discord.com invite links (`core/discord/inviteUrl.ts`).
+- [x] Invite screen (`features/invite`) for discord.gg and discord.com invite links (`core/discord/inviteUrl.ts`).
 - [x] Notification taps (`isocord://channel`) open the chat without the hold check, which now covers only https Discord links. An unknown channel opens as a DM (`MainTabs` `ChannelOpener`).
   - [ ] Verify on device: a first DM's notification, and a cold start before READY.
 - [x] Forum thread subscriptions: the JS gateway now subscribes to `threads` only for the open server (`GuildSubscriptions.subscribeToGuild`).
@@ -676,6 +676,8 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 - [ ] Server dock (deferred design): grid when expanded, search, optional list view (remember the preference) with the `mobile-server-drawer` activity/typing details — "TabsV2" in the reference.
 - [~] Join / create server, discovery.
   - [x] Add a Server at the end of the server list, joining with an invite and creating a server (`features/joinServer`), on `PageScaffold`. No templates, questions, staff-only switch, Student Hubs or server cap upsell. Built 2026-12-01, untested on device.
+  - [x] Invite page (`features/invite`): banner (the invite's background, the profile's, the server's, then Discord's default), identity, Accept Invite and No Thanks. Our own layout. Built 2026-12-01, untested on device.
+    - [ ] Not shown: the inviter, the roles granted, events, streams. Group DM and friend invites open in the browser. Joining from the chat's invite card doesn't open a server's rules by itself.
   - [x] Onboarding (`features/onboarding`): the questions, then the rules, one screen each. Opens when a server with an unfinished one is selected, once a launch, and from the chat input's notice. Gallery: Screens, Onboarding. Built 2026-12-01, untested on device.
     - [ ] Not done: the cover, the connections step, usePromptHelpText, the welcome at the end, applications (rules with questions, MEMBER_VERIFICATION_MANUAL_APPROVAL). The rules need no scroll to their end (D0CVAc). Back from the first step leaves the server's onboarding unfinished instead of leaving the server's screen.
 

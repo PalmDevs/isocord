@@ -1,3 +1,5 @@
+import { guildBannerUrl, guildDiscoverySplashUrl, guildSplashUrl } from './cdn'
+
 /** AbortCodes: the JSON error codes the invite embeds name. */
 export const InviteErrorCode = {
     USER_BANNED: 40007,
@@ -71,4 +73,28 @@ export interface Invite {
     approximate_presence_count?: number | null
     /** Roles the invite grants. */
     roles?: InviteRole[]
+}
+
+/** What `POST /invites/{code}` returns. */
+export interface AcceptedInvite extends Invite {
+    /** The user must pass the server's membership screening. */
+    show_verification_form?: boolean
+}
+
+/** Returns the invite's background, else the banner of the server's profile, else the server's. */
+export function inviteBannerUrl(
+    { guild, profile }: Invite,
+    size: number,
+): string | undefined {
+    if (!guild) return undefined
+    if (guild.splash) return guildSplashUrl(guild.id, guild.splash, size)
+    if (profile?.custom_banner_hash)
+        return guildDiscoverySplashUrl(
+            guild.id,
+            profile.custom_banner_hash,
+            size,
+        )
+    return guild.banner
+        ? guildBannerUrl(guild.id, guild.banner, size)
+        : undefined
 }
