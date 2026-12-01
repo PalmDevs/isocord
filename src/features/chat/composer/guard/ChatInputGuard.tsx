@@ -6,7 +6,7 @@ import {
     helpArticleUrl,
 } from '../../../../core/discord/helpdesk'
 import { openLink } from '../../../../core/openLink'
-import { useSession } from '../../../../core/react'
+import { useSession, useSessionStore } from '../../../../core/react'
 import { Button } from '../../../../design/components/buttons/Button'
 import { ButtonGroup } from '../../../../design/components/buttons/ButtonGroup'
 import { IconButton } from '../../../../design/components/buttons/IconButton'
@@ -16,10 +16,14 @@ import {
     TableRowIcon,
 } from '../../../../design/components/table/TableRow'
 import { t } from '../../../../i18n'
+import { channelsStore } from '../../../../stores/channels/channels'
+import { guildsStore } from '../../../../stores/guilds'
 import { unblockUser } from '../../../../stores/relationships'
+import { hasPendingRules } from '../../../onboarding/steps'
 import {
     closePanels,
     openChannel,
+    openOnboardingSteps,
     openThreadCreation,
 } from '../../links/openChannel'
 import { toast } from '../toast'
@@ -128,6 +132,32 @@ function ReadonlyGuard({ channelId }: { channelId: string }) {
     )
 }
 
+/** ChatInputGuardGuildMemberVerification. A server that reviews applications has no action: there is no form for them. */
+function PendingMemberGuard({ channelId }: { channelId: string }) {
+    const guildId = useSessionStore(
+        channelsStore,
+        state => state.channels[channelId]?.guild_id ?? '',
+    )
+    const completable = useSessionStore(guildsStore, state => {
+        const guild = state.guilds[guildId]
+        return guild !== undefined && hasPendingRules(guild)
+    })
+    return (
+        <ActionGuard
+            icon="ChatXIcon"
+            message={t('composer.guard.pendingMember')}
+            action={
+                completable
+                    ? {
+                          label: t('composer.guard.complete'),
+                          onPress: () => openOnboardingSteps(guildId),
+                      }
+                    : undefined
+            }
+        />
+    )
+}
+
 function BlockedGuard({ userId }: { userId: string }) {
     const session = useSession()
     return (
@@ -144,7 +174,7 @@ function BlockedGuard({ userId }: { userId: string }) {
 }
 
 /**
- * ChatInputGuardWrapper's notices, in the chat input's place. The reference's buttons that complete screening, verify
+ * ChatInputGuardWrapper's notices, in the chat input's place. The reference's buttons that verify
  * the phone or email and update the profile are left out: those screens are missing.
  */
 export function ChatInputGuard({
@@ -213,6 +243,8 @@ export function ChatInputGuard({
                     onPress={() => openThreadCreation(channelId)}
                 />
             )
+        case 'pendingMember':
+            return <PendingMemberGuard channelId={channelId} />
         case 'readonly':
             return <ReadonlyGuard channelId={channelId} />
         default:

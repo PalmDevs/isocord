@@ -1,4 +1,3 @@
-import { GuildMemberFlags } from '../../core/discord/guild'
 import { channelsStore } from '../../stores/channels/channels'
 import {
     optIntoChannels,
@@ -6,26 +5,11 @@ import {
     setChannelOptIn,
 } from '../../stores/settings/settingsActions'
 import { settingsStore } from '../../stores/settings/settingsStore'
-import {
-    isChannelOptedIn,
-    isOptInEnabledForGuild,
-} from '../../stores/unreadPolicy'
+import { isChannelOptedIn } from '../../stores/unreadPolicy'
+import { hasNotSetUpChannelOptIn } from './optIn'
 import { browsableChannels } from './rows'
 import type { Session } from '../../core/session'
 import type { Guild } from '../../stores/guilds'
-import type { SettingsState } from '../../stores/settings/settingsStore'
-
-/** hasNotSetUpChannelOptIn: opt-in is off and the user skipped onboarding, so every channel shows. */
-export function hasNotSetUpChannelOptIn(
-    state: SettingsState,
-    guild: Guild,
-): boolean {
-    return (
-        !isOptInEnabledForGuild(state, guild) &&
-        ((guild.myMemberFlags ?? 0) & GuildMemberFlags.COMPLETED_ONBOARDING) ===
-            0
-    )
-}
 
 /**
  * useBatchUpdateChannelSettings.onChannelClick: a tap on a channel row, or on a category header when

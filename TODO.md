@@ -676,6 +676,8 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 - [ ] Server dock (deferred design): grid when expanded, search, optional list view (remember the preference) with the `mobile-server-drawer` activity/typing details — "TabsV2" in the reference.
 - [~] Join / create server, discovery.
   - [x] Add a Server at the end of the server list, joining with an invite and creating a server (`features/joinServer`), on `PageScaffold`. No templates, questions, staff-only switch, Student Hubs or server cap upsell. Built 2026-12-01, untested on device.
+  - [x] Onboarding (`features/onboarding`): the questions, then the rules, one screen each. Opens when a server with an unfinished one is selected, once a launch, and from the chat input's notice. Gallery: Screens, Onboarding. Built 2026-12-01, untested on device.
+    - [ ] Not done: the cover, the connections step, usePromptHelpText, the welcome at the end, applications (rules with questions, MEMBER_VERIFICATION_MANUAL_APPROVAL). The rules need no scroll to their end (D0CVAc). Back from the first step leaves the server's onboarding unfinished instead of leaving the server's screen.
 
 ## Shell: Messages tab
 

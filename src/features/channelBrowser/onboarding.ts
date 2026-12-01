@@ -7,7 +7,7 @@ import {
 import { guildsStore } from '../../stores/guilds'
 import { setChannelOptInLocally } from '../../stores/settings/settingsActions'
 import { settingsStore } from '../../stores/settings/settingsStore'
-import { hasNotSetUpChannelOptIn } from './actions'
+import { hasNotSetUpChannelOptIn } from './optIn'
 import type { Session } from '../../core/session'
 import type {
     OnboardingOption,
@@ -31,23 +31,26 @@ const saveTimers = new WeakMap<
 >()
 
 /** The guilds whose onboarding is being fetched (GuildOnboardingPromptsStore.isLoading). */
-const fetching = new WeakMap<Session, Set<string>>()
+const fetching = new WeakMap<Session, Map<string, Promise<void>>>()
 
 /** Returns whether answers wait to be saved, so a server copy must not replace them. */
 const savePending = (session: Session, guildId: string) =>
     saveTimers.get(session)?.has(guildId) ?? false
 
-/** fetchOnboardingPrompts, when shouldFetchPrompts. Answers not saved yet are kept. */
-export function fetchOnboarding(session: Session, guildId: string): void {
+/** fetchOnboardingPrompts, when shouldFetchPrompts. Answers not saved yet are kept. Never rejects. */
+export async function fetchOnboarding(
+    session: Session,
+    guildId: string,
+): Promise<void> {
     const current = session.get(guildOnboardingStore).getState().byGuild[
         guildId
     ]
     if (current && Date.now() - current.fetchedAt < REFETCH_AFTER_MS) return
     let inFlight = fetching.get(session)
-    if (!inFlight) fetching.set(session, (inFlight = new Set()))
-    if (inFlight.has(guildId)) return
-    inFlight.add(guildId)
-    session.rest
+    if (!inFlight) fetching.set(session, (inFlight = new Map()))
+    const running = inFlight.get(guildId)
+    if (running) return running
+    const request = session.rest
         .get<RawOnboarding>(Endpoint.guildOnboarding(guildId))
         .then(raw =>
             session.get(guildOnboardingStore).setState(state => {
@@ -60,6 +63,9 @@ export function fetchOnboarding(session: Session, guildId: string): void {
         )
         .catch(error => log.warn('Could not fetch the onboarding', error))
         .finally(() => inFlight.delete(guildId))
+        .then(() => {})
+    inFlight.set(guildId, request)
+    return request
 }
 
 const difference = (a: readonly string[], b: readonly string[]) =>
@@ -85,6 +91,40 @@ function changes(
     // What the other picked answers still give stays.
     const kept = picked.filter(other => other.id !== option.id).flatMap(idsOf)
     return { added: [], removed: difference(idsOf(option), kept) }
+}
+
+/** GuildOnboardingActionCreators.selectOption: the answers after one is picked or dropped. A single-select prompt keeps one. */
+export function withAnswer(
+    responses: readonly string[],
+    prompt: OnboardingPrompt,
+    option: OnboardingOption,
+    selected: boolean,
+): string[] {
+    const dropped = prompt.singleSelect
+        ? prompt.options.map(other => other.id)
+        : [option.id]
+    return [
+        ...responses.filter(id => !dropped.includes(id)),
+        ...(selected ? [option.id] : []),
+    ]
+}
+
+/** What saves the answers to some prompts, marking the prompts and their answers seen. */
+export function responsesBody(
+    prompts: readonly OnboardingPrompt[],
+    responses: readonly string[],
+) {
+    const now = Date.now()
+    const options = prompts.flatMap(prompt => prompt.options)
+    const seen = (items: ReadonlyArray<{ id: string }>) =>
+        Object.fromEntries(items.map(({ id }) => [id, now]))
+    return {
+        onboarding_responses: options
+            .filter(option => responses.includes(option.id))
+            .map(option => option.id),
+        onboarding_prompts_seen: seen(prompts),
+        onboarding_responses_seen: seen(options),
+    }
 }
 
 /**
@@ -114,19 +154,12 @@ export function selectOption(
     if (hasNotSetUpChannelOptIn(session.get(settingsStore).getState(), guild))
         channels.added.push(...onboarding.defaultChannelIds)
 
-    // GuildOnboardingActionCreators.selectOption: a single-select prompt keeps one answer.
-    const dropped = prompt.singleSelect
-        ? prompt.options.map(other => other.id)
-        : [option.id]
     store.setState(state => ({
         byGuild: {
             ...state.byGuild,
             [guild.id]: {
                 ...onboarding,
-                responses: [
-                    ...responses.filter(id => !dropped.includes(id)),
-                    ...(selected ? [option.id] : []),
-                ],
+                responses: withAnswer(responses, prompt, option, selected),
             },
         },
     }))
@@ -170,27 +203,11 @@ function saveResponses(session: Session, guildId: string): void {
         guildId
     ]
     if (!onboarding) return
-    const now = Date.now()
-    const promptsSeen: Record<string, number> = {}
-    const responsesSeen: Record<string, number> = {}
-    const responses: string[] = []
-    for (const prompt of onboarding.prompts) {
-        promptsSeen[prompt.id] = now
-        for (const option of prompt.options) {
-            responsesSeen[option.id] = now
-            if (onboarding.responses.includes(option.id))
-                responses.push(option.id)
-        }
-    }
     session.rest
         .put<{ onboarding_responses?: string[] }>(
             Endpoint.guildOnboardingResponses(guildId),
             {
-                body: {
-                    onboarding_responses: responses,
-                    onboarding_prompts_seen: promptsSeen,
-                    onboarding_responses_seen: responsesSeen,
-                },
+                body: responsesBody(onboarding.prompts, onboarding.responses),
             },
         )
         .then(body => {

@@ -18,6 +18,7 @@ import {
     StickyWrapperPage,
 } from './pages/Layout'
 import { SegmentedControlPage, TabsPage } from './pages/Navigation'
+import { OnboardingPage } from './pages/Onboarding'
 import {
     CoachmarkPage,
     ContextMenuPage,
@@ -114,6 +115,10 @@ export const galleryGroups: GalleryGroup[] = [
     {
         label: 'Chat',
         pages: [page('Chat', ChatShowcasePage, true)],
+    },
+    {
+        label: 'Screens',
+        pages: [page('Onboarding', OnboardingPage)],
     },
     {
         label: 'Feedback',

@@ -12,6 +12,7 @@ import { splashContentNativeId } from '../../native/IsocordConstants'
 import { guildsStore } from '../../stores/guilds'
 import { settingsStore } from '../../stores/settings/settingsStore'
 import { useTabSelected } from '../main/useTabSelected'
+import { useOnboardingOffer } from '../onboarding/useOnboardingOffer'
 import { bannerHeightFor } from './bannerHeightFor'
 import { ChannelList, ChannelListSkeleton } from './ChannelList'
 import { GuildBanner, GuildHeader } from './GuildHeader'
@@ -83,6 +84,7 @@ export function ServersTab() {
         return () => offState()
     }, [session, guild, hasGuilds])
     const shown = guild ?? fallbackGuild
+    useOnboardingOffer(guild, focused)
 
     const scrollY = useSharedValue(0)
     const { theme } = useUnistyles()

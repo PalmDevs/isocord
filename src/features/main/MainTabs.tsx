@@ -314,6 +314,9 @@ function ChannelOpener() {
     useEffect(() =>
         setOpener('invite', (code, url) => navigate('invite', { code, url })),
     )
+    useEffect(() =>
+        setOpener('onboarding', guildId => navigate('onboarding', { guildId })),
+    )
     // A fresh screen for each share, above the currently focused screen.
     const openShareScreen = (params: ShareParams) =>
         navigation.dispatch(StackActions.push('share', params))

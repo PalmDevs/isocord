@@ -20,6 +20,8 @@ interface Openers {
     channelBrowser: (guildId: string, tab: 'customize' | 'browse') => void
     /** Set by the main tabs: a text file's plain-text preview (openPlaintextFilePreview). */
     plaintextFilePreview: (url: string, fileName: string) => void
+    /** Set by the main tabs: what a server still asks of the user. */
+    onboarding: (guildId: string) => void
     /** Set by the main tabs: the placeholder screen for a Discord invite link. */
     invite: (code: string, url: string) => void
     /** Set by the main tabs: the screen that forwards a message or sends what another app shared. */
@@ -59,6 +61,11 @@ export function openChannelBrowser(
 /** openPlaintextFilePreview: a text file's contents on a screen of their own. */
 export function openPlaintextFilePreview(url: string, fileName: string): void {
     openers.plaintextFilePreview?.(url, fileName)
+}
+
+/** openMemberVerificationModal: opens the onboarding or the rules the user has not completed in a server. */
+export function openOnboardingSteps(guildId: string): void {
+    openers.onboarding?.(guildId)
 }
 
 /** Opens the placeholder invite screen for a Discord invite link. */

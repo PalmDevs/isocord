@@ -120,6 +120,11 @@ export const Endpoint = {
     guildOnboarding: (guildId: string) => `/guilds/${guildId}/onboarding`,
     guildOnboardingResponses: (guildId: string) =>
         `/guilds/${guildId}/onboarding-responses`,
+    /** GUILD_MEMBER_VERIFICATION: the membership screening form. */
+    guildMemberVerification: (guildId: string) =>
+        `/guilds/${guildId}/member-verification`,
+    /** GUILD_MEMBER_REQUEST_TO_JOIN: PUT sends the form's answers. */
+    guildJoinRequest: (guildId: string) => `/guilds/${guildId}/requests/@me`,
     /** USER_PROFILE. */
     userProfile: (userId: string) => `/users/${userId}/profile`,
     /** APPLICATIONS_PUBLIC: public details of applications, by `application_ids`. */
