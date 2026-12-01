@@ -1,29 +1,38 @@
+import { FlashList } from '@shopify/flash-list'
 import { useEffect, useState } from 'react'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
+import { useSharedValue } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet } from 'react-native-unistyles'
+import { useShallow } from 'zustand/react/shallow'
 import { Endpoint } from '../../../core/api/paths'
 import { useSession, useSessionStore } from '../../../core/react'
-import { ActivityIndicator } from '../../../design/components/ActivityIndicator'
-import {
-    ActionSheet,
-    ActionSheetRowGroup,
-} from '../../../design/components/sheets/Sheet'
+import { BottomSheet } from '../../../design/components/sheets/Sheet'
+import { SheetDrag } from '../../../design/components/sheets/SheetDrag'
 import { openActionSheet } from '../../../design/components/sheets/sheetStore'
 import { Text } from '../../../design/components/Text'
-import { t } from '../../../i18n'
+import { channelsStore, isThread } from '../../../stores/channels/channels'
 import { guildsStore } from '../../../stores/guilds'
-import {
-    memberListId,
-    memberListStore,
-    OFFLINE_GROUP,
-    ONLINE_GROUP,
-    subscribeMemberList,
-} from '../../../stores/memberList'
 import { membersStore, requestMembers } from '../../../stores/members'
 import { displayName, usersStore } from '../../../stores/users'
+import { GuildMemberList } from '../../search/members/GuildMemberList'
+import { MemberListLoading } from '../../search/members/MemberListLoading'
+import { MemberPlaceholders } from '../../search/members/MemberPlaceholders'
 import { MemberRow } from '../../search/members/MemberRow'
 import { hexColor } from '../color'
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 import type { Session } from '../../../core/session'
+
+/** The sheet's one height, as a share of the window (the list sits in its footer, see ReactionsSheet). */
+const HEIGHT_RATIO = 0.65
+/** The drag handle's area and the gap under the header, which BottomSheet lays out itself. */
+const HANDLE_AREA = 28
+const HEADER_GAP = 16
+/** The role's name with the padding around it. */
+const HEADER_HEIGHT = 36
+/** Bottom padding BottomSheet gives a footer: the larger of the inset and 16, plus 4. */
+const MIN_BOTTOM_PADDING = 16
+const FOOTER_PADDING = 4
 
 interface RoleMembersProps {
     guildId: string
@@ -54,15 +63,29 @@ export function openRoleMembers(
 }
 
 function RoleMembersSheet({ guildId, roleId, channelId }: RoleMembersProps) {
-    const session = useSession()
+    const insets = useSafeAreaInsets()
+    const { height: windowHeight } = useWindowDimensions()
     const guild = useSessionStore(guildsStore, state => state.guilds[guildId])
     const role = guild?.roles[roleId]
-    const everyone = roleId === guildId
     const color = role?.colors?.primary_color || role?.color
+    const atTop = useSharedValue(true)
+    const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+        atTop.set(event.nativeEvent.contentOffset.y <= 1)
+    }
+    const height = Math.round(windowHeight * HEIGHT_RATIO)
+    const listHeight =
+        height -
+        HANDLE_AREA -
+        HEADER_GAP -
+        HEADER_HEIGHT -
+        Math.max(insets.bottom, MIN_BOTTOM_PADDING) -
+        FOOTER_PADDING
 
     return (
-        <ActionSheet
+        <BottomSheet
             scrollable
+            startHeight={height}
+            maxHeight={height}
             header={
                 <View style={styles.header}>
                     {color ? (
@@ -83,17 +106,53 @@ function RoleMembersSheet({ guildId, roleId, channelId }: RoleMembersProps) {
                     </Text>
                 </View>
             }
-        >
-            {everyone ? (
-                <ChannelMembers
-                    session={session}
-                    guildId={guildId}
-                    channelId={channelId}
-                />
-            ) : (
-                <RoleMembers guildId={guildId} roleId={roleId} />
-            )}
-        </ActionSheet>
+            footer={
+                <View style={{ height: listHeight }}>
+                    <SheetDrag scrollAtTop={atTop} style={styles.fill}>
+                        {roleId !== guildId ? (
+                            <RoleMembers
+                                guildId={guildId}
+                                roleId={roleId}
+                                onScroll={onScroll}
+                            />
+                        ) : channelId ? (
+                            <EveryoneMembers
+                                guildId={guildId}
+                                channelId={channelId}
+                                onScroll={onScroll}
+                            />
+                        ) : (
+                            <MemberListLoading />
+                        )}
+                    </SheetDrag>
+                </View>
+            }
+        />
+    )
+}
+
+interface MembersProps {
+    guildId: string
+    onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void
+}
+
+/** @everyone: the channel's lazy member list. A thread's members are its own, so its channel's list stands in. */
+function EveryoneMembers({
+    guildId,
+    channelId,
+    onScroll,
+}: MembersProps & { channelId: string }) {
+    const listChannelId = useSessionStore(channelsStore, state => {
+        const channel = state.channels[channelId]
+        return (channel && isThread(channel) && channel.parent_id) || channelId
+    })
+    return (
+        <GuildMemberList
+            guildId={guildId}
+            channelId={listChannelId}
+            active
+            onScroll={onScroll}
+        />
     )
 }
 
@@ -102,14 +161,17 @@ function RoleMembersSheet({ guildId, roleId, channelId }: RoleMembersProps) {
  * GET /guilds/{id}/roles/{role}/member-ids and the members we do not have yet are requested from the gateway
  * (REQUEST_GUILD_MEMBERS with user_ids), so rows appear as GUILD_MEMBERS_CHUNK answers.
  */
-function RoleMembers({ guildId, roleId }: { guildId: string; roleId: string }) {
+function RoleMembers({
+    guildId,
+    roleId,
+    onScroll,
+}: MembersProps & { roleId: string }) {
     const session = useSession()
     const guild = useSessionStore(guildsStore, state => state.guilds[guildId])
     const members = useSessionStore(
         membersStore,
         state => state.members[guildId],
     )
-    const users = useSessionStore(usersStore, state => state.users)
     const [loading, setLoading] = useState(true)
 
     useEffect(() => {
@@ -126,99 +188,54 @@ function RoleMembers({ guildId, roleId }: { guildId: string; roleId: string }) {
         }
     }, [session, guildId, roleId])
 
-    const ids = (() => {
-        const name = (id: string) => {
-            const user = users[id]
-            return members?.[id]?.nick ?? (user ? displayName(user) : '')
-        }
-        return Object.keys(members ?? {})
-            .filter(id => members?.[id]?.roles.includes(roleId) && users[id])
-            .sort((a, b) => name(a).localeCompare(name(b)))
-    })()
-
-    if (ids.length === 0 && loading) return <ActivityIndicator />
-    return (
-        <ActionSheetRowGroup hasIcons>
-            {ids.map(id => (
-                <MemberRow
-                    key={id}
-                    userId={id}
-                    guildId={guildId}
-                    ownerId={guild?.ownerId}
-                />
-            ))}
-        </ActionSheetRowGroup>
+    // Only the role's members, compared item by item: other users changing leave the list alone.
+    const withRole = Object.keys(members ?? {}).filter(id =>
+        members?.[id]?.roles.includes(roleId),
     )
-}
-
-/** @everyone: the channel's member list as far as it is loaded, in its Online / Offline / role sections. */
-function ChannelMembers({
-    session,
-    guildId,
-    channelId,
-}: {
-    session: Session
-    guildId: string
-    channelId?: string
-}) {
-    const guild = useSessionStore(guildsStore, state => state.guilds[guildId])
-    const listId = channelId ? memberListId(session, channelId) : undefined
-    const list = useSessionStore(memberListStore, state =>
-        listId ? state.lists[`${guildId}:${listId}`] : undefined,
+    const names = useSessionStore(
+        usersStore,
+        useShallow(state =>
+            withRole.map(id => {
+                const user = state.users[id]
+                return user && (members?.[id]?.nick ?? displayName(user))
+            }),
+        ),
     )
-    useEffect(() => {
-        if (channelId) subscribeMemberList(session, guildId, channelId)
-    }, [session, guildId, channelId])
+    const ids = withRole
+        .flatMap((id, index) => {
+            const name = names[index]
+            return name === undefined ? [] : [{ id, name }]
+        })
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map(member => member.id)
 
-    const sections = (() => {
-        const result: Array<{ id: string; count: number; ids: string[] }> = []
-        for (const row of list?.rows ?? []) {
-            if (row?.type === 'group')
-                result.push({
-                    id: row.id,
-                    count:
-                        list?.groups.find(group => group.id === row.id)
-                            ?.count ?? 0,
-                    ids: [],
-                })
-            else if (row) result.at(-1)?.ids.push(row.userId)
-        }
-        return result.filter(section => section.ids.length > 0)
-    })()
-
-    if (sections.length === 0) return <ActivityIndicator />
+    if (ids.length === 0 && loading) return <MemberListLoading />
     return (
-        <>
-            {sections.map(section => (
-                <ActionSheetRowGroup
-                    key={section.id}
-                    hasIcons
-                    title={`${
-                        section.id === ONLINE_GROUP
-                            ? t('members.online')
-                            : section.id === OFFLINE_GROUP
-                              ? t('members.offline')
-                              : (guild?.roles[section.id]?.name ?? '')
-                    } — ${section.count}`}
-                >
-                    {section.ids.map(id => (
-                        <MemberRow
-                            key={id}
-                            userId={id}
-                            guildId={guildId}
-                            ownerId={guild?.ownerId}
-                            offline={section.id === OFFLINE_GROUP}
-                        />
-                    ))}
-                </ActionSheetRowGroup>
-            ))}
-        </>
+        <MemberPlaceholders>
+            <FlashList
+                data={ids}
+                keyExtractor={id => id}
+                onScroll={onScroll}
+                scrollEventThrottle={16}
+                contentContainerStyle={styles.listContent}
+                renderItem={({ item: id, index }) => (
+                    <MemberRow
+                        userId={id}
+                        guildId={guildId}
+                        ownerId={guild?.ownerId}
+                        start={index === 0}
+                        end={index === ids.length - 1}
+                    />
+                )}
+            />
+        </MemberPlaceholders>
     )
 }
 
 const styles = StyleSheet.create(theme => ({
     // RoleMembersActionSheet's header: dot and name in a row, 12 above, 4 below, 16 at the sides.
     header: {
+        height: HEADER_HEIGHT,
         flexDirection: 'row',
         alignItems: 'center',
         gap: theme.space.PX_4,
@@ -227,5 +244,7 @@ const styles = StyleSheet.create(theme => ({
         paddingHorizontal: theme.space.PX_16,
     },
     headerText: { flex: 1 },
+    fill: { flex: 1 },
+    listContent: { paddingHorizontal: theme.space.PX_16 },
     dot: { width: 12, height: 12, borderRadius: 6 },
 }))

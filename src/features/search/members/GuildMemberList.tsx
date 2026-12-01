@@ -24,6 +24,7 @@ import {
 import { styles } from './styles'
 import { useHeldWhileReloading } from './useHeldWhileReloading'
 import type { ViewToken } from '@shopify/flash-list'
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 import type { MemberListRow } from '../../../stores/memberList'
 import type { SearchTabPageProps } from '../types'
 
@@ -36,9 +37,12 @@ export function GuildMemberList({
     channelId,
     guildId,
     active,
+    onScroll,
 }: Pick<SearchTabPageProps, 'active'> & {
     channelId: string
     guildId: string
+    /** Told of scrolls, for a sheet the list is in. */
+    onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void
 }) {
     const session = useSession()
     const listChannel = useSessionStore(channelsStore, state =>
@@ -116,6 +120,8 @@ export function GuildMemberList({
                 maxItemsInRecyclePool={0}
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={styles.content}
+                onScroll={onScroll}
+                scrollEventThrottle={16}
                 onViewableItemsChanged={onViewableItemsChanged}
                 viewabilityConfig={VIEWABILITY}
                 renderItem={({ item: row, index }) => {
