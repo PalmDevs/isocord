@@ -67,6 +67,7 @@ function StreamPreview({
                     text={t('voice.watchStream')}
                     disabled={disabled}
                     onPress={onPress}
+                    style={styles.watch}
                 />
             )}
         </RipplePressable>
@@ -137,6 +138,8 @@ const styles = StyleSheet.create(theme => ({
         backgroundColor: theme.colors.VOICE_VIDEO_VIDEO_TILE_BACKGROUND,
     },
     image: { ...StyleSheet.absoluteFillObject, opacity: PREVIEW_OPACITY },
+    // Over the button's own `alignSelf`.
+    watch: { alignSelf: 'center' },
     ownNotice: {
         marginHorizontal: theme.space.PX_16,
         borderRadius: theme.radii.sm,
