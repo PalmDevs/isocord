@@ -89,7 +89,7 @@ function ButtonGuard({
                 {message}
             </Text>
             <ButtonGroup>
-                <Button size="sm" text={button} onPress={onPress} />
+                <Button size="sm" grow text={button} onPress={onPress} />
             </ButtonGroup>
         </View>
     )
