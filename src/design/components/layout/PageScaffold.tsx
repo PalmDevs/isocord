@@ -86,10 +86,7 @@ const styles = StyleSheet.create((theme, runtime) => ({
     page: {
         flex: 1,
         paddingTop: runtime.insets.top,
-        // On a gradient theme the screen below already draws its colour.
-        backgroundColor: theme.background
-            ? 'transparent'
-            : theme.colors.BACKGROUND_BASE_LOWER,
+        backgroundColor: theme.colors.BACKGROUND_BASE_LOWER,
     },
     bar: {
         height: NAV_BAR_HEIGHT,
