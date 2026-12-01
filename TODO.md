@@ -548,8 +548,9 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
   - [ ] A timed out member can still be offered Edit and reactions.
 - [x] Forum posts: closed ones sit under "Older Posts" below the open ones (ForumChannel's archived section). They load after every open one (`ForumStage`). Pinned posts stay on top even when closed, a search has one list. Built 2026-12-01, untested on device.
   - [ ] A closed post that is reopened goes to the end of the open ones until a refresh.
-- [x] Forum cards by read state: a read post has a muted title and preview (ForumPostTitle, ForumPostMessageContent) and no surface of its own (ours). A post new since the last visit has the NEW pill after its title (isNewForumThread). Looking at a forum's posts marks the forum read, and a new post marks it unread (`useForumVisit`, `trackPost`). Built 2026-12-01, untested on device.
+- [x] Forum cards by read state: a read post has a muted title and preview (ForumPostTitle, ForumPostMessageContent) and no surface of its own (ours). A post new since the last visit has the NEW pill after its title (isNewForumThread). Looking at a forum's posts marks the forum read, and a new post marks it unread (`useForumVisit`, `trackPost`). Built 2026-12-01, the cards' look confirmed on a device.
   - [ ] The faded surface only shows where BACKGROUND_BASE_LOW differs from BACKGROUND_BASE_LOWER: not in the light and midnight themes.
+  - [ ] The unread dot can come out a pixel wider than tall on screens where 8 dp is not whole pixels. Fixed in `ForumPostCard` (`wholePixels`), confirmed on a device. Other small round views have the same cause.
   - [ ] A post opened away from its newest message is not acked, so it stays NEW. The reference acks any post when it is opened (shouldAutomaticallyAck).
 - [x] Role members sheet: recycled lists in a fixed 65 % sheet, which no longer expands. @everyone is the Members tab's lazy list, of the channel around a thread. Built 2026-12-01, untested on device.
   - [ ] The member-ids request may not return every member of a large role, and the header has no count (the reference's `memberCount`).

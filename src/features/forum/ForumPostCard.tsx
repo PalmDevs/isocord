@@ -321,7 +321,11 @@ export function ForumPostCard({
     )
 }
 
-const styles = StyleSheet.create(theme => ({
+/** Yoga rounds each edge to a pixel on its own, so a size of part pixels can come out wider than tall. */
+const wholePixels = (size: number, pixelRatio: number) =>
+    Math.round(size * pixelRatio) / pixelRatio
+
+const styles = StyleSheet.create((theme, runtime) => ({
     // The masonry's cells touch, so each brings half a gap on every side.
     cell: { padding: theme.space.PX_4 },
     section: { padding: theme.space.PX_12, gap: theme.space.PX_8 },
@@ -359,8 +363,8 @@ const styles = StyleSheet.create(theme => ({
         gap: theme.space.PX_8,
     },
     unread: {
-        width: theme.space.PX_8,
-        height: theme.space.PX_8,
+        width: wholePixels(theme.space.PX_8, runtime.pixelRatio),
+        height: wholePixels(theme.space.PX_8, runtime.pixelRatio),
         borderRadius: theme.radii.round,
         backgroundColor: theme.colors.TEXT_BRAND,
     },
