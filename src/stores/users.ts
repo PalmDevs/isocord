@@ -13,6 +13,11 @@ export interface User {
     system?: boolean
     /** Nitro tier, known for the current user. 2 is Nitro, which raises the message limit to 4000. */
     premium_type?: number
+    /** Known for the current user only: null when the account has none. */
+    email?: string | null
+    phone?: string | null
+    /** Known for the current user only: the email is verified. */
+    verified?: boolean
     avatar_decoration_data?: { asset: string; sku_id?: string } | null
     /** The server tag the user displays next to their name. */
     primary_guild?: {
@@ -53,6 +58,10 @@ export const displayName = (
     nick?: string | null,
 ): string => nick ?? user?.global_name ?? user?.username ?? ''
 
+/** Whether `user` leaves a field as it is known, or does not carry it. */
+const keeps = (known: User, user: User, field: keyof User) =>
+    user[field] === undefined || known[field] === user[field]
+
 /** Every user the client has been told about. Other stores hold ids and look users up here. */
 export const usersStore = defineStore(
     'users',
@@ -76,6 +85,9 @@ export const usersStore = defineStore(
                     known.avatar === user.avatar &&
                     known.global_name === user.global_name &&
                     known.premium_type === user.premium_type &&
+                    keeps(known, user, 'email') &&
+                    keeps(known, user, 'phone') &&
+                    keeps(known, user, 'verified') &&
                     known.avatar_decoration_data?.asset ===
                         user.avatar_decoration_data?.asset &&
                     known.primary_guild?.tag === user.primary_guild?.tag &&

@@ -58,7 +58,7 @@ function useInputPlaceholder(editable: boolean): string {
     const channelPlaceholder = useChannelPlaceholder(channelId)
     // ShareChatInput's placeholder for a forward's or a share's text.
     if (attached) return t('share.optionalMessage')
-    return editable ? channelPlaceholder : t('composer.noPermission')
+    return editable ? channelPlaceholder : t('composer.readonly')
 }
 
 function useSingleLineHeight(): number {

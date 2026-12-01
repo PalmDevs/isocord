@@ -20,6 +20,25 @@ export const GuildFeature = {
 /** guild_member/GuildMemberConstants GuildMemberFlags. */
 export const GuildMemberFlags = {
     COMPLETED_ONBOARDING: 2,
+    BYPASSES_VERIFICATION: 4,
+    AUTOMOD_QUARANTINED_USERNAME_OR_GUILD_NICKNAME: 128,
+    AUTOMOD_QUARANTINED_BIO: 256,
+    AUTOMOD_QUARANTINED_SERVER_TAG: 1024,
+} as const
+
+/** AutomodPermissionUtils AUTOMOD_QUARANTINED_PROFILE_FLAGS, as one mask. */
+export const AUTOMOD_QUARANTINED_PROFILE =
+    GuildMemberFlags.AUTOMOD_QUARANTINED_USERNAME_OR_GUILD_NICKNAME |
+    GuildMemberFlags.AUTOMOD_QUARANTINED_BIO |
+    GuildMemberFlags.AUTOMOD_QUARANTINED_SERVER_TAG
+
+/** Constants VerificationLevels. */
+export const VerificationLevel = {
+    NONE: 0,
+    LOW: 1,
+    MEDIUM: 2,
+    HIGH: 3,
+    VERY_HIGH: 4,
 } as const
 
 /** Constants MAX_NICKNAME_LENGTH: longest server nickname. */

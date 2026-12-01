@@ -6,6 +6,8 @@ import { useTypingUserIds } from '../useTypingUserIds'
 import './builtins'
 import { ChatInput, ChatInputPlaceholder } from './ChatInput'
 import { ChatInputScrim } from './floating'
+import { ChatInputGuard } from './guard/ChatInputGuard'
+import { useChatInputGuard } from './guard/useChatInputGuard'
 import { useComposerSlots } from './parsing/slots'
 import { KeyboardArea } from './sheet/KeyboardArea'
 import { useSlowmodeRate } from './state/status'
@@ -48,7 +50,8 @@ function sided(
  * One rounded card over a scrim that fades the chat, with the suggestions above and the keyboard area below.
  * This is only the frame. The composer slots (slots.ts) fill it:
  * `above` panels over the card, `card` panels at its top, then `start` buttons, the text input and `end` buttons.
- * Where the user cannot send, the card is dimmed and holds only the read-only input.
+ * Where the user cannot send, a notice (ChatInputGuard) takes the card's place. A thread's card is dimmed and holds
+ * only the read-only input.
  * Must be inside a ComposerProvider.
  *
  * The container overlaps the chat by half the scrim's height. The chat list leaves the same room.
@@ -81,8 +84,14 @@ export function Composer({ inputReady }: { inputReady?: boolean }) {
     const apart = useComposerState(
         state => state.creatingThread || state.attached,
     )
+    // A thread's first message, a forward's and a share's text are guarded by their own screens.
+    const channelGuard = useChatInputGuard(channelId)
+    const guard = apart ? undefined : channelGuard
     const typing =
-        (typingUserIds.length > 0 || slowmodeRate > 0) && !suggestion && !apart
+        (typingUserIds.length > 0 || slowmodeRate > 0) &&
+        !suggestion &&
+        !apart &&
+        !guard
     const typingProgress = useSharedValue(0)
     const mobile = theme.modules.mobile
     const scrimGradient = mobile.CHAT_INPUT_FLOATING_SCRIM_GRADIENT_HEIGHT
@@ -156,36 +165,40 @@ export function Composer({ inputReady }: { inputReady?: boolean }) {
                     style={styles.cardWrap}
                     onLayout={event => setCardTop(event.nativeEvent.layout.y)}
                 >
-                    <View
-                        style={[
-                            styles.card(pressed),
-                            !canSend && styles.disabled,
-                        ]}
-                        onStartShouldSetResponder={() => true}
-                        onResponderGrant={() => setPressed(true)}
-                        onResponderRelease={() => {
-                            setPressed(false)
-                            if (canSend) composer.openSystemKeyboard()
-                        }}
-                        onResponderTerminate={() => setPressed(false)}
-                    >
-                        {draw(placed(panels, 'card'))}
-                        <View style={styles.main}>
-                            {draw(sided(actionButtons, 'start'))}
-                            <View style={styles.input}>
-                                {inputMounted ? (
-                                    <ChatInput
-                                        animateInitialHeight={
-                                            inputReady !== undefined
-                                        }
-                                    />
-                                ) : (
-                                    <ChatInputPlaceholder />
-                                )}
+                    {guard ? (
+                        <ChatInputGuard channelId={channelId} guard={guard} />
+                    ) : (
+                        <View
+                            style={[
+                                styles.card(pressed),
+                                !canSend && styles.disabled,
+                            ]}
+                            onStartShouldSetResponder={() => true}
+                            onResponderGrant={() => setPressed(true)}
+                            onResponderRelease={() => {
+                                setPressed(false)
+                                if (canSend) composer.openSystemKeyboard()
+                            }}
+                            onResponderTerminate={() => setPressed(false)}
+                        >
+                            {draw(placed(panels, 'card'))}
+                            <View style={styles.main}>
+                                {draw(sided(actionButtons, 'start'))}
+                                <View style={styles.input}>
+                                    {inputMounted ? (
+                                        <ChatInput
+                                            animateInitialHeight={
+                                                inputReady !== undefined
+                                            }
+                                        />
+                                    ) : (
+                                        <ChatInputPlaceholder />
+                                    )}
+                                </View>
+                                {draw(sided(actionButtons, 'end'))}
                             </View>
-                            {draw(sided(actionButtons, 'end'))}
                         </View>
-                    </View>
+                    )}
                 </View>
             </View>
             {/* Over the chat rather than in the container, so they don't push it up; under the panel sheets. */}

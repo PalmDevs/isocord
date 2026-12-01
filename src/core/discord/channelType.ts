@@ -17,6 +17,17 @@ export const ChannelType = {
 
 const types = (...values: number[]): ReadonlySet<number> => new Set(values)
 
+/** TEXT_CHANNEL_TYPES (GUILD_APP aside, which isocord does not have). */
+export const TEXT_CHANNEL_TYPES = types(
+    ChannelType.DM,
+    ChannelType.GROUP_DM,
+    ChannelType.GUILD_TEXT,
+    ChannelType.GUILD_ANNOUNCEMENT,
+    ChannelType.ANNOUNCEMENT_THREAD,
+    ChannelType.PUBLIC_THREAD,
+    ChannelType.PRIVATE_THREAD,
+)
+
 /** SLOWMODE_CHANNEL_TYPES: the channels that take a slowmode. */
 export const SLOWMODE_CHANNEL_TYPES = types(
     ChannelType.GUILD_TEXT,

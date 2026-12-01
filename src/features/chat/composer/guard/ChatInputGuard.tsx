@@ -1,0 +1,245 @@
+import { View } from 'react-native'
+import { StyleSheet } from 'react-native-unistyles'
+import { VerificationCriteria } from '../../../../core/discord/guildVerification'
+import {
+    HelpdeskArticle,
+    helpArticleUrl,
+} from '../../../../core/discord/helpdesk'
+import { openLink } from '../../../../core/openLink'
+import { useSession } from '../../../../core/react'
+import { Button } from '../../../../design/components/buttons/Button'
+import { ButtonGroup } from '../../../../design/components/buttons/ButtonGroup'
+import { IconButton } from '../../../../design/components/buttons/IconButton'
+import { Text } from '../../../../design/components/Text'
+import {
+    TableRow,
+    TableRowIcon,
+} from '../../../../design/components/table/TableRow'
+import { t } from '../../../../i18n'
+import { unblockUser } from '../../../../stores/relationships'
+import {
+    closePanels,
+    openChannel,
+    openThreadCreation,
+} from '../../links/openChannel'
+import { toast } from '../toast'
+import { CountDown } from './CountDown'
+import { useExploreChannel } from './useExploreChannel'
+import type { ReactNode } from 'react'
+import type { IconName } from '../../../../design/icons/Icon'
+import type { Guard } from './guardOf'
+
+/** ChatInputGuard's `simple-action`: a row with an icon, and the action or the countdown after it. */
+function ActionGuard({
+    icon,
+    message,
+    subtext,
+    deadline,
+    action,
+}: {
+    icon?: IconName
+    message: string
+    subtext?: ReactNode
+    deadline?: number
+    action?: { label: string; onPress: () => void }
+}) {
+    return (
+        <View style={styles.row}>
+            <TableRow
+                start
+                end
+                icon={icon && <TableRowIcon name={icon} />}
+                label={<Text variant="text-sm/semibold">{message}</Text>}
+                subLabel={subtext}
+                onPress={action?.onPress}
+                trailing={
+                    action ? (
+                        <IconButton
+                            icon="ArrowSmallRightIcon"
+                            size="sm"
+                            accessibilityLabel={action.label}
+                            onPress={action.onPress}
+                        />
+                    ) : deadline !== undefined ? (
+                        <CountDown deadline={deadline} />
+                    ) : undefined
+                }
+            />
+        </View>
+    )
+}
+
+/** ChatInputGuard's `button-action`: a centred message over a button. */
+function ButtonGuard({
+    message,
+    button,
+    onPress,
+}: {
+    message: string
+    button: string
+    onPress: () => void
+}) {
+    return (
+        <View style={styles.card}>
+            <Text variant="text-sm/semibold" style={styles.message}>
+                {message}
+            </Text>
+            <ButtonGroup>
+                <Button size="sm" text={button} onPress={onPress} />
+            </ButtonGroup>
+        </View>
+    )
+}
+
+/** CommunicationDisabledNoticeForGuild's text, whose link opens the help article. */
+function TimeoutInfo() {
+    const url = helpArticleUrl(HelpdeskArticle.DISABLE_GUILD_COMMUNICATION)
+    return (
+        <Text variant="text-xs/medium" color="TEXT_SUBTLE">
+            {t('composer.guard.timedOutInfo')}{' '}
+            <Text
+                variant="text-xs/medium"
+                color="TEXT_LINK"
+                accessibilityRole="link"
+                onPress={() => void openLink(url)}
+            >
+                {t('composer.guard.learnMore')}
+            </Text>
+        </Text>
+    )
+}
+
+/** ChatInputGuardReadonly: leads to the channel written in last that the user can send in, or to the channel list. */
+function ReadonlyGuard({ channelId }: { channelId: string }) {
+    const target = useExploreChannel(channelId)
+    return (
+        <ActionGuard
+            message={
+                target
+                    ? t('composer.guard.readonly', { channelName: target.name })
+                    : t('composer.guard.readonlyList')
+            }
+            action={{
+                label: t('composer.guard.explore'),
+                onPress: () =>
+                    target ? openChannel(target.id) : closePanels(),
+            }}
+        />
+    )
+}
+
+function BlockedGuard({ userId }: { userId: string }) {
+    const session = useSession()
+    return (
+        <ButtonGuard
+            message={t('composer.guard.blocked')}
+            button={t('userProfile.unblock')}
+            onPress={() =>
+                void unblockUser(session, userId).catch(() =>
+                    toast(t('chat.actions.failed')),
+                )
+            }
+        />
+    )
+}
+
+/**
+ * ChatInputGuardWrapper's notices, in the chat input's place. The reference's buttons that complete screening, verify
+ * the phone or email and update the profile are left out: those screens are missing.
+ */
+export function ChatInputGuard({
+    channelId,
+    guard,
+}: {
+    channelId: string
+    guard: Guard
+}) {
+    switch (guard.kind) {
+        case 'systemDm':
+            return (
+                <ActionGuard
+                    icon="CircleInformationIcon"
+                    message={t('composer.guard.systemDm')}
+                    subtext={t('composer.guard.systemDmInfo')}
+                />
+            )
+        case 'blocked':
+            return <BlockedGuard userId={guard.userId} />
+        case 'timedOut':
+            return (
+                <ActionGuard
+                    icon="ClockWarningIcon"
+                    message={t('composer.guard.timedOut')}
+                    subtext={<TimeoutInfo />}
+                    deadline={guard.deadline}
+                />
+            )
+        case 'quarantined':
+            return (
+                <ActionGuard
+                    icon="ChatXIcon"
+                    message={t(
+                        guard.tag
+                            ? 'composer.guard.quarantinedTag'
+                            : 'composer.guard.quarantinedProfile',
+                    )}
+                />
+            )
+        case 'newMember':
+            return (
+                <ActionGuard
+                    icon="CalendarIcon"
+                    message={t('composer.guard.newMember', {
+                        min: VerificationCriteria.MEMBER_AGE,
+                    })}
+                    deadline={guard.deadline}
+                />
+            )
+        case 'newAccount':
+            return (
+                <ActionGuard
+                    icon="CalendarIcon"
+                    message={t('composer.guard.newAccount', {
+                        min: VerificationCriteria.ACCOUNT_AGE,
+                    })}
+                    deadline={guard.deadline}
+                />
+            )
+        case 'threadsOnly':
+            return (
+                <ButtonGuard
+                    message={t('composer.guard.threadsOnly')}
+                    button={t('threads.create')}
+                    onPress={() => openThreadCreation(channelId)}
+                />
+            )
+        case 'readonly':
+            return <ReadonlyGuard channelId={channelId} />
+        default:
+            return (
+                <ActionGuard
+                    icon="ChatXIcon"
+                    message={t(`composer.guard.${guard.kind}`)}
+                />
+            )
+    }
+}
+
+const styles = StyleSheet.create(theme => ({
+    row: {
+        overflow: 'hidden',
+        borderWidth: 1,
+        borderColor: theme.colors.BORDER_MUTED,
+        borderRadius: theme.modules.mobile.TABLE_ROW_BORDER_RADIUS,
+        backgroundColor: theme.colors.BACKGROUND_SURFACE_HIGH,
+    },
+    card: {
+        borderWidth: 1,
+        borderColor: theme.colors.BORDER_MUTED,
+        borderRadius: theme.radii.lg,
+        paddingHorizontal: theme.space.PX_12,
+        paddingTop: theme.space.PX_16,
+        backgroundColor: theme.colors.BACKGROUND_SURFACE_HIGH,
+    },
+    message: { textAlign: 'center' },
+}))

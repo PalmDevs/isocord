@@ -42,6 +42,12 @@ export interface Guild {
     myRoles: string[]
     /** GuildMemberFlags of the current user. */
     myMemberFlags?: number
+    /** Whether the current user has membership screening to complete. */
+    myPending?: boolean
+    /** ISO date the current user's timeout ends. */
+    myTimeoutUntil?: string | null
+    /** A `VerificationLevel`. */
+    verificationLevel?: number
     /** The ENHANCED_ROLE_COLORS feature: role gradients are only drawn in guilds that have it. */
     enhancedRoleColors?: boolean
     /** Guild features, e.g. MAX_FILE_SIZE_50_MB (upload limits). */
@@ -109,6 +115,7 @@ interface RawGuildProperties {
     rules_channel_id?: string | null
     public_updates_channel_id?: string | null
     default_message_notifications?: number
+    verification_level?: number
     premium_tier?: number
     premium_subscription_count?: number
     vanity_url_code?: string | null
@@ -137,6 +144,8 @@ export interface RawGuild extends Partial<RawGuildProperties> {
         user_id?: string
         roles: string[]
         flags?: number
+        pending?: boolean
+        communication_disabled_until?: string | null
     }>
 }
 
@@ -145,6 +154,8 @@ interface RawMember {
     user?: { id: string }
     roles: string[]
     flags?: number
+    pending?: boolean
+    communication_disabled_until?: string | null
 }
 
 declare module '../core/gateway/events' {
@@ -247,6 +258,7 @@ export const guildsStore = defineStore(
                 )
             else version = 0
 
+            const self = members?.find(isSelf)
             return {
                 id: raw.id,
                 name: properties?.name ?? previous?.name ?? '',
@@ -261,10 +273,15 @@ export const guildsStore = defineStore(
                     previous?.joinedAt ??
                     new Date().toISOString(),
                 roles,
-                myRoles:
-                    members?.find(isSelf)?.roles ?? previous?.myRoles ?? [],
-                myMemberFlags:
-                    members?.find(isSelf)?.flags ?? previous?.myMemberFlags,
+                myRoles: self?.roles ?? previous?.myRoles ?? [],
+                myMemberFlags: self?.flags ?? previous?.myMemberFlags,
+                myPending: self ? self.pending : previous?.myPending,
+                myTimeoutUntil: self
+                    ? self.communication_disabled_until
+                    : previous?.myTimeoutUntil,
+                verificationLevel:
+                    properties?.verification_level ??
+                    previous?.verificationLevel,
                 enhancedRoleColors:
                     properties?.features?.includes('ENHANCED_ROLE_COLORS') ??
                     previous?.enhancedRoleColors,
@@ -416,11 +433,13 @@ export const guildsStore = defineStore(
                     ...guild,
                     myRoles: member.roles,
                     myMemberFlags: member.flags,
+                    myPending: member.pending,
+                    myTimeoutUntil: member.communication_disabled_until,
                 }))
         })
 
         return store
     },
-    // 1: rules and public updates channel ids. 2: premium tier. 3: video channel limits.
-    { cache: ['guilds'], cacheVersion: 3 },
+    // 1: rules and public updates channel ids. 2: premium tier. 3: video channel limits. 4: verification level.
+    { cache: ['guilds'], cacheVersion: 4 },
 )

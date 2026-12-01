@@ -9,6 +9,7 @@ import {
 import { useSessionStore } from '../../../../core/react'
 import { channelsStore } from '../../../../stores/channels/channels'
 import { useChannelPermissions } from '../../../../stores/permissions'
+import { useChatInputGuard } from '../guard/useChatInputGuard'
 import { useLastSent } from '../outbox/outbox'
 
 /**
@@ -25,10 +26,11 @@ const useChannel = (channelId: string) =>
 
 /** Whether the user may send messages in the channel. Read it from the composer's state (`canSend`). */
 export function useCanSend(channelId: string): boolean {
-    return canSendMessages(
+    const allowed = canSendMessages(
         useChannel(channelId),
         useChannelPermissions(channelId),
     )
+    return useChatInputGuard(channelId) === undefined && allowed
 }
 
 /** Whether the user may start a thread in the channel (ThreadHooks.useCanStartThread). */

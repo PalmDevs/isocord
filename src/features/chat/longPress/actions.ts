@@ -20,6 +20,7 @@ import {
     saveMedia,
 } from '../../mediaViewer/actions'
 import { canForwardMessage } from '../../share/canForward'
+import { timeoutEnd } from '../composer/guard/guardOf'
 import { isUploading } from '../composer/outbox/outbox'
 import { allTextDisplayContent } from '../messageComponents/apiComponent'
 import { canEndPollEarly, endPollAction } from '../polls/pollActions'
@@ -137,6 +138,14 @@ function canEditMessage(
     )
 }
 
+/** userCommunicationDisabled: the user is timed out in the channel's server. */
+function isTimedOut(session: Session, channel: Channel | undefined): boolean {
+    const guild = channel?.guild_id
+        ? session.get(guildsStore).getState().guilds[channel.guild_id]
+        : undefined
+    return timeoutEnd(guild, Date.now()) !== undefined
+}
+
 /** `canReplyToMessage`, for a sent message in an active channel. */
 function canReplyToMessage(
     message: FlaggedMessage,
@@ -167,6 +176,7 @@ export function messageSwipeActions(
         channel?.thread_metadata?.locked === true &&
         !can(Permission.MANAGE_THREADS)
     const active = isActive(channel, can)
+    const timedOut = isTimedOut(session, channel)
     return base => {
         const message = base as FlaggedMessage
         if (
@@ -175,7 +185,7 @@ export function messageSwipeActions(
             ((message.flags ?? 0) & MessageFlag.EPHEMERAL) !== 0
         )
             return undefined
-        if (!canReplyToMessage(message, priv, can)) return undefined
+        if (timedOut || !canReplyToMessage(message, priv, can)) return undefined
         return canEditMessage(
             message,
             message.author.id === session.userId,
@@ -239,7 +249,9 @@ function messagePermissions(env: ActionEnv, flags: number) {
         active: isActive(channel, can),
         canManage,
         canEdit: canEditMessage(message, mine, lockedForMe),
-        canReply: canReplyToMessage(message, priv, can),
+        canReply:
+            !isTimedOut(session, channel) &&
+            canReplyToMessage(message, priv, can),
         canPin: !USER_MESSAGE_TYPES.has(type)
             ? false
             : (priv ||

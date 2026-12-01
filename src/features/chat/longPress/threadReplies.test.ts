@@ -28,7 +28,7 @@ const message = {
 } as Message
 
 /** A thread in a channel that denies @everyone `deny`. */
-function world(deny: bigint, locked = false) {
+function world(deny: bigint, locked = false, timeout?: string) {
     const channels: Record<string, Channel> = {
         parent: {
             id: 'parent',
@@ -54,6 +54,7 @@ function world(deny: bigint, locked = false) {
         ownerId: 'owner',
         myRoles: [],
         roles: { g: { id: 'g', permissions: String(BASE) } },
+        myTimeoutUntil: timeout,
     }
     const states = new Map<unknown, unknown>([
         [channelsStore, { channels }],
@@ -96,4 +97,12 @@ test('a locked thread cannot', () => {
     const { swipe, sheetReplies } = world(0n, true)
     expect(swipe()).toBeUndefined()
     expect(sheetReplies()).toBe(false)
+})
+
+test('a timed out member cannot, until the timeout ends', () => {
+    const future = new Date(Date.now() + 60_000).toISOString()
+    const past = new Date(Date.now() - 60_000).toISOString()
+    expect(world(0n, false, future).swipe()).toBeUndefined()
+    expect(world(0n, false, future).sheetReplies()).toBe(false)
+    expect(world(0n, false, past).swipe()).toBeDefined()
 })

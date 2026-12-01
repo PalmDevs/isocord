@@ -21,6 +21,10 @@ export interface Member {
     pronouns?: string | null
     /** GuildMemberFlags. */
     flags?: number
+    /** Membership screening is not completed. */
+    pending?: boolean
+    /** ISO date a timeout ends. */
+    communication_disabled_until?: string | null
 }
 
 export interface RawMember extends Member {
