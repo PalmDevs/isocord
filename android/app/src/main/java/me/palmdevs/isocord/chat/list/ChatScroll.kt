@@ -81,7 +81,7 @@ private const val MAX_CORRECTIONS = 3
 /**
  * The one way the chat list scrolls to a row by code. Positions follow the layout direction: positive goes older.
  * Near targets get one animation. Far ones, like Telegram: animate a viewport, jump to a viewport short of the
- * target, animate the rest. The list is faded out around the jump ([fade]).
+ * target, animate the rest. The list dims around the jump ([fade]).
  * The newest row (`center = false`) ends flush with the bottom. Others are centred, or top-aligned with [margin] px if taller.
  * [indexOf] is asked again at every step: newer messages that load on the way move the target. -1 once it is gone.
  */
@@ -149,7 +149,7 @@ suspend fun LazyListState.scrollToRow(center: Boolean, margin: Float, fade: Chat
   fade.around {
     // A list that was just replaced is hidden already: nothing to scroll away from.
     if (!fade.hidden) {
-      leave(direction, fade)
+      leave(direction, fade, LEG_ONE_MS, LOADED_ALPHA)
     }
     val at = indexOf()
     if (at !in 0 until layoutInfo.totalItemsCount) return@around
@@ -165,17 +165,20 @@ suspend fun LazyListState.scrollToRow(center: Boolean, margin: Float, fade: Chat
   settle()
 }
 
-/** A far scroll's first leg: one viewport [direction]wards while the list fades out. */
+/** A far scroll's first leg: one viewport [direction]wards while the list fades to [alpha]. */
 private suspend fun LazyListState.leave(
   direction: Float,
   fade: ChatJumpFade,
-  fadeMs: Int = LEG_ONE_MS,
-  alpha: Float = 0f,
+  fadeMs: Int,
+  alpha: Float,
 ) = coroutineScope {
   val viewport = (layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset).toFloat()
   launch { fade.hide(fadeMs, alpha) }
   animateScrollBy(direction * viewport, tween(LEG_ONE_MS, easing = LinearEasing))
 }
+
+/** A far scroll within the loaded rows, or a reload of the present, fades less than a jump to another window. */
+internal const val LOADED_ALPHA = 0.5f
 
 /** A jump to the present fades faster than a scroll's legs, and not all the way: it may wait for the page in between. */
 private const val PRESENT_HIDE_MS = 100
@@ -234,11 +237,11 @@ class ChatJumpFade(private val scope: CoroutineScope) {
   val hidden: Boolean get() = alpha < HIDDEN_BELOW
 
   /** Hides the list at once, from the composition that replaces its rows. */
-  fun cut(to: Float = 0f) {
+  fun cut(to: Float) {
     alpha = to
   }
 
-  suspend fun hide(millis: Int, to: Float = 0f) = run(to, millis)
+  suspend fun hide(millis: Int, to: Float) = run(to, millis)
 
   suspend fun show(millis: Int = LEG_TWO_MS) = run(1f, millis)
 

@@ -60,7 +60,13 @@ internal fun NewestRowsEffect(
   // Hidden in the frame that gets the new rows, before the effect below runs.
   SideEffect {
     if (previousNewest[0] != newestKey && replacedWindow(previousNewest[0])) {
-      fade.cut(if (previousHasNewer[0] && !hasNewer) PRESENT_ALPHA else 0f)
+      fade.cut(
+        when {
+          hasNewer -> 0f
+          previousHasNewer[0] -> PRESENT_ALPHA
+          else -> LOADED_ALPHA
+        },
+      )
     }
   }
   val scope = rememberCoroutineScope()
