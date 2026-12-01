@@ -3,7 +3,7 @@ import {
     useNavigationState,
     usePreventRemove,
 } from '@react-navigation/native'
-import { useEffect } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 import { BackHandler, StyleSheet as NativeStyleSheet, View } from 'react-native'
 import { AlertPile } from '../modals/AlertPile'
 import { dismissTopAlert, useAlertStore } from '../modals/alertStore'
@@ -103,11 +103,14 @@ export function ModalStack() {
     // Closing sheets count, so a second back during an exit animation doesn't reach the navigator.
     const open = alerts.length > 0 || sheets.length > 0
 
+    // One listener per App. BackHandler drops a repeat, and a recreated activity's old App removes the original.
+    // The compiler hoists a function that captures nothing, so it goes through an effect event.
+    const onBack = useEffectEvent(closeFrontModal)
     useEffect(() => {
         if (!open) return
         const subscription = BackHandler.addEventListener(
             'hardwareBackPress',
-            closeFrontModal,
+            () => onBack(),
         )
         return () => subscription.remove()
     }, [open])
