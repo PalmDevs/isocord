@@ -20,6 +20,8 @@ export interface Relationship {
     user?: User
     /** RelationshipStore.isSpam: a request the server filed as spam. */
     is_spam_request?: boolean
+    /** RelationshipStore.getNote: the personalized message of a friend request. */
+    note?: string | null
 }
 
 declare module '../core/gateway/events' {
@@ -149,16 +151,21 @@ export const acceptFriendRequest = (
         context: { location: ADD_FRIENDS_LOCATION },
     })
 
-/** RelationshipActionCreators.sendRequest: a request by username, or by `username#discriminator`. */
+/**
+ * RelationshipActionCreators.sendRequest: a request by username, or by `username#discriminator`. `note` is its
+ * personalized message.
+ */
 export const sendFriendRequestByTag = (
     session: Session,
     tag: string,
+    note: string | undefined,
 ): Promise<void> => {
     const [username, discriminator] = tag.split('#')
     return session.rest.post(Endpoint.userRelationships, {
         body: {
             username,
             discriminator: discriminator ? Number(discriminator) : null,
+            note,
         },
         context: { location: 'Search - Add Friend Search' },
     })
@@ -204,6 +211,13 @@ export const usePendingRequestIds = (type: number): string[] =>
     useSessionStore(
         relationshipsStore,
         useShallow(state => pendingRequestIds(state.byId, type)),
+    )
+
+/** Returns how many ids `pendingRequestIds` finds, as the store changes. */
+export const usePendingRequestCount = (type: number): number =>
+    useSessionStore(
+        relationshipsStore,
+        state => pendingRequestIds(state.byId, type).length,
     )
 
 /** InstantInviteActionCreators.createFriendInvite: returns the invite's code. */

@@ -5,11 +5,18 @@ import { useSession, useSessionStore } from '../../core/react'
 import { Avatar } from '../../design/components/avatars/Avatar'
 import { IconButton } from '../../design/components/buttons/IconButton'
 import { Stack } from '../../design/components/layout/Stack'
+import { Text } from '../../design/components/Text'
 import { TableRow } from '../../design/components/table/TableRow'
 import { t } from '../../i18n'
 import { displayName, usersStore } from '../../stores/users'
 import { openProfileSheet } from '../userProfile/openProfileSheet'
+import { RequestNote } from './RequestNote'
 import { acceptRequest, dismissRequest } from './requestActions'
+
+/** The relationship types of a request. */
+export type PendingType =
+    | typeof RelationshipType.PENDING_INCOMING
+    | typeof RelationshipType.PENDING_OUTGOING
 
 /** UserRow's avatar. */
 const AVATAR_SIZE = 32
@@ -25,9 +32,7 @@ export function RequestRow({
     end,
 }: {
     userId: string
-    type:
-        | typeof RelationshipType.PENDING_INCOMING
-        | typeof RelationshipType.PENDING_OUTGOING
+    type: PendingType
     start?: boolean
     end?: boolean
 }) {
@@ -45,8 +50,18 @@ export function RequestRow({
         <TableRow
             label={name}
             labelLineClamp={1}
-            subLabel={user.username}
-            subLabelLineClamp={1}
+            subLabel={
+                <>
+                    <Text
+                        variant="text-xs/medium"
+                        color="TEXT_SUBTLE"
+                        lineClamp={1}
+                    >
+                        {user.username}
+                    </Text>
+                    <RequestNote userId={userId} />
+                </>
+            }
             accessibilityLabel={
                 incoming ? t('friends.requestFrom', { name }) : name
             }

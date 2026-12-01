@@ -16,6 +16,7 @@ import {
     switchAccount,
 } from '../../core/accounts'
 import { parseDiscordChannelUrl } from '../../core/discord/channelUrl'
+import { RelationshipType } from '../../core/discord/relationships'
 import { logger } from '../../core/log'
 import { useSession, useSessionStore } from '../../core/react'
 import { StatusAvatar } from '../../design/components/avatars/StatusAvatar'
@@ -32,6 +33,7 @@ import { holdLinkedChannel } from '../../stores/channels/linkedChannels'
 import { guildsStore } from '../../stores/guilds'
 import { presencesStore } from '../../stores/presences'
 import { readStatesStore } from '../../stores/readStates'
+import { usePendingRequestCount } from '../../stores/relationships'
 import { parseChatLink } from '../chat/links/chatLink'
 import { openChannel, openInvite, setOpener } from '../chat/links/openChannel'
 import { MessagesPanels } from '../messages/MessagesPanels'
@@ -99,7 +101,7 @@ function YouIcon() {
     )
 }
 
-/** Mentions across all servers, across all private conversations, or the unread notifications. */
+/** Mentions across all servers or all private conversations, or the unread notifications and friend requests. */
 function useTabBadge(route: string): { count: number; low: boolean } {
     const serverMentions = useSessionStore(readStatesStore, state => {
         let total = 0
@@ -133,6 +135,10 @@ function useTabBadge(route: string): { count: number; low: boolean } {
                     isMentionItem(item) && isUnreadMention(item, state.acks),
             ).length,
     )
+    // Ours: a request counts until it is answered, since nothing else outside the tab points at it.
+    const friendRequests = usePendingRequestCount(
+        RelationshipType.PENDING_INCOMING,
+    )
     return route === 'servers'
         ? { count: serverMentions, low: serversLow }
         : {
@@ -140,7 +146,7 @@ function useTabBadge(route: string): { count: number; low: boolean } {
                   route === 'messages'
                       ? messageMentions
                       : route === 'notifications'
-                        ? unreadNotifications
+                        ? unreadNotifications + friendRequests
                         : 0,
               low: false,
           }

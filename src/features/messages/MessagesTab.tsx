@@ -396,10 +396,9 @@ export function MessagesTab() {
                 <IconButton
                     icon="UserPlusIcon"
                     size="sm"
-                    variant="tertiary"
+                    variant="secondary"
                     accessibilityLabel={t('messages.addFriend')}
                     onPress={() => navigation.navigate('addFriends')}
-                    style={styles.action}
                 />
             </View>
             {/* MainNavigator "search": opens the DMS search over the tabs. */}
@@ -497,15 +496,6 @@ const styles = StyleSheet.create((theme, runtime) => ({
         paddingHorizontal: theme.space.PX_16,
         paddingTop: theme.space.PX_16,
         paddingBottom: theme.modules.mobile.MESSAGES_HEADER_PADDING_BOTTOM,
-    },
-    action: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        overflow: 'hidden',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: theme.colors.BACKGROUND_MOD_SUBTLE,
     },
     search: {
         flexDirection: 'row',

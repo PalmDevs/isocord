@@ -8,6 +8,9 @@ export const RelationshipType = {
     IMPLICIT: 5,
 } as const
 
+/** AddFriendById: the longest personalized message of a friend request. */
+export const MAX_REQUEST_NOTE_LENGTH = 120
+
 /** AbortCodes: the JSON error codes a friend request fails with. */
 export const RelationshipErrorCode = {
     TOO_MANY_FRIENDS: 30002,

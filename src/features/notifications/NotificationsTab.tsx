@@ -17,7 +17,7 @@ import { readStatesStore } from '../../stores/readStates'
 import { usersStore } from '../../stores/users'
 import { parseChatLink } from '../chat/links/chatLink'
 import { useChatTheme } from '../chat/rows/rowEncoder'
-import { RequestNotifications } from '../friends/RequestNotifications'
+import { RequestsButton } from '../friends/RequestsButton'
 import {
     RESULT_MAX_CONTENT_HEIGHT,
     SEARCH_ROW_TAP_STATE_PADDING,
@@ -183,8 +183,8 @@ export function NotificationsTab() {
                 >
                     {t('notifications.title')}
                 </Text>
+                <RequestsButton />
             </View>
-            <RequestNotifications />
             {empty ? (
                 <View style={styles.empty}>
                     <Icon name="BellIcon" size="lg" color="ICON_MUTED" />
@@ -241,6 +241,9 @@ const styles = StyleSheet.create((theme, runtime) => ({
         backgroundColor: theme.colors.BACKGROUND_BASE_LOWER,
     },
     header: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
         paddingHorizontal: theme.space.PX_16,
         paddingTop: theme.space.PX_16,
         paddingBottom: theme.space.PX_12,

@@ -5,7 +5,10 @@ import { StyleSheet } from 'react-native-unistyles'
 import { RelationshipType } from '../../core/discord/relationships'
 import { logger } from '../../core/log'
 import { useSession } from '../../core/react'
-import { SegmentedControl } from '../../design/components/inputs/SegmentedControl'
+import {
+    SegmentedControl,
+    SegmentedControlPages,
+} from '../../design/components/inputs/SegmentedControl'
 import { useSegmentedControlState } from '../../design/components/inputs/useSegmentedControlState'
 import { NavigatorHeader } from '../../design/components/layout/NavigatorHeader'
 import { showConfirmModal } from '../../design/components/modals/showAlert'
@@ -21,6 +24,7 @@ import { HeaderSubmit } from '../channelSettings/Scaffold'
 import { showToast } from '../toasts'
 import { RequestRow } from './RequestRow'
 import type { Session } from '../../core/session'
+import type { PendingType } from './RequestRow'
 
 const log = logger('Friends')
 
@@ -42,12 +46,44 @@ function confirmClearAll(session: Session, count: number): void {
     })
 }
 
-/** FriendRequestsScreen: the requests received and sent, each on a tab. Spam and ignored requests are not shown. */
+/** The requests received or sent, newest first. */
+function RequestsPage({ type }: { type: PendingType }) {
+    const ids = usePendingRequestIds(type)
+    const received = type === RelationshipType.PENDING_INCOMING
+    return (
+        <FlatList
+            data={ids}
+            keyExtractor={id => id}
+            contentContainerStyle={styles.list}
+            ListEmptyComponent={
+                <Text
+                    variant="text-md/medium"
+                    color="TEXT_MUTED"
+                    style={styles.empty}
+                >
+                    {t(received ? 'friends.noIncoming' : 'friends.noSent')}
+                </Text>
+            }
+            renderItem={({ item, index }) => (
+                <RequestRow
+                    userId={item}
+                    type={type}
+                    start={index === 0}
+                    end={index === ids.length - 1}
+                />
+            )}
+        />
+    )
+}
+
+/**
+ * FriendRequestsScreen: the requests received and sent, each on a page to swipe between, which the reference's are
+ * not. Spam and ignored requests are not shown.
+ */
 export function FriendRequestsScreen() {
     const session = useSession()
     const navigation = useNavigation()
     const incoming = usePendingRequestIds(RelationshipType.PENDING_INCOMING)
-    const outgoing = usePendingRequestIds(RelationshipType.PENDING_OUTGOING)
     // Sent first when nothing was received.
     const [defaultIndex] = useState(() => {
         const { byId } = session.get(relationshipsStore).getState()
@@ -58,20 +94,21 @@ export function FriendRequestsScreen() {
             ? 1
             : 0
     })
-    const [index, setIndex] = useState(defaultIndex)
     const tabs = useSegmentedControlState({
         items: [
-            { id: 'incoming', label: t('friends.received') },
-            { id: 'outgoing', label: t('friends.sent') },
+            {
+                id: 'incoming',
+                label: t('friends.received'),
+                page: <RequestsPage type={RelationshipType.PENDING_INCOMING} />,
+            },
+            {
+                id: 'outgoing',
+                label: t('friends.sent'),
+                page: <RequestsPage type={RelationshipType.PENDING_OUTGOING} />,
+            },
         ],
         defaultIndex,
-        onSetActiveIndex: setIndex,
     })
-    const received = index === 0
-    const ids = received ? incoming : outgoing
-    const type = received
-        ? RelationshipType.PENDING_INCOMING
-        : RelationshipType.PENDING_OUTGOING
 
     return (
         <View style={styles.container}>
@@ -80,7 +117,7 @@ export function FriendRequestsScreen() {
                 onBack={() => navigation.goBack()}
                 backLabel={t('common.back')}
                 trailing={
-                    received &&
+                    tabs.selectedIndex === 0 &&
                     incoming.length >= MIN_FOR_CLEAR_ALL && (
                         <HeaderSubmit
                             label={t('search.clearAll')}
@@ -96,28 +133,7 @@ export function FriendRequestsScreen() {
             <View style={styles.tabs}>
                 <SegmentedControl state={tabs} />
             </View>
-            <FlatList
-                data={ids}
-                keyExtractor={id => id}
-                contentContainerStyle={styles.list}
-                ListEmptyComponent={
-                    <Text
-                        variant="text-md/medium"
-                        color="TEXT_MUTED"
-                        style={styles.empty}
-                    >
-                        {t(received ? 'friends.noIncoming' : 'friends.noSent')}
-                    </Text>
-                }
-                renderItem={({ item, index: row }) => (
-                    <RequestRow
-                        userId={item}
-                        type={type}
-                        start={row === 0}
-                        end={row === ids.length - 1}
-                    />
-                )}
-            />
+            <SegmentedControlPages state={tabs} />
         </View>
     )
 }

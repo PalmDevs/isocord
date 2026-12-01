@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Pressable } from 'react-native'
+import { isValidElement, useEffect, useState } from 'react'
+import { Pressable, View } from 'react-native'
 import Animated, {
     interpolateColor,
     useAnimatedStyle,
@@ -14,6 +14,7 @@ import { Text } from '../Text'
 import { ButtonEllipsis } from './ButtonEllipsis'
 import { useThemedSurface } from './buttonTheme'
 import { VARIANTS } from './buttonVariants'
+import type { ReactNode } from 'react'
 import type { ImageStyle, StyleProp, ViewStyle } from 'react-native'
 import type { AnimatedStyle } from 'react-native-reanimated'
 import type { IconName } from '../../icons/Icon'
@@ -22,8 +23,11 @@ import type { ButtonVariant } from './buttonVariants'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 export interface ButtonProps {
-    /** Leave out for an icon-only button; give it an `accessibilityLabel` then. */
-    text?: string
+    /**
+     * A string is styled as the label; an element, such as a Badge, is drawn as given. Leave out for an icon-only
+     * button. Anything but a string needs an `accessibilityLabel`.
+     */
+    text?: ReactNode
     /** Leading or trailing glyph, sized to the button. */
     icon?: IconName
     iconPosition?: 'start' | 'end'
@@ -182,7 +186,10 @@ export function Button({
     return (
         <Pressable
             accessibilityRole="button"
-            accessibilityLabel={accessibilityLabel ?? text}
+            accessibilityLabel={
+                accessibilityLabel ??
+                (typeof text === 'string' ? text : undefined)
+            }
             accessibilityState={{ disabled, busy: loading }}
             disabled={disabled || loading}
             hitSlop={{ top: config.hitSlop, bottom: config.hitSlop }}
@@ -205,7 +212,11 @@ export function Button({
                 {/* The label stays laid out while loading so the button keeps its width. */}
                 <Animated.View style={[styles.content, contentStyle]}>
                     {iconPosition === 'start' && iconElement}
-                    {text !== undefined && (
+                    {isValidElement(text) ? (
+                        <View style={icon && styles.labelGap(iconPosition)}>
+                            {text}
+                        </View>
+                    ) : text != null ? (
                         <Text
                             variant={textVariant ?? config.text}
                             color={colors.text}
@@ -217,7 +228,7 @@ export function Button({
                         >
                             {text}
                         </Text>
-                    )}
+                    ) : null}
                     {iconPosition === 'end' && iconElement}
                 </Animated.View>
                 {ellipsisMounted && (

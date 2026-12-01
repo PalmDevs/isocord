@@ -137,6 +137,8 @@ export interface UserSettings {
     restrictedGuildIds?: string[]
     /** PrivacySettings.message_request_restricted_guild_ids: guilds where message requests are blocked. */
     messageRequestRestrictedGuildIds?: string[]
+    /** HideFriendRequestNotes: personalized messages of incoming requests don't show. */
+    hideFriendRequestNotes?: boolean
 }
 
 /** UserSettings definitions in the reference's user_settings module. */
@@ -175,6 +177,12 @@ export const USER_SETTINGS: Descriptors<UserSettings> = {
         path: [8, 16],
         codec: fixed64ListCodec,
         default: [],
+    },
+    // `privacy` (8) `hide_friend_request_notes` (33).
+    hideFriendRequestNotes: {
+        path: [8, 33],
+        codec: boolValueCodec,
+        default: false,
     },
 }
 
