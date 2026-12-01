@@ -41,5 +41,11 @@ export const VerificationLevel = {
     VERY_HIGH: 4,
 } as const
 
+/** Longest server name (docs.discord.food, Create Guild). */
+export const MAX_GUILD_NAME_LENGTH = 100
+
+/** CreateGuildConstants' CREATE template: "Create My Own". */
+export const DEFAULT_GUILD_TEMPLATE = '2TffvPucqHkN'
+
 /** Constants MAX_NICKNAME_LENGTH: longest server nickname. */
 export const MAX_NICKNAME_LENGTH = 32

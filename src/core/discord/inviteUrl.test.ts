@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { inviteUrl, parseDiscordInviteUrl } from './inviteUrl'
+import { inviteUrl, parseDiscordInviteUrl, parseInviteInput } from './inviteUrl'
 
 describe('parseDiscordInviteUrl', () => {
     it('parses discord.gg and /invite/ URLs across main, ptb, canary, and legacy hosts', () => {
@@ -56,5 +56,35 @@ describe('parseDiscordInviteUrl', () => {
 describe('inviteUrl', () => {
     it('builds the discord.gg share link', () => {
         expect(inviteUrl('abc123')).toBe('https://discord.gg/abc123')
+    })
+})
+
+describe('parseInviteInput', () => {
+    it('takes a code, with the link it stands for', () => {
+        expect(parseInviteInput(' wumpus-friends ')).toEqual({
+            code: 'wumpus-friends',
+            url: 'https://discord.gg/wumpus-friends',
+        })
+    })
+    it('takes links with and without a scheme', () => {
+        for (const text of [
+            'https://discord.gg/hTKzmak',
+            'discord.gg/hTKzmak',
+            'discord.com/invite/hTKzmak?event=1',
+            'HTTPS://discord.gg/hTKzmak',
+        ])
+            expect(parseInviteInput(text)?.code).toBe('hTKzmak')
+    })
+    it('refuses everything else', () => {
+        for (const text of [
+            '',
+            '   ',
+            'two words',
+            'https://example.com/hTKzmak',
+            'example.com/hTKzmak',
+            'discord.gg/',
+            'https://discord.com/channels/1/2',
+        ])
+            expect(parseInviteInput(text)).toBeUndefined()
     })
 })

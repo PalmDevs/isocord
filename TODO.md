@@ -674,7 +674,8 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
     - drop onto a closed folder to add to it (`drop-into`).
   - [ ] Folder settings (name, colour), delete folder.
 - [ ] Server dock (deferred design): grid when expanded, search, optional list view (remember the preference) with the `mobile-server-drawer` activity/typing details — "TabsV2" in the reference.
-- [ ] Join / create server, discovery.
+- [~] Join / create server, discovery.
+  - [x] Add a Server at the end of the server list, joining with an invite and creating a server (`features/joinServer`), on `PageScaffold`. No templates, questions, staff-only switch, Student Hubs or server cap upsell. Built 2026-12-01, untested on device.
 
 ## Shell: Messages tab
 

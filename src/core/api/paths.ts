@@ -48,6 +48,8 @@ export const Endpoint = {
     /** THREAD_MEMBER_SETTINGS. */
     myThreadMemberSettings: (threadId: string) =>
         `/channels/${threadId}/thread-members/@me/settings`,
+    /** GUILDS: creates a server. */
+    guilds: '/guilds',
     /** GUILD_CHANNELS: creates (POST) a guild channel, used to duplicate one. */
     guildChannels: (guildId: string) => `/guilds/${guildId}/channels`,
     guildPreview: (guildId: string) => `/guilds/${guildId}/preview`,

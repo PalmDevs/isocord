@@ -28,6 +28,18 @@ export const styles = StyleSheet.create(theme => {
         },
         // useGuildsBarBadges: bottom right, `right: 9`, `bottom: margin - BADGE_PADDING`.
         badge: { position: 'absolute', right: 9, bottom: margin - 3 },
+        // AddServerItem, shaped like a server's icon.
+        add: {
+            width: size,
+            height: size,
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'hidden',
+            borderRadius:
+                theme.modules.mobile.GUILD_ITEM_SELECTED_BORDER_RADIUS,
+            backgroundColor:
+                theme.colors.MOBILE_GUILDBAR_ICON_BACKGROUND_DEFAULT,
+        },
         hidden: { opacity: 0 },
         preview: { position: 'absolute', top: 0, left: 0 },
         // A row's own part of its slot, clipped while picked up as it closes.

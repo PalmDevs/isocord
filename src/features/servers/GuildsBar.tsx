@@ -9,6 +9,7 @@ import { Skeleton, SkeletonPulse } from '../../design/components/Skeleton'
 import { skeletonKeys } from '../../design/components/skeletonUtils'
 import { guildsStore } from '../../stores/guilds'
 import { settingsStore } from '../../stores/settings/settingsStore'
+import { AddServerItem } from './AddServerItem'
 import { buildGuildList, buildRows } from './guildList'
 import { DragPreview, DragSlot, FolderGroup } from './guildsBarDrag'
 import { useDrag } from './guildsBarDragState'
@@ -146,6 +147,7 @@ export function GuildsBar() {
                             })}
                         </View>
                     </GestureDetector>
+                    <AddServerItem />
                     <OverlaySpacer />
                 </Animated.ScrollView>
                 <DragPreview y={previewY} />

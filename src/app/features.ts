@@ -10,6 +10,7 @@ import { expressionsFeature } from '../features/expressions'
 import { filePreviewFeature } from '../features/filePreview'
 import { inAppNotificationsFeature } from '../features/inAppNotifications'
 import { inviteFeature } from '../features/invite'
+import { joinServerFeature } from '../features/joinServer'
 import { mediaViewerFeature } from '../features/mediaViewer'
 import { perfFeature } from '../features/perf'
 import { globalSearchFeature } from '../features/search/global'
@@ -43,6 +44,7 @@ registerFeature(channelSettingsFeature)
 registerFeature(debugLogsFeature)
 registerFeature(filePreviewFeature)
 registerFeature(inviteFeature)
+registerFeature(joinServerFeature)
 registerFeature(shareFeature)
 // Before the viewer, alerts, sheets and toasts, which all draw over the voice dock and panel.
 registerFeature(voiceFeature)

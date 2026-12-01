@@ -1,10 +1,15 @@
 import { Endpoint } from '../core/api/paths'
+import { DEFAULT_GUILD_TEMPLATE } from '../core/discord/guild'
 import { logger } from '../core/log'
+import { guildsStore } from './guilds'
 import { membersStore } from './members'
 import { usersStore } from './users'
 import type { Session } from '../core/session'
 
 const log = logger('GuildActions')
+
+/** How long a new server's GUILD_CREATE may take. */
+const GUILD_WAIT_MS = 10_000
 
 export interface GuildPreview {
     id: string
@@ -28,6 +33,44 @@ export async function fetchGuildPreview(
     } catch {
         return null
     }
+}
+
+/** createGuildFromTemplate with the default template (an account write). Returns the new server's id. */
+export async function createGuild(
+    session: Session,
+    name: string,
+    icon: string | null,
+): Promise<string> {
+    const { id } = await session.rest.post<{ id: string }>(Endpoint.guilds, {
+        body: {
+            name,
+            icon,
+            channels: [],
+            system_channel_id: null,
+            guild_template_code: DEFAULT_GUILD_TEMPLATE,
+        },
+    })
+    return id
+}
+
+/** waitForGuild: resolves once the server is held, false when it never came. */
+export function waitForGuild(
+    session: Session,
+    guildId: string,
+): Promise<boolean> {
+    const store = session.get(guildsStore)
+    if (store.getState().guilds[guildId]) return Promise.resolve(true)
+    return new Promise(resolve => {
+        const finish = (held: boolean) => {
+            clearTimeout(timer)
+            off()
+            resolve(held)
+        }
+        const timer = setTimeout(() => finish(false), GUILD_WAIT_MS)
+        const off = store.subscribe(({ guilds }) => {
+            if (guilds[guildId]) finish(true)
+        })
+    })
 }
 
 /** Leaves a server (`DELETE /users/@me/guilds/{id}`). The gateway's GUILD_DELETE removes it from the store. */
