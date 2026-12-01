@@ -27,6 +27,22 @@ import type { SearchTab } from '../search/types'
 const END_REACHED_THRESHOLD = 1
 const PINNED_TYPE = 'pinned'
 const POST_TYPE = 'post'
+/** The list item, and its type, that heads the closed posts. */
+const OLDER_POSTS = 'older-posts'
+
+/** ForumChannel's ArchivedSection. */
+function OlderPostsHeader() {
+    return (
+        <Text
+            accessibilityRole="header"
+            variant="text-xs/bold"
+            color="TEXT_MUTED"
+            style={styles.older}
+        >
+            {t('forum.olderPosts')}
+        </Text>
+    )
+}
 
 /**
  * The masonry of post cards; it gets ids only, each card reads its own post. The search bar is its header, so it
@@ -55,18 +71,34 @@ function ForumPostList({
         <FlashList
             // The column count changes the layout, so the list is rebuilt.
             key={columns}
-            data={feed.ids}
-            renderItem={({ item }) => (
-                <ForumPostCard
-                    id={item}
-                    width={cardWidth}
-                    onPress={onPress}
-                    onLongPress={onLongPress}
-                />
-            )}
+            data={
+                feed.closedIds.length > 0
+                    ? [...feed.ids, OLDER_POSTS, ...feed.closedIds]
+                    : feed.ids
+            }
+            renderItem={({ item }) =>
+                item === OLDER_POSTS ? (
+                    <OlderPostsHeader />
+                ) : (
+                    <ForumPostCard
+                        id={item}
+                        width={cardWidth}
+                        onPress={onPress}
+                        onLongPress={onLongPress}
+                    />
+                )
+            }
+            // Across every column, so the closed posts start level.
+            overrideItemLayout={(layout, item, _index, maxColumns) => {
+                if (item === OLDER_POSTS) layout.span = maxColumns
+            }}
             keyExtractor={id => id}
-            getItemType={(_id, index) =>
-                index < feed.pinnedCount ? PINNED_TYPE : POST_TYPE
+            getItemType={(id, index) =>
+                id === OLDER_POSTS
+                    ? OLDER_POSTS
+                    : index < feed.pinnedCount
+                      ? PINNED_TYPE
+                      : POST_TYPE
             }
             numColumns={columns}
             masonry
@@ -196,6 +228,12 @@ const styles = StyleSheet.create((theme, runtime) => ({
         paddingHorizontal: theme.space.PX_8,
         paddingTop: theme.space.PX_8,
         paddingBottom: theme.space.PX_4 + runtime.insets.bottom,
+    },
+    // ArchivedSection's divider: 12 above and 4 at the start, inside the gap the cards bring.
+    older: {
+        marginTop: theme.space.PX_12,
+        paddingStart: theme.space.PX_8,
+        paddingBottom: theme.space.PX_4,
     },
     empty: { flex: 1 },
     footer: { padding: theme.space.PX_16 },

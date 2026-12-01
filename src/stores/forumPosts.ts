@@ -39,12 +39,24 @@ export interface ForumQuery {
     name?: string
 }
 
+/**
+ * What a feed's next page holds. The open posts come first, then the closed ones (ForumChannel's archived section).
+ * A text search has one list of both.
+ */
+export const ForumStage = {
+    OPEN: 'open',
+    CLOSED: 'closed',
+    ALL: 'all',
+} as const
+export type ForumStage = (typeof ForumStage)[keyof typeof ForumStage]
+
 interface ForumFeed {
     channelId: string
     /** The query has no tags and no search text, so a new post belongs in it. */
     unfiltered: boolean
     /** The posts fetched so far, in the order the server returned them. */
     ids: string[]
+    stage: ForumStage
     hasMore: boolean
     loading: boolean
     failed: boolean
@@ -70,6 +82,29 @@ interface ThreadSearchResponse {
 
 const isUnfiltered = (query: ForumQuery) =>
     query.tagIds.length === 0 && !query.name
+
+const firstStage = (query: ForumQuery): ForumStage =>
+    query.name ? ForumStage.ALL : ForumStage.OPEN
+
+/** ForumUtils.isForumPostPinned. */
+export const isPostPinned = (post: Channel | undefined): boolean =>
+    ((post?.flags ?? 0) & ChannelFlags.PINNED) !== 0
+
+/** ChannelRecord.isArchivedThread. */
+export const isPostClosed = (post: Channel | undefined): boolean =>
+    post?.thread_metadata?.archived === true
+
+/** How many of a feed's posts are in a stage now. Posts closed, opened or deleted since count where the server has them. */
+const stageLength = (
+    feed: ForumFeed,
+    posts: Record<string, Channel>,
+    stage: ForumStage,
+): number =>
+    stage === ForumStage.ALL
+        ? feed.ids.length
+        : feed.ids.filter(
+              id => isPostClosed(posts[id]) === (stage === ForumStage.CLOSED),
+          ).length
 
 /** The key a query's pages are kept under. */
 export const feedKey = (channelId: string, query: ForumQuery): string =>
@@ -208,11 +243,119 @@ function evictOldFeeds(
     )
 }
 
+/** One page of a stage of a query. */
+const searchThreads = (
+    session: Session,
+    channelId: string,
+    query: ForumQuery,
+    stage: ForumStage,
+    offset: number,
+) =>
+    session.rest.get<ThreadSearchResponse>(
+        Endpoint.channelThreadsSearch(channelId),
+        {
+            query: {
+                archived:
+                    stage === ForumStage.ALL
+                        ? undefined
+                        : stage === ForumStage.CLOSED,
+                sort_by: query.sortBy,
+                sort_order: SORT_ORDER_DESCENDING,
+                limit: FORUM_PAGE_SIZE,
+                offset,
+                tag: query.tagIds.length ? query.tagIds : undefined,
+                tag_setting:
+                    query.tagIds.length >= MIN_TAGS_TO_MATCH
+                        ? query.tagSetting
+                        : undefined,
+                name: query.name?.slice(0, THREAD_SEARCH_NAME_MAX),
+            },
+        },
+    )
+
+/** Adds fetched pages to a query's feed, or with `reset` puts them in its place. */
+function commitPages(
+    session: Session,
+    channelId: string,
+    query: ForumQuery,
+    pages: ThreadSearchResponse[],
+    reset: boolean,
+    progress: Pick<ForumFeed, 'stage' | 'hasMore' | 'loading'>,
+): void {
+    const key = feedKey(channelId, query)
+    const guildId = session.get(channelsStore).getState().channels[
+        channelId
+    ]?.guild_id
+    const threads = pages.flatMap(page => page.threads ?? [])
+    const firstMessages = pages.flatMap(page => page.first_messages ?? [])
+    session
+        .get(usersStore)
+        .getState()
+        .upsert(
+            [
+                ...firstMessages,
+                ...pages.flatMap(page => page.most_recent_messages ?? []),
+            ].map(message => message.author),
+        )
+    // LOAD_THREADS_SUCCESS: the search's members are the user's joined posts (JoinedThreadsStore).
+    const members = new Map(
+        pages.flatMap(page =>
+            (page.members ?? []).map(({ id, ...member }) => [id, member]),
+        ),
+    )
+    session.get(forumPostsStore).setState(state => {
+        const posts = { ...state.posts }
+        for (const thread of threads)
+            posts[thread.id] = {
+                ...thread,
+                guild_id: thread.guild_id ?? guildId,
+                member: members.get(thread.id) ?? thread.member,
+            }
+        // A refresh keeps the feed's pinned posts: the search pages do not always bring them back.
+        const held = state.feeds[key]?.ids ?? []
+        const previous = reset
+            ? held.filter(id => isPostPinned(posts[id]))
+            : held
+        const known = new Set(previous)
+        return {
+            posts,
+            firstMessages: {
+                ...state.firstMessages,
+                ...Object.fromEntries(
+                    firstMessages.map(message => [message.channel_id, message]),
+                ),
+            },
+            feeds: evictOldFeeds(
+                {
+                    ...state.feeds,
+                    [key]: {
+                        channelId,
+                        unfiltered: isUnfiltered(query),
+                        ids: [
+                            ...previous,
+                            ...new Set(
+                                threads
+                                    .map(thread => thread.id)
+                                    .filter(id => !known.has(id)),
+                            ),
+                        ],
+                        failed: false,
+                        ...progress,
+                    },
+                },
+                channelId,
+                key,
+            ),
+        }
+    })
+}
+
 /**
  * ForumActionCreators / ForumPostDataLoader: the next page of a query's posts from
  * `GET /channels/{id}/threads/search`, which also returns each post's first message (the reference loads those
  * with `POST /channels/{id}/post-data` for the posts the gateway lists). Without `reset` a feed that is loading,
- * failed or complete is left alone, and one that has pages loads the page after them.
+ * failed or complete is left alone, and one that has pages loads the page after them. The last page of open posts
+ * brings the first one of closed posts along.
  */
 export async function loadForumPage(
     session: Session,
@@ -225,7 +368,11 @@ export async function loadForumPage(
     const held = store.getState().feeds[key]
     if (held?.loading) return
     if (!reset && held && (!held.hasMore || held.failed)) return
-    const offset = reset ? 0 : (held?.ids.length ?? 0)
+    const resumed = reset ? undefined : held
+    let stage = resumed?.stage ?? firstStage(query)
+    let offset = resumed
+        ? stageLength(resumed, store.getState().posts, stage)
+        : 0
     const mark = (feed: Partial<ForumFeed>) =>
         store.setState(state => ({
             feeds: {
@@ -234,6 +381,7 @@ export async function loadForumPage(
                     channelId,
                     unfiltered: isUnfiltered(query),
                     ids: [],
+                    stage,
                     hasMore: true,
                     loading: false,
                     failed: false,
@@ -244,88 +392,38 @@ export async function loadForumPage(
         }))
     mark({ loading: true, failed: false })
     try {
-        const body = await session.rest.get<ThreadSearchResponse>(
-            Endpoint.channelThreadsSearch(channelId),
-            {
-                query: {
-                    sort_by: query.sortBy,
-                    sort_order: SORT_ORDER_DESCENDING,
-                    limit: FORUM_PAGE_SIZE,
-                    offset,
-                    tag: query.tagIds.length ? query.tagIds : undefined,
-                    tag_setting:
-                        query.tagIds.length >= MIN_TAGS_TO_MATCH
-                            ? query.tagSetting
-                            : undefined,
-                    name: query.name?.slice(0, THREAD_SEARCH_NAME_MAX),
-                },
-            },
-        )
-        const guildId = session.get(channelsStore).getState().channels[
-            channelId
-        ]?.guild_id
-        const threads = body.threads ?? []
-        const messages = [
-            ...(body.first_messages ?? []),
-            ...(body.most_recent_messages ?? []),
-        ]
-        session
-            .get(usersStore)
-            .getState()
-            .upsert(messages.map(message => message.author))
-        store.setState(state => {
-            const posts = { ...state.posts }
-            // LOAD_THREADS_SUCCESS: the search's members are the user's joined posts (JoinedThreadsStore).
-            const members = new Map(
-                (body.members ?? []).map(({ id, ...member }) => [id, member]),
+        let pages: ThreadSearchResponse[] = []
+        for (;;) {
+            const page = await searchThreads(
+                session,
+                channelId,
+                query,
+                stage,
+                offset,
             )
-            for (const thread of threads)
-                posts[thread.id] = {
-                    ...thread,
-                    guild_id: thread.guild_id ?? guildId,
-                    member: members.get(thread.id) ?? thread.member,
-                }
-            const firstMessages = { ...state.firstMessages }
-            for (const message of body.first_messages ?? [])
-                firstMessages[message.channel_id] = message
-            // A refresh keeps the feed's pinned posts: the search pages do not always bring them back.
-            const held = state.feeds[key]?.ids ?? []
-            const previous = reset
-                ? held.filter(
-                      id =>
-                          ((posts[id]?.flags ?? 0) & ChannelFlags.PINNED) !== 0,
-                  )
-                : held
-            const ids = [
-                ...previous,
-                ...threads
-                    .map(thread => thread.id)
-                    .filter(id => !previous.includes(id)),
-            ]
-            return {
-                posts,
-                firstMessages,
-                feeds: evictOldFeeds(
-                    {
-                        ...state.feeds,
-                        [key]: {
-                            channelId,
-                            unfiltered: isUnfiltered(query),
-                            ids,
-                            hasMore:
-                                body.has_more === true &&
-                                ids.length <= THREAD_SEARCH_MAX_OFFSET,
-                            loading: false,
-                            failed: false,
-                        },
-                    },
-                    channelId,
-                    key,
-                ),
+            pages.push(page)
+            const more =
+                page.has_more === true &&
+                offset + FORUM_PAGE_SIZE <= THREAD_SEARCH_MAX_OFFSET
+            // The closed posts start where the open ones end, without waiting for a scroll that may never come.
+            const closedNext = !more && stage === ForumStage.OPEN
+            if (closedNext) {
+                stage = ForumStage.CLOSED
+                offset = 0
             }
-        })
+            // A refresh shows both at once, so the closed posts don't leave and come back.
+            if (!closedNext || !reset) {
+                commitPages(session, channelId, query, pages, reset, {
+                    stage,
+                    hasMore: more || closedNext,
+                    loading: closedNext,
+                })
+                pages = []
+            }
+            if (!closedNext) return
+        }
     } catch (error) {
         log.warn(`Posts of ${channelId} failed to load`, error)
-        mark({ failed: true })
+        mark({ loading: false, failed: true })
     }
 }

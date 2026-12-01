@@ -23,7 +23,6 @@ export {
     canUnarchiveThread,
     confirmDeleteThread,
     confirmPinPost,
-    isPostPinned,
     toggleArchive,
     toggleLock,
     unpinPost,

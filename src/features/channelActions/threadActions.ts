@@ -5,6 +5,7 @@ import {
     joinThread,
     leaveThread,
 } from '../../stores/channels/threadMemberActions'
+import { isPostPinned } from '../../stores/forumPosts'
 import {
     canArchiveThread,
     canDeleteThread,
@@ -13,7 +14,6 @@ import {
     canPinPost,
     confirmDeleteThread,
     confirmPinPost,
-    isPostPinned,
     openEditChannel,
     toggleArchive,
     toggleLock,

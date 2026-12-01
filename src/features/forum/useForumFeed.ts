@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
-import { ChannelFlags } from '../../core/discord/channelFlags'
 import { useSession, useSessionStore } from '../../core/react'
 import {
     feedKey,
     forumPostsStore,
+    isPostClosed,
+    isPostPinned,
     loadForumPage,
 } from '../../stores/forumPosts'
 import type { ForumQuery } from '../../stores/forumPosts'
@@ -12,8 +13,8 @@ const NO_IDS: string[] = []
 const ID_SEPARATOR = ','
 
 /**
- * The posts of a forum for a query, pinned ones first (ForumUtils.sortPinnedFirst), loading the first page when
- * the query has none yet. `ids` has no duplicates. A post's data is read by its card, so the list only changes
+ * The posts of a forum for a query, pinned ones first (ForumUtils.sortPinnedFirst) and closed ones apart, loading
+ * the first page when the query has none yet. Neither list has duplicates. A post's data is read by its card, so the list only changes
  * when posts are added, removed or pinned.
  */
 export function useForumFeed(channelId: string, query: ForumQuery) {
@@ -23,11 +24,19 @@ export function useForumFeed(channelId: string, query: ForumQuery) {
     // The pinned ids as one string, so a post being pinned or unpinned is the only thing that re-renders this.
     const pinned = useSessionStore(forumPostsStore, state =>
         (state.feeds[key]?.ids ?? NO_IDS)
-            .filter(
-                id =>
-                    ((state.posts[id]?.flags ?? 0) & ChannelFlags.PINNED) !== 0,
-            )
+            .filter(id => isPostPinned(state.posts[id]))
             .join(ID_SEPARATOR),
+    )
+    // Likewise the closed ones. A pinned post stays at the top, and a search has one list.
+    const closed = useSessionStore(forumPostsStore, state =>
+        query.name
+            ? ''
+            : (state.feeds[key]?.ids ?? NO_IDS)
+                  .filter(id => {
+                      const post = state.posts[id]
+                      return isPostClosed(post) && !isPostPinned(post)
+                  })
+                  .join(ID_SEPARATOR),
     )
     // The first page, once per query.
     // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for the channel and query
@@ -36,13 +45,15 @@ export function useForumFeed(channelId: string, query: ForumQuery) {
     }, [session, key])
 
     const pinnedIds = pinned ? pinned.split(ID_SEPARATOR) : NO_IDS
-    const pinnedSet = new Set(pinnedIds)
-    const ids = [
-        ...pinnedIds,
-        ...(feed?.ids ?? NO_IDS).filter(id => !pinnedSet.has(id)),
-    ]
+    const closedIds = closed ? closed.split(ID_SEPARATOR) : NO_IDS
+    const apart = new Set([...pinnedIds, ...closedIds])
     return {
-        ids,
+        /** The pinned posts, then the other open ones. */
+        ids: [
+            ...pinnedIds,
+            ...(feed?.ids ?? NO_IDS).filter(id => !apart.has(id)),
+        ],
+        closedIds,
         pinnedCount: pinnedIds.length,
         hasMore: feed?.hasMore ?? true,
         /** Whether the first page is still on its way. */

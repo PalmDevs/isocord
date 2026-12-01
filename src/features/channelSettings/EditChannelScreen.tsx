@@ -26,6 +26,7 @@ import { t } from '../../i18n'
 import { updateChannel } from '../../stores/channels/channelActions'
 import { isThread } from '../../stores/channels/channels'
 import { threadMetadataOf } from '../../stores/channels/threadModeration'
+import { isPostPinned } from '../../stores/forumPosts'
 import { useChannelPermissions } from '../../stores/permissions'
 import { showToast } from '../toasts'
 import {
@@ -50,7 +51,6 @@ import {
     InvitableSetting,
     ThreadActionRows,
 } from './ThreadSettings'
-import { isPostPinned } from './threadActions'
 import { useCanToggleAnnouncement } from './useCanToggleAnnouncement'
 import { VoiceSettings, voiceFormOf } from './VoiceSettings'
 import type { ForumTag } from '../../core/discord/forum'

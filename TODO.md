@@ -546,6 +546,8 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 - [x] Chat input guard (`composer/guard`, ChatInputGuardWrapper): system DM, blocked, screening, timeout, AutoMod quarantine, verification, threads-only and read-only channels. A timed out member has no reply or swipe. Built 2026-12-01, untested on device.
   - [ ] Missing with their features: message requests, lurking, Follow on announcement channels, lobbies, quarantined accounts, verification roles, the onboarding channels Explore prefers. Screening, phone, email and AutoMod notices have no button. The reference's solid underlay is not drawn.
   - [ ] A timed out member can still be offered Edit and reactions.
+- [x] Forum posts: closed ones sit under "Older Posts" below the open ones (ForumChannel's archived section). They load after every open one (`ForumStage`). Pinned posts stay on top even when closed, a search has one list. Built 2026-12-01, untested on device.
+  - [ ] A closed post that is reopened goes to the end of the open ones until a refresh.
 - [ ] Predictive back frames reach the preview through the JS thread (`IsocordBack.onBackPreview` to `offset.set(withTiming)` in `usePanelBackPreview`). A busy JS thread stalls the gesture. Drive the offset natively or from a worklet.
 - [ ] Composer: SendButton's `unchanged` selector (`builtins.tsx`) runs `serializeMessage` and `parseContext` on every composer store update while editing. Compute it once per text change.
 - [ ] Composer: cache `mentionRuns` per sent string (`parse.ts`), so a restyle doesn't re-run the markdown parser for every mention.

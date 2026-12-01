@@ -1,4 +1,3 @@
-import { ChannelFlags } from '../../core/discord/channelFlags'
 import { Permission } from '../../core/discord/permissions'
 import { logger } from '../../core/log'
 import { showConfirmModal } from '../../design/components/modals/showAlert'
@@ -14,6 +13,7 @@ import {
     unlockThread,
     unpinPost as unpinPostRequest,
 } from '../../stores/channels/threadModeration'
+import { isPostPinned } from '../../stores/forumPosts'
 import { can, channelPermissions } from '../../stores/permissions'
 import { showToast } from '../toasts'
 import { AlertBody } from './AlertBody'
@@ -67,10 +67,6 @@ export const canDeleteThread = canLockThread
 /** The Pin Post row: a moderator, on a forum post. */
 export const canPinPost = (session: Session, thread: Channel) =>
     access(session, thread).moderator && isForumPost(session, thread)
-
-/** ChannelRecord.hasFlag(PINNED) of a forum post. */
-export const isPostPinned = (thread: Channel) =>
-    ((thread.flags ?? 0) & ChannelFlags.PINNED) !== 0
 
 /** Runs a write and tells the user when it fails. */
 async function attempt(request: Promise<unknown>): Promise<void> {
