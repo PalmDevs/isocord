@@ -357,7 +357,7 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 - [ ] Component gallery's Tooltips page doesn't do anything (low priority, only when tooltips are actually needed).
 - [ ] Tab swiper unmounts/unrenders pages too quickly when exiting a screen.
 - [ ] Group DM avatar pile
-- [ ] Create DM FAB
+- [x] Create DM FAB (`FloatingActionButton`, opens `features/newMessage`). Built 2026-12-02, untested on device.
 - [x] Forward messages and share from other apps, one screen (`src/features/share/`, 2026-11-18): ForwardModal and ShareScreen. Built and installed on the emulator, **not yet tried by hand**.
   - Long-press "Forward" row before Reply (`canForwardMessage`: forwardable types and flags, no poll/call/activity, READ_MESSAGE_HISTORY outside DMs, no FORWARDING_DISABLED). Opens the `share` root screen through `openShare`.
   - Share intents: `SEND`/`SEND_MULTIPLE` `*/*` on MainActivity (`share/SharedContent.kt`, ShareProps.createShareProps: EXTRA_TEXT, EXTRA_STREAM with name and type, read grant kept), handed to JS by `IsocordShare` (`takeShared` + `onShared`), opened from MainTabs. A share made while logged out opens after login.
@@ -683,7 +683,10 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 
 ## Shell: Messages tab
 
-- [ ] Add Friends and New Message buttons are no-ops.
+- [x] Add Friends (`features/friends`): Share Invite, Copy Link, QR Code, Add by Username, requests received and sent. Built 2026-12-02, untested on device.
+  - [ ] Not done: Find Your Friends, suggestions, the spam and ignored request lists, game friend requests, a note with the request, resetting a friend invite, Wave.
+- [x] New Message and New Group (`features/newMessage`): a friend opens the DM, several make a group DM. Built 2026-12-02, untested on device.
+  - [ ] Not done: the chat preview of the picked people, group DMs and server members in the search, the Nitro member cap.
 - [ ] Previews are fetched eagerly for the 90 most recent DMs; the reference fetches lazily per visible row (`useLatestChannelMessage` → `addWant`).
 - [ ] Muted styling and unread styling — *verify* against the reference.
 - [x] Pinned DMs (PrivateChannelSortStore's FAVORITE group): pinned first, each group by recency; a muted `PinIcon` on the row unless muted; Pin / Unpin in the long-press sheet (setMessagesFavorite). Built 2026-11-24, untested on device.
@@ -695,7 +698,8 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 ## Shell: Notifications tab
 
 - [x] Recent Activity: the notification centre's mention items (`GET /users/@me/notification-center/items` with `with_mentions`, `roles_filter`, `everyone_filter`; `recent_mention` and `reply_mention`), drawn as search results (`IsocordSearchResultsView` with `inertContent`: the row is the only press target) with 3 lines of text and the body (media and embeds included) cut at 320 dp with a fade (`maxContentHeight`, `fadeCut`). A tap opens the search preview panel (`SearchPreviewHost` with `closeOnJump`, hosted in `MainTabs` around the tab navigator so it covers the tab bar, under the chat panels), "Jump to Message" opens the chat. Every search preview now also closes with a rightward swipe (fling or past half the width, as the chat panels). Items cached (`notificationsStore`), the first page fetched on READY and again whenever the tab is shown, then pages of 8; `NOTIFICATION_CENTER_ITEM_CREATE` / `_DELETE` / `_ITEMS_ACK` keep them current. Read and unread (`isUnreadMention`, ForYou's check: not `acked` and the channel's read marker before the message): read rows at 50% opacity, the tab's badge counts the unread ones. Built and installed on the emulator 2026-11-15, **not yet looked at**.
-  - [ ] Friend request notifications above Recent Activity (`FRIEND_REQUESTS_GROUPED`, incoming / accepted requests, game friend requests; NotificationCenterLocalItems).
+  - [x] Incoming friend requests above Recent Activity, grouped past 3 (`RequestNotifications`). Built 2026-12-02, untested on device.
+  - [ ] The rest of the request notifications (accepted and game friend requests; NotificationCenterLocalItems). Requests don't count in the tab's badge.
   - [ ] The other item types (reactions, go live, scheduled events, friend suggestions, missed messages, ...), mark all read.
   - [x] Pull to refresh (`refreshable` / `refreshing` / `onRefresh` on `IsocordSearchResultsView`, a `SwipeRefreshLayout` around the list). Mark As Read on a mention now moves the channel read marker to the message (`ackMessage`); the reference only acks it locally, so it came back unread on the next fetch. Built 2026-11-19, untested on device.
   - [ ] Acking: leaving the tab bulk-acks the items shown (`bulkMarkNotificationCenterItemsAcked`, `clearNotificationGuildMentions`), the `NotificationCenterAckedBeforeId` setting and the NOTIFICATION_CENTER read state (items older than it are read). Until then a mention only reads as read once its channel is read or the server acks it.

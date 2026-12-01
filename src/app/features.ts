@@ -8,10 +8,12 @@ import { channelSettingsFeature } from '../features/channelSettings'
 import { debugLogsFeature } from '../features/debugLogs'
 import { expressionsFeature } from '../features/expressions'
 import { filePreviewFeature } from '../features/filePreview'
+import { friendsFeature } from '../features/friends'
 import { inAppNotificationsFeature } from '../features/inAppNotifications'
 import { inviteFeature } from '../features/invite'
 import { joinServerFeature } from '../features/joinServer'
 import { mediaViewerFeature } from '../features/mediaViewer'
+import { newMessageFeature } from '../features/newMessage'
 import { onboardingFeature } from '../features/onboarding'
 import { perfFeature } from '../features/perf'
 import { globalSearchFeature } from '../features/search/global'
@@ -44,8 +46,10 @@ registerFeature(channelBrowserFeature)
 registerFeature(channelSettingsFeature)
 registerFeature(debugLogsFeature)
 registerFeature(filePreviewFeature)
+registerFeature(friendsFeature)
 registerFeature(inviteFeature)
 registerFeature(joinServerFeature)
+registerFeature(newMessageFeature)
 registerFeature(onboardingFeature)
 registerFeature(shareFeature)
 // Before the viewer, alerts, sheets and toasts, which all draw over the voice dock and panel.

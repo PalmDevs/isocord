@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { createStore } from 'zustand/vanilla'
 import { Endpoint } from '../core/api/paths'
 import { ApiError } from '../core/api/rest'
@@ -8,12 +9,17 @@ import { defineStore } from '../core/session'
 import { channelsStore } from './channels/channels'
 import type { Session } from '../core/session'
 import type { Channel } from './channels/channels'
+import type { User } from './users'
 
 export interface Relationship {
     id: string
     type: number
     /** Whether the current user ignores the user (`user_ignored`). */
     user_ignored?: boolean
+    /** Sent with RELATIONSHIP_ADD. */
+    user?: User
+    /** RelationshipStore.isSpam: a request the server filed as spam. */
+    is_spam_request?: boolean
 }
 
 declare module '../core/gateway/events' {
@@ -97,6 +103,8 @@ export const unignoreUser = (session: Session, userId: string): Promise<void> =>
     session.rest.delete(Endpoint.ignoreUser(userId))
 
 const HTTP_NOT_FOUND = 404
+/** AnalyticsSections.FRIENDS_ADD_FRIENDS_MODAL. */
+const ADD_FRIENDS_LOCATION = 'Add Friends Modal'
 
 /** Returns the current user's note about a user, '' when there is none. */
 export async function fetchNote(
@@ -129,6 +137,97 @@ export const sendFriendRequest = (
     userId: string,
 ): Promise<void> =>
     session.rest.put(Endpoint.userRelationship(userId), { body: {} })
+
+/** RelationshipActionCreators.acceptFriendRequest. `confirmStranger` answers INVALID_NO_CONFIRMATION. */
+export const acceptFriendRequest = (
+    session: Session,
+    userId: string,
+    confirmStranger = false,
+): Promise<void> =>
+    session.rest.put(Endpoint.userRelationship(userId), {
+        body: { confirm_stranger_request: confirmStranger },
+        context: { location: ADD_FRIENDS_LOCATION },
+    })
+
+/** RelationshipActionCreators.sendRequest: a request by username, or by `username#discriminator`. */
+export const sendFriendRequestByTag = (
+    session: Session,
+    tag: string,
+): Promise<void> => {
+    const [username, discriminator] = tag.split('#')
+    return session.rest.post(Endpoint.userRelationships, {
+        body: {
+            username,
+            discriminator: discriminator ? Number(discriminator) : null,
+        },
+        context: { location: 'Search - Add Friend Search' },
+    })
+}
+
+/** RelationshipActionCreators.clearPendingRelationships: ignores every incoming request. */
+export const clearIncomingRequests = async (
+    session: Session,
+): Promise<void> => {
+    await session.rest.delete(Endpoint.userRelationships, {
+        query: { relationship_type: RelationshipType.PENDING_INCOMING },
+    })
+    session.get(relationshipsStore).setState(({ byId }) => ({
+        byId: Object.fromEntries(
+            Object.entries(byId).filter(
+                ([, { type }]) => type !== RelationshipType.PENDING_INCOMING,
+            ),
+        ),
+    }))
+}
+
+/** getPendingRelationshipIds: the users of a kind of request, newest first. Spam and ignored users are left out. */
+export function pendingRequestIds(
+    byId: Record<string, Relationship>,
+    type: number,
+): string[] {
+    const incoming = type === RelationshipType.PENDING_INCOMING
+    return Object.values(byId)
+        .filter(
+            relationship =>
+                relationship.type === type &&
+                !(
+                    incoming &&
+                    (relationship.is_spam_request || relationship.user_ignored)
+                ),
+        )
+        .map(relationship => relationship.id)
+        .reverse()
+}
+
+/** Returns the ids `pendingRequestIds` finds, as the store changes. */
+export const usePendingRequestIds = (type: number): string[] =>
+    useSessionStore(
+        relationshipsStore,
+        useShallow(state => pendingRequestIds(state.byId, type)),
+    )
+
+/** InstantInviteActionCreators.createFriendInvite: returns the invite's code. */
+export async function createFriendInvite(session: Session): Promise<string> {
+    const { code } = await session.rest.post<{ code: string }>(
+        Endpoint.friendInvites,
+        { body: {}, context: { location: ADD_FRIENDS_LOCATION } },
+    )
+    return code
+}
+
+/** ChannelActionCreators.openPrivateChannel with several recipients: creates a group DM and returns its id. */
+export async function createGroupDm(
+    session: Session,
+    userIds: string[],
+): Promise<string> {
+    const channel = await session.rest.post<Channel>(Endpoint.myChannels, {
+        body: { recipients: userIds },
+        context: { location: 'New Group DM' },
+        retries: 3,
+    })
+    session.gateway.dispatch.emit('CHANNEL_CREATE', channel)
+    return channel.id
+}
 
 /** RelationshipActionCreators.removeRelationship: unfriends or cancels a request. */
 export const removeFriend = unblockUser

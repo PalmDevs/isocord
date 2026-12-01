@@ -13,6 +13,8 @@ import { useSession, useSessionReady, useSessionStore } from '../../core/react'
 import { MINUTE } from '../../core/time'
 import { StatusAvatar } from '../../design/components/avatars/StatusAvatar'
 import { Badge } from '../../design/components/Badge'
+import { FloatingActionButton } from '../../design/components/buttons/FloatingActionButton'
+import { FAB_SIZE } from '../../design/components/buttons/fabSize'
 import { IconButton } from '../../design/components/buttons/IconButton'
 import { RipplePressable } from '../../design/components/buttons/RipplePressable'
 import { Ellipsis } from '../../design/components/Ellipsis'
@@ -391,23 +393,14 @@ export function MessagesTab() {
                 >
                     {t('messages.title')}
                 </Text>
-                <View style={styles.actions}>
-                    {/* Not wired up yet. */}
-                    <IconButton
-                        icon="UserPlusIcon"
-                        size="sm"
-                        variant="tertiary"
-                        accessibilityLabel={t('messages.addFriend')}
-                        style={styles.action}
-                    />
-                    <IconButton
-                        icon="ChatPlusIcon"
-                        size="sm"
-                        variant="tertiary"
-                        accessibilityLabel={t('messages.newMessage')}
-                        style={styles.action}
-                    />
-                </View>
+                <IconButton
+                    icon="UserPlusIcon"
+                    size="sm"
+                    variant="tertiary"
+                    accessibilityLabel={t('messages.addFriend')}
+                    onPress={() => navigation.navigate('addFriends')}
+                    style={styles.action}
+                />
             </View>
             {/* MainNavigator "search": opens the DMS search over the tabs. */}
             <RipplePressable
@@ -481,6 +474,11 @@ export function MessagesTab() {
                     }
                     style={[styles.barBottom, aboveOverlays]}
                 />
+                <FloatingActionButton
+                    icon="ChatPlusIcon"
+                    accessibilityLabel={t('messages.newMessage')}
+                    onPress={() => navigation.navigate('newMessage')}
+                />
             </View>
         </View>
     )
@@ -500,7 +498,6 @@ const styles = StyleSheet.create((theme, runtime) => ({
         paddingTop: theme.space.PX_16,
         paddingBottom: theme.modules.mobile.MESSAGES_HEADER_PADDING_BOTTOM,
     },
-    actions: { flexDirection: 'row', gap: theme.space.PX_8 },
     action: {
         width: 36,
         height: 36,
@@ -524,7 +521,8 @@ const styles = StyleSheet.create((theme, runtime) => ({
     },
     content: { paddingBottom: theme.space.PX_24 },
     // The voice dock floats over the list's bottom (OverlaySpacer).
-    listContent: { paddingBottom: theme.space.PX_24 },
+    // The FAB floats over it too, with its 16 margins.
+    listContent: { paddingBottom: FAB_SIZE + 2 * theme.space.PX_16 },
     // The bars float over the list (ChannelsUnreadBars' wrapper).
     listContainer: { flex: 1 },
     barTop: { top: 0 },

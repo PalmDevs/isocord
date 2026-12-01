@@ -129,6 +129,10 @@ export const Endpoint = {
     userProfile: (userId: string) => `/users/${userId}/profile`,
     /** APPLICATIONS_PUBLIC: public details of applications, by `application_ids`. */
     applicationsPublic: '/applications/public',
+    /** FRIEND_INVITES: POST creates a friend invite. */
+    friendInvites: '/users/@me/invites',
+    /** USER_RELATIONSHIPS: POST sends a request by username, DELETE clears the ones of a type. */
+    userRelationships: '/users/@me/relationships',
     /** USER_RELATIONSHIP: PUT with a type adds or blocks, DELETE removes or unblocks. */
     userRelationship: (userId: string) => `/users/@me/relationships/${userId}`,
     /** IGNORE_USER: PUT ignores, DELETE stops ignoring. */

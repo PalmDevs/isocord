@@ -1,5 +1,7 @@
 import { DAY, HOUR, MINUTE, SECOND } from '../time'
 
+/** Constants MAX_GROUP_DM_PARTICIPANTS, the current user included. */
+export const MAX_GROUP_DM_PARTICIPANTS = 10
 /** MAX_CHANNEL_NAME_LENGTH. */
 export const MAX_CHANNEL_NAME_LENGTH = 100
 /** ChannelConstants.MAX_CHANNEL_TOPIC_LENGTH. */

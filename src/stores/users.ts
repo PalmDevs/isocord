@@ -131,6 +131,9 @@ export const usersStore = defineStore(
         dispatch.on('CHANNEL_CREATE', channel =>
             upsert(channel.recipients ?? []),
         )
+        dispatch.on('RELATIONSHIP_ADD', relationship =>
+            upsert([relationship.user]),
+        )
         dispatch.on('PRESENCE_UPDATE', presence =>
             upsert([presence.user as User]),
         )
