@@ -20,7 +20,10 @@ import {
 } from '../../design/components/overlays/ContextMenu'
 import { AnchoredPopover } from '../../design/components/overlays/Popover'
 import { BottomSheet } from '../../design/components/sheets/Sheet'
-import { SheetContext } from '../../design/components/sheets/sheetContext'
+import {
+    SheetContext,
+    useSheetExit,
+} from '../../design/components/sheets/sheetContext'
 import { Text } from '../../design/components/Text'
 import { Icon } from '../../design/icons/Icon'
 import { rawColors } from '../../design/tokens/generated/rawColors'
@@ -185,6 +188,7 @@ function MediaViewer({ open }: { open: OpenMediaViewer }) {
     const insets = useSafeAreaInsets()
     // Back and the close button close the sheet. The native side then animates out.
     const { closing: closeRequested, close } = useContext(SheetContext)
+    useSheetExit()
     const [headerShown, setHeaderShown] = useState(true)
     const [index, setIndex] = useState(open.initialIndex)
     const [speed, setSpeed] = useState(1)

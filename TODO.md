@@ -538,6 +538,8 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 
 - [ ] Verify on the low-end phone: profile guild/global switch, voice member rows in the channel list (check the `-PX_4` top margin on the first voice user row for clipping), OverlaySpacer, composer with 20+ mentions, emoji search.
 - [ ] Other CSS `boxShadow` users (ContextMenu, Menu, ToastHost, RowButton, AlertPile, Coachmark, InAppNotificationHost, composer Suggestions, FilterSuggestions) should use `theme.nativeShadows` like the reference.
+- [x] Predictive back on pushed screens stopped until a force stop, and Back on a sheet closed the panel behind it. A sheet whose content went away (deleted message or channel) rendered nothing, never reported `onClosed` and stayed in `useSheetStore`. `SheetLayer` drops it (`useSheetExits`). Confirmed on device.
+  - [ ] `BottomSheet`: a touch that cancels the close animation may leave the sheet open and closing (`animateTo` only calls `finish` when it ends). Seen only by forcing the cancellation.
 - [ ] Predictive back frames reach the preview through the JS thread (`IsocordBack.onBackPreview` to `offset.set(withTiming)` in `usePanelBackPreview`). A busy JS thread stalls the gesture. Drive the offset natively or from a worklet.
 - [ ] Composer: SendButton's `unchanged` selector (`builtins.tsx`) runs `serializeMessage` and `parseContext` on every composer store update while editing. Compute it once per text change.
 - [ ] Composer: cache `mentionRuns` per sent string (`parse.ts`), so a restyle doesn't re-run the markdown parser for every mention.

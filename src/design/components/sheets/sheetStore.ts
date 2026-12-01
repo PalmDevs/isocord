@@ -146,3 +146,12 @@ export function removeActionSheet(key: string): void {
         sheets: sheets.filter(sheet => sheet.key !== key),
     }))
 }
+
+/** Drops a sheet that is closing. One reopened under the same key stays. */
+export function removeClosingSheet(key: string): void {
+    useSheetStore.setState(state =>
+        state.sheets.some(sheet => sheet.key === key && sheet.closing)
+            ? { sheets: state.sheets.filter(sheet => sheet.key !== key) }
+            : state,
+    )
+}

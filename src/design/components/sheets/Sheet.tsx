@@ -44,7 +44,7 @@ import { ThemedGradient } from '../ThemedGradient'
 import { TableRow, TableRowIcon } from '../table/TableRow'
 import { TableRowGroup } from '../table/TableRowGroup'
 import { SheetDrag } from './SheetDrag'
-import { SheetContext, useCloseSheet } from './sheetContext'
+import { SheetContext, useCloseSheet, useSheetExit } from './sheetContext'
 import { SheetDragContext } from './sheetDragContext'
 import { useSheetBackPreview } from './useSheetBackPreview'
 import type { ComponentRef, ReactNode, Ref } from 'react'
@@ -199,6 +199,7 @@ export function BottomSheet({
 }: BottomSheetProps) {
     const { closing, close, onClosed, buttonTheme, backPreviewKey } =
         useContext(SheetContext)
+    useSheetExit()
     const { height: windowHeight, width } = useWindowDimensions()
     const backScale = useSheetBackPreview(backPreviewKey, width)
     const insets = useSafeAreaInsets()
