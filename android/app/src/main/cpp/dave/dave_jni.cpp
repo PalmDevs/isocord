@@ -6,6 +6,7 @@
 #include <atomic>
 #include <string>
 
+#include "av1_obu.h"
 #include "webrtc_frame_crypto.h"
 
 #define LOG_TAG "IsocordDave"
@@ -76,11 +77,23 @@ class DaveFrameDecryptor : public RefCounted<webrtc::FrameDecryptorInterface> {
                    std::span<const uint8_t>,
                    std::span<const uint8_t> encrypted_frame,
                    std::span<uint8_t> frame) override {
+        // Set for AV1 frames only. Local: audio and video of one user decrypt on different threads.
+        std::vector<uint8_t> av1;
+        size_t last_obu = 0;
+        if (media_type == webrtc::MediaType::VIDEO) {
+            av1.resize(encrypted_frame.size());
+            av1.resize(Av1StripLastObuSize(encrypted_frame.data(), encrypted_frame.size(), av1.data(), &last_obu));
+        }
+        auto input = av1.empty() ? encrypted_frame : std::span<const uint8_t>(av1);
         size_t written = 0;
-        auto result = daveDecryptorDecrypt(dave, ToDave(media_type), encrypted_frame.data(),
-                                           encrypted_frame.size(), frame.data(), frame.size(), &written);
-        if (result == DAVE_DECRYPTOR_RESULT_CODE_SUCCESS) return {Status::kOk, written};
-        return {Status::kFailedToDecrypt, 0};
+        auto result = daveDecryptorDecrypt(dave, ToDave(media_type), input.data(), input.size(), frame.data(),
+                                           frame.size(), &written);
+        if (result != DAVE_DECRYPTOR_RESULT_CODE_SUCCESS) return {Status::kFailedToDecrypt, 0};
+        if (!av1.empty()) {
+            written = Av1RestoreLastObuSize(frame.data(), written, frame.size(), last_obu);
+            if (written == 0) return {Status::kFailedToDecrypt, 0};
+        }
+        return {Status::kOk, written};
     }
 
     size_t GetMaxPlaintextByteSize(webrtc::MediaType media_type, size_t encrypted_frame_size) override {

@@ -1,15 +1,14 @@
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { useSession, useSessionStore } from '../../../../core/react'
-import { ActivityIndicator } from '../../../../design/components/ActivityIndicator'
 import { Button } from '../../../../design/components/buttons/Button'
 import { RipplePressable } from '../../../../design/components/buttons/RipplePressable'
 import { t } from '../../../../i18n'
-import VideoView from '../../../../native/IsocordVideoViewNativeComponent'
 import { openProfileSheet } from '../../../userProfile/openProfileSheet'
 import { LiveTag } from '../../rows/LiveTag'
 import { streamsStore } from '../../streams'
 import { useShownVideo } from '../../useShownVideo'
+import { VoiceVideo } from '../VoiceVideo'
 import { ParticipantLabel } from './ParticipantLabel'
 import { useParticipantName } from './useParticipantName'
 
@@ -92,17 +91,13 @@ export function WatchedStreamCard({
     })
     return (
         <View style={styles.card}>
-            {connected ? (
-                <VideoView
-                    context="stream"
-                    userId={userId}
-                    paused={covered}
-                    fit="contain"
-                    style={styles.fill}
-                />
-            ) : (
-                <ActivityIndicator />
-            )}
+            <VoiceVideo
+                context="stream"
+                userId={userId}
+                connecting={!connected}
+                paused={covered}
+                fit="contain"
+            />
             <RipplePressable
                 accessibilityRole="button"
                 accessibilityLabel={name}

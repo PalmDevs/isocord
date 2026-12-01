@@ -14,7 +14,6 @@ import { RipplePressable } from '../../../../design/components/buttons/RipplePre
 import { Text } from '../../../../design/components/Text'
 import { VOICE_SPEAKING_SPRING } from '../../../../design/tokens/motion'
 import { t } from '../../../../i18n'
-import VideoView from '../../../../native/IsocordVideoViewNativeComponent'
 import { usersStore } from '../../../../stores/users'
 import { useMirrorOwnCamera } from '../../cameras'
 import { useCallChannelName } from '../../channelTitle'
@@ -27,6 +26,7 @@ import {
 } from '../../controls/PushToTalkButton'
 import { rtcStore } from '../../rtc'
 import { useShownVideo } from '../../useShownVideo'
+import { VoiceVideo } from '../VoiceVideo'
 import { PIP_PADDING } from './dockConstants'
 import { usePipVideo } from './pipVideo'
 import { usePipPinch } from './usePipPinch'
@@ -57,7 +57,7 @@ export function VoicePip({
     onSize,
 }: {
     channelId: string
-    /** Whether the PIP is visible on screen: gates `VideoView` and its sink wants. */
+    /** Whether the PIP is visible on screen: gates `VoiceVideo` and its sink wants. */
     active?: boolean
     /** Shared PIP size updated on the UI thread during pinch resizing. */
     pipSize?: SharedValue<PipSize>
@@ -192,12 +192,11 @@ function VideoPreview({
     return (
         <Animated.View style={[styles.preview(stream), previewStyle]}>
             {active && width > 0 && (
-                <VideoView
+                <VoiceVideo
                     context={stream ? 'stream' : 'default'}
                     userId={target.userId}
                     mirror={ownCamera && mirrorOwn}
                     fit={stream ? 'contain' : 'cover'}
-                    style={styles.fill}
                 />
             )}
             <RipplePressable

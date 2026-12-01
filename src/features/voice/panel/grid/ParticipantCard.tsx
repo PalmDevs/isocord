@@ -3,12 +3,12 @@ import { StyleSheet } from 'react-native-unistyles'
 import { useSession, useSessionStore } from '../../../../core/react'
 import { Avatar } from '../../../../design/components/avatars/Avatar'
 import { RipplePressable } from '../../../../design/components/buttons/RipplePressable'
-import VideoView from '../../../../native/IsocordVideoViewNativeComponent'
 import { usersStore } from '../../../../stores/users'
 import { openProfileSheet } from '../../../userProfile/openProfileSheet'
 import { useMirrorOwnCamera } from '../../cameras'
 import { rtcStore } from '../../rtc'
 import { useShownVideo } from '../../useShownVideo'
+import { VoiceVideo } from '../VoiceVideo'
 import { ParticipantLabel } from './ParticipantLabel'
 import { useParticipantName } from './useParticipantName'
 import type { VoiceState } from '../../../../stores/voiceStates'
@@ -61,14 +61,13 @@ export function ParticipantCard({
     return (
         <View style={[styles.card, speaking && styles.speaking]}>
             {camera ? (
-                <VideoView
+                <VoiceVideo
                     context="default"
                     userId={voice.userId}
                     // Our front camera is shown mirrored, as in the reference's own preview.
                     mirror={own && mirrorOwn}
                     paused={covered}
                     fit="cover"
-                    style={styles.fill}
                 />
             ) : (
                 <Avatar

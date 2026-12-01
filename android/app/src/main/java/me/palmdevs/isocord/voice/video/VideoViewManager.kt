@@ -49,6 +49,9 @@ class VideoViewManager :
     },
   )
 
+  override fun getExportedCustomDirectEventTypeConstants(): Map<String, Any> =
+    mapOf(VideoView.EVENT_READY to mapOf("registrationName" to "onReady"))
+
   companion object {
     const val NAME = "IsocordVideoView"
     private const val FIT_CONTAIN = "contain"

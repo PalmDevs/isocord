@@ -15,6 +15,11 @@ export interface NativeProps extends ViewProps {
      * picture and the view are both portrait or both landscape, else contain.
      */
     fit?: CodegenTypes.WithDefault<'cover' | 'contain' | 'camera', 'cover'>
+    /** The first frame of `userId`'s video in `context` is on screen. Sent again after either changes. */
+    onReady?: CodegenTypes.DirectEventHandler<{
+        context: string
+        userId: string
+    }>
 }
 
 export default codegenNativeComponent<NativeProps>(

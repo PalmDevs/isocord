@@ -372,7 +372,9 @@ The reference uses Krisp (closed, not an option).
   - Swap interval 0 on each new surface puts the texture's queue in async mode. A TextureView that isn't drawn
     consumes no frames, so a blocking swap held a frame on the render thread. The camera or decoder behind every
     view of that track then stalled: black views and a stream card that never loads.
-  - A newly shown view stays empty until its track's next frame. A static screen share may send few.
+  - A newly shown view stays empty until its track's next frame. A static screen share may send few. `onReady`
+    reports the first frame drawn, and `VoiceVideo` shows a spinner until then (VoicePanelVideoRenderer `loading`).
+    A video that freezes later shows no spinner, as in the reference.
   - `paused` keeps the last frame and drops new ones (`EglRenderer.pauseVideo`), with the sink still attached. The
     grid's views pause once a focused video has grown over the whole grid, and resume as it shrinks.
   - Views stay mounted through the dock's open, close and drags. The panel body keeps its open size and the card
@@ -634,6 +636,8 @@ builds and publishes. Isocord fetches its releases.
 - GN args drop what Discord doesn't use: data channels (`rtc_enable_sctp=false`), protobuf and the RTC event log,
   software H264/H265, examples and tools. M150 no longer has iLBC. Keep Opus, VP8, VP9, H264 (hardware via MediaCodec),
   AV1 decode.
+- Take Discord's AV1 depacketizer patch (DAVE `protocol.md`, Appendix A). Stock libwebrtc adds a size to the last
+  OBU, which breaks decryption. Until then `av1_obu.h` undoes it in our decryptor and goes away with the patch.
 - ABIs: armeabi-v7a, arm64-v8a, x86_64.
 - Releases: the repo's GitHub Actions workflow builds on a tag and attaches the AAR and a SHA-256 to a GitHub
   Release. Isocord pins the tag and hash in Gradle, downloads the AAR into the Gradle cache and checks the hash.

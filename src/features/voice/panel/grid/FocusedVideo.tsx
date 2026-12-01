@@ -14,7 +14,6 @@ import {
     VOICE_CARD_SCALE_SPRING,
     VOICE_PANEL_LAYOUT_SPRING,
 } from '../../../../design/tokens/motion'
-import VideoView from '../../../../native/IsocordVideoViewNativeComponent'
 import {
     guildVoiceState,
     voiceStatesStore,
@@ -23,6 +22,7 @@ import { openProfileSheet } from '../../../userProfile/openProfileSheet'
 import { useMirrorOwnCamera } from '../../cameras'
 import { LiveTag } from '../../rows/LiveTag'
 import { useShownVideo } from '../../useShownVideo'
+import { VoiceVideo } from '../VoiceVideo'
 import { HIDDEN_SCALE, LEAVE_DROP } from './GridCard'
 import { ParticipantLabel } from './ParticipantLabel'
 import { useParticipantName } from './useParticipantName'
@@ -122,7 +122,7 @@ function Focused({
         >
             {/* Opaque: the grid's tile under the frame must not show through the contained video's bars. */}
             {!stream && <View style={styles.tile} />}
-            <VideoView
+            <VoiceVideo
                 context={stream ? 'stream' : 'default'}
                 userId={target.userId}
                 // Our front camera is mirrored, as in its tile.
@@ -132,7 +132,6 @@ function Focused({
                 // VoicePanelVideoRenderer: a focused stream fits, a camera covers when its orientation matches.
                 // Shrinking back, it takes its tile's fit, so the swap to the tile shows no change.
                 fit={stream ? 'contain' : focus.closing ? 'cover' : 'camera'}
-                style={styles.fill}
             />
             <RipplePressable
                 accessibilityRole="button"

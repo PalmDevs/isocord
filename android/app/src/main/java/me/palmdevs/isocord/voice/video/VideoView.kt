@@ -6,6 +6,11 @@ import android.graphics.SurfaceTexture
 import android.opengl.EGL14
 import android.util.Log
 import android.view.TextureView
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.ReactContext
+import com.facebook.react.bridge.WritableMap
+import com.facebook.react.uimanager.UIManagerHelper
+import com.facebook.react.uimanager.events.Event
 import me.palmdevs.isocord.voice.CallEngine
 import me.palmdevs.isocord.voice.VideoKey
 import me.palmdevs.isocord.voice.rtc.RtcContext
@@ -71,6 +76,10 @@ class VideoView(context: Context) :
   /** Rotated size of the newest frame, written by the track's thread. */
   @Volatile private var latestWidth = 0
   @Volatile private var latestHeight = 0
+  /** A frame arrived since the last bind, written by the track's thread. */
+  @Volatile private var frameArrived = false
+  /** The bound video's first frame was reported to JS. */
+  private var ready = false
   /** The texture kept while React moves the view, so it shows its last frame at once. */
   private var keptTexture: SurfaceTexture? = null
 
@@ -99,6 +108,7 @@ class VideoView(context: Context) :
   override fun onFrame(frame: VideoFrame) {
     latestWidth = frame.rotatedWidth
     latestHeight = frame.rotatedHeight
+    frameArrived = true
     renderer.onFrame(frame)
   }
 
@@ -106,6 +116,8 @@ class VideoView(context: Context) :
   private fun bind() {
     if (!initialised || bound == key) return
     unbind()
+    frameArrived = false
+    ready = false
     if (key.userId.isEmpty()) return
     CallEngine.attach(key, this)
     bound = key
@@ -173,6 +185,22 @@ class VideoView(context: Context) :
    */
   override fun onSurfaceTextureUpdated(texture: SurfaceTexture) {
     if (adoptLatestFrameSize()) applyLayout()
+    if (frameArrived && !ready) {
+      ready = true
+      emitReady()
+    }
+  }
+
+  /** Tells JS that the bound video shows its first frame (`onReady`). */
+  private fun emitReady() {
+    val reactContext = context as? ReactContext ?: return
+    val video = bound ?: return
+    val data = Arguments.createMap().apply {
+      putString("context", video.context)
+      putString("userId", video.userId)
+    }
+    UIManagerHelper.getEventDispatcher(reactContext)
+      ?.dispatchEvent(ReadyEvent(UIManagerHelper.getSurfaceId(this), id, data))
   }
 
   /** Takes the newest frame's size for the layout. Returns whether it changed. */
@@ -208,5 +236,18 @@ class VideoView(context: Context) :
     initialised = false
     keptTexture?.release()
     keptTexture = null
+  }
+
+  private class ReadyEvent(surfaceId: Int, viewId: Int, private val data: WritableMap) :
+    Event<ReadyEvent>(surfaceId, viewId) {
+    override fun getEventName(): String = EVENT_READY
+
+    override fun getEventData(): WritableMap = data
+
+    override fun canCoalesce(): Boolean = false
+  }
+
+  companion object {
+    const val EVENT_READY = "topReady"
   }
 }
