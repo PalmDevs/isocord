@@ -5,7 +5,7 @@
 </p>
 
 > [!WARNING]  
-> Isocord is not affiliated with, endorsed by, or supported by Discord Inc. See [LICENSE] and [NOTICE.md](NOTICE.md) before using or redistributing it.
+> Isocord is not affiliated with, endorsed by, or supported by Discord Inc. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) before using or redistributing it.
 
 <p>
   <img src="./assets/servers.png" width="19%" />
@@ -29,9 +29,7 @@ More screenshots and videos can be found in the [assets](assets) folder.
 
 ### Coming soon
 
-- Joining/creating servers
 - Basic server settings
-- Friend requests
 - Create/edit posts in forums
 - Slash commands
 - Voice parity (Soundboard, Stage channels)
