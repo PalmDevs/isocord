@@ -1,9 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { useWindowDimensions } from 'react-native'
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
-import { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
+import {
+    useAnimatedStyle,
+    useDerivedValue,
+    useSharedValue,
+} from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
+import { useReportKeyboardArea } from '../../../../design/components/layout/keyboardArea'
 import { animateTo } from './usePanelSheet'
 import type { LocalStore } from '../state/ComposerContext'
 import type { PanelSheet } from './usePanelSheet'
@@ -110,16 +115,13 @@ export function useKeyboardAreaMotion({
             animateTo(height, min)
     }, [store, min, height])
 
-    return useAnimatedStyle(() => {
+    const area = useDerivedValue(() => {
         const ime = active ? Math.max(0, -keyboard.height.get()) : 0
         const panel = Math.min(height.get(), min)
-        return {
-            height: Math.max(
-                room(ime),
-                room(panel),
-                handoff.get(),
-                bottomOffset,
-            ),
-        }
+        return Math.max(room(ime), room(panel), handoff.get())
     })
+    useReportKeyboardArea(area, active)
+    return useAnimatedStyle(() => ({
+        height: Math.max(area.get(), bottomOffset),
+    }))
 }

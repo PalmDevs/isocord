@@ -35,6 +35,7 @@ import {
     PIP_PADDING,
     PIP_WINDOW_OFFSET,
 } from './dockConstants'
+import { pipBottom } from './pipBounds'
 import { useCardPresence } from './useCardPresence'
 import { useDockBackPreview } from './useDockBackPreview'
 import { useDockMode } from './useDockMode'
@@ -56,24 +57,25 @@ function useHeldWhile<T>(value: T, hold: boolean): T {
 }
 
 /**
- * Returns where the PIP may go: below the navigation header, and above the tab bar or the screen's bottom. Over a
- * chat it keeps clear of the composer (getPIPBottomOffsetForPIPMode).
+ * Returns where the PIP may go: below the navigation header, and above the tab bar, the keyboard or the screen's
+ * bottom. Over a chat it keeps clear of the composer (getPIPBottomOffsetForPIPMode).
  */
 function usePipBounds() {
     const insets = useSafeAreaInsets()
-    const { height } = useWindowDimensions()
     const { theme } = useUnistyles()
     const barHeight = useTabBarHeight()
     const covered = useBottomBarCovered()
     const screenBottom = Math.max(insets.bottom, PIP_WINDOW_OFFSET)
-    const bottomOffset = covered
-        ? screenBottom + PIP_CHANNEL_INPUT_HEIGHT + PIP_WINDOW_OFFSET
-        : barHeight > 0
-          ? barHeight + PIP_WINDOW_OFFSET
-          : screenBottom
     return {
         pipTop: insets.top + NAV_BAR_HEIGHT + DOCK_GUTTER,
-        pipBottom: height - bottomOffset,
+        pipFloor: covered
+            ? screenBottom
+            : barHeight > 0
+              ? barHeight
+              : screenBottom - PIP_WINDOW_OFFSET,
+        pipClearance: covered
+            ? PIP_CHANNEL_INPUT_HEIGHT + PIP_WINDOW_OFFSET
+            : PIP_WINDOW_OFFSET,
         pipSide: Math.max(insets.left, insets.right, PIP_WINDOW_OFFSET),
         // Concentric with the buttons inside it.
         pipRadius:
@@ -332,7 +334,7 @@ function CallLayers({
                                     motion.geometry.width -
                                     2 * motion.geometry.pipSide,
                                 height:
-                                    motion.geometry.pipBottom -
+                                    pipBottom(motion.geometry, 0, 0) -
                                     motion.geometry.pipTop,
                             }}
                             onPress={onPipPress}

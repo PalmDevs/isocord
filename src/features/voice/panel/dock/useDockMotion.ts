@@ -1,24 +1,20 @@
 import { useEffect, useState } from 'react'
 import { useSharedValue, withSpring } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import { useKeyboardHeight } from '../../../../design/components/layout/keyboardArea'
 import { DOCK_MODE_SPRING } from '../../../../design/tokens/motion'
 import { DOCK_GUTTER } from './dockConstants'
-import type { SharedValue } from 'react-native-reanimated'
+import type { DerivedValue, SharedValue } from 'react-native-reanimated'
+import type { PipBounds } from './pipBounds'
 
 /** The dock's frames, in screen pixels. */
-export interface DockGeometry {
+export interface DockGeometry extends PipBounds {
     /** The screen's width, the open panel's width. */
     width: number
-    /** The screen's height, the open panel's height. */
-    height: number
     /** The docked card's height: its handle and the controls. */
     collapsedHeight: number
     /** The docked card's distance from the screen's bottom. */
     restBottom: number
-    /** The PIP's least distance from the screen's top. */
-    pipTop: number
-    /** The lowest the PIP's bottom edge goes, from the screen's top. */
-    pipBottom: number
     /** The PIP's distance from the screen's sides. */
     pipSide: number
     /** The PIP's corner radius. */
@@ -51,6 +47,8 @@ export interface DockMotion {
     preJoin: SharedValue<number>
     /** The pre-join contents' measured height: the card's height while `preJoin` is 1. */
     preJoinHeight: SharedValue<number>
+    /** The height of the keyboard, or of the composer's panel in its place. */
+    keyboard: DerivedValue<number>
     pipSize: SharedValue<PipSize>
     pipCorner: SharedValue<PipCorner>
     /** The PIP's distance from its corner, while dragged or snapping back. */
@@ -104,6 +102,7 @@ export function useDockMotion(
     const pipSize = useSharedValue<PipSize>({ width: 0, height: 0 })
     // VoicePanelPIP's default position: the top right.
     const pipCorner = useSharedValue<PipCorner>({ right: true, bottom: false })
+    const keyboard = useKeyboardHeight()
     const pipDragX = useSharedValue(0)
     const pipDragY = useSharedValue(0)
     const [open, setOpen] = useState(false)
@@ -150,6 +149,7 @@ export function useDockMotion(
         pip,
         preJoin: preJoinProgress,
         preJoinHeight,
+        keyboard,
         pipSize,
         pipCorner,
         pipDragX,

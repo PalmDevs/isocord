@@ -1,4 +1,5 @@
 import { interpolate } from 'react-native-reanimated'
+import { pipBottom } from './pipBounds'
 import type { DockMotion, PipCorner } from './useDockMotion'
 
 /** The card's frame on screen, in px. */
@@ -37,7 +38,7 @@ export function pipRest(motion: DockMotion, corner: PipCorner) {
             ? geometry.width - geometry.pipSide - pip.width
             : geometry.pipSide,
         bottom: corner.bottom
-            ? geometry.pipBottom
+            ? pipBottom(geometry, motion.keyboard.get(), pip.height)
             : geometry.pipTop + pip.height,
     }
 }

@@ -4,6 +4,7 @@ import { useUnistyles } from 'react-native-unistyles'
 import { DOCK_MODE_SPRING } from '../../../../design/tokens/motion'
 import { DOCK_DRAG_SLOP, MIN_PIP_TOSS_VELOCITY } from './dockConstants'
 import { cardFrame, pipRest } from './dockFrame'
+import { pipBottom } from './pipBounds'
 import type { DockMotion, PipCorner } from './useDockMotion'
 
 /** The PIP starts moving past this slop either way, so its buttons keep their taps. */
@@ -81,7 +82,9 @@ export function snapPip(
         frame.x + pip.width / 2 - left,
         frame.top + pip.height / 2 - top,
         geometry.width - 2 * left,
-        geometry.pipBottom - pip.height / 2 - top,
+        pipBottom(geometry, motion.keyboard.get(), pip.height) -
+            pip.height / 2 -
+            top,
         velocityX,
         velocityY,
     )
