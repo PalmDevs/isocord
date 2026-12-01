@@ -57,6 +57,7 @@ object MessageNotifier {
   const val CHANNEL_CALLS = "calls"
   private const val CHANNEL_FRIEND_REQUESTS = "friendRequests"
   private const val CHANNEL_REACTIONS = "reactions"
+  private const val CHANNEL_FRIEND_ACTIVITY = "social"
   private const val CHANNEL_FORUM = "forumThreadCreated"
   private const val CHANNEL_EVENTS = "guildEventLive"
   private const val CHANNEL_SYSTEM = "systemMessages"
@@ -160,6 +161,8 @@ object MessageNotifier {
         channel(CHANNEL_DIRECT, account.string("channelDirectMessages"), high, GROUP_SOCIAL),
         channel(CHANNEL_FRIEND_REQUESTS, account.string("channelFriendRequests"), high, GROUP_SOCIAL),
         channel(CHANNEL_REACTIONS, account.string("channelReactions"), NotificationManager.IMPORTANCE_DEFAULT, GROUP_SOCIAL),
+        // FRIEND_ACTIVITY_LOW: no sound or vibration.
+        channel(CHANNEL_FRIEND_ACTIVITY, account.string("channelFriendActivity"), NotificationManager.IMPORTANCE_LOW, GROUP_SOCIAL),
         channel(CHANNEL_SERVER, account.string("channelMessages"), high, GROUP_SERVER),
         channel(CHANNEL_FORUM, account.string("channelForum"), high, GROUP_SERVER),
         channel(CHANNEL_EVENTS, account.string("channelEvents"), high, GROUP_SERVER),
@@ -323,15 +326,17 @@ object MessageNotifier {
   fun alert(context: Context, alert: Alert, inApp: Boolean) =
     work(context) {
       val account = NotificationPrefs.account(context, alert.accountId) ?: return@work
+      // Status updates have the account's own setting, and no toggle on the device.
       val (kind, channel) =
         when (alert.kind) {
+          AlertKind.STATUS -> null to CHANNEL_FRIEND_ACTIVITY
           AlertKind.FRIEND_REQUEST, AlertKind.FRIEND_ACCEPTED -> NotificationKind.FRIEND_REQUESTS to CHANNEL_FRIEND_REQUESTS
           AlertKind.REACTION -> NotificationKind.REACTIONS to CHANNEL_REACTIONS
           AlertKind.FORUM_POST -> NotificationKind.FORUM_POSTS to CHANNEL_FORUM
           AlertKind.EVENT -> NotificationKind.EVENTS to CHANNEL_EVENTS
           else -> return@work
         }
-      if (!NotificationPrefs.kindEnabled(context, alert.accountId, kind)) return@work
+      if (kind != null && !NotificationPrefs.kindEnabled(context, alert.accountId, kind)) return@work
       alert.interestIn?.let { event ->
         val interests =
           DiscordRest.get(account, ApiPath.eventInterests(event.guildId))
@@ -351,7 +356,9 @@ object MessageNotifier {
       val subText =
         if (multiAccount && account.username.isNotBlank()) listOfNotNull(alert.subText, account.username).joinToString(" • ")
         else alert.subText
-      val notificationChannel = if (inApp && AppVisibility.visible) CHANNEL_IN_APP else channel
+      // Friend activity is silent already.
+      val notificationChannel =
+        if (inApp && AppVisibility.visible && channel != CHANNEL_FRIEND_ACTIVITY) CHANNEL_IN_APP else channel
       val tag = alertTag(alert.accountId, alert.tag)
       val builder =
         NotificationCompat.Builder(context, notificationChannel)

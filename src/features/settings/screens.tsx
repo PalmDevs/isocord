@@ -227,6 +227,7 @@ export function SettingsNotifSocialScreen() {
                     settings: [
                         'NOTIF_DIRECT_MESSAGES',
                         'NOTIF_FRIEND_REQUESTS',
+                        'NOTIF_STATUSES',
                     ],
                 },
                 {

@@ -194,6 +194,7 @@ object AlertKind {
   const val REACTION = "reaction"
   const val FORUM_POST = "forumPost"
   const val EVENT = "event"
+  const val STATUS = "status"
 }
 
 /** An alert's notification tag, by what it is about. One alert per tag, replaced in place. */
@@ -205,6 +206,8 @@ object AlertTag {
   fun forum(threadId: String) = "forum:$threadId"
 
   fun event(eventId: String) = "event:$eventId"
+
+  fun status(userId: String) = "status:$userId"
 }
 
 /** A message, by its channel. */
@@ -292,6 +295,21 @@ fun reactionAlert(event: ReactionAdd, channel: ChannelInfo, state: NotificationS
     previewOf = MessageRef(channel.id, event.message_id),
   )
 }
+
+/**
+ * A friend's new custom status, under "{name} updated their status". The official push's text comes from the server:
+ * the words here are ICYMICustomStatusRow's.
+ */
+fun statusAlert(user: UserInfo, status: String, channel: ChannelInfo, account: AccountConfig) =
+  Alert(
+    accountId = account.userId,
+    kind = AlertKind.STATUS,
+    tag = AlertTag.status(user.id),
+    title = "${user.name} ${account.string("statusUpdated")}",
+    text = status,
+    iconUrl = avatarUrl(user.id, user.avatar, user.discriminator),
+    link = Links.channel(null, channel.id, accountId = account.userId),
+  )
 
 /** THREAD_CREATE of a new post: its title, under "#forum, server". */
 fun forumAlert(thread: RawChannel, forum: ChannelInfo, state: NotificationState, account: AccountConfig) =

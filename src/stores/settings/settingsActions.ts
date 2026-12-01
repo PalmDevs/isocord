@@ -7,6 +7,7 @@ import {
 import { GuildMemberFlags } from '../../core/discord/guild'
 import {
     ChannelNotificationSettingsFlags,
+    CustomStatusPushNotificationType,
     GuildNotificationSettingsFlags,
     UnreadSetting,
 } from '../../core/discord/notificationSettings'
@@ -274,6 +275,16 @@ export const setShowInAppNotifications = (session: Session, value: boolean) =>
 /** ReactionUtils.updateReactionNotificationsSetting. */
 export const setReactionNotifications = (session: Session, type: number) =>
     saveSetting(session, USER_SETTINGS.reactionNotifications, type)
+
+/** CustomStatusNotificationSettings' onChange. */
+export const setStatusNotifications = (session: Session, on: boolean) =>
+    saveSetting(
+        session,
+        USER_SETTINGS.customStatusPushNotifications,
+        on
+            ? CustomStatusPushNotificationType.STATUS_PUSH_ENABLED
+            : CustomStatusPushNotificationType.STATUS_PUSH_DISABLED,
+    )
 
 /**
  * NotificationSettingsModalActionCreators' account flag update with USE_NEW_NOTIFICATIONS ("New Unreads").

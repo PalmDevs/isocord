@@ -1,6 +1,12 @@
 package me.palmdevs.isocord.notifications.notify
 
 import me.palmdevs.isocord.network.ChannelType
+import me.palmdevs.isocord.network.RelationshipType
+import me.palmdevs.isocord.notifications.gateway.RawActivity
+import me.palmdevs.isocord.notifications.gateway.RawChannel
+import me.palmdevs.isocord.notifications.gateway.RawEmoji
+import me.palmdevs.isocord.notifications.gateway.RawPresence
+import me.palmdevs.isocord.notifications.gateway.RawRelationship
 import me.palmdevs.isocord.notifications.gateway.RawUser
 import me.palmdevs.isocord.notifications.gateway.Ready
 import me.palmdevs.isocord.notifications.gateway.SettingsProtoUpdate
@@ -14,8 +20,8 @@ import org.junit.Test
 /** A base64 PreloadedUserSettings message from its bytes. */
 private fun proto(vararg bytes: Int) = ByteArray(bytes.size) { bytes[it].toByte() }.toByteString().base64()
 
-/** `notifications` (7) holding `reaction_notifications` (7). */
-private fun settings(reactions: Int) = proto(0x3a, 2, 0x38, reactions)
+/** `notifications` (7) holding `reaction_notifications` (7) and `custom_status_push_notifications` (9). */
+private fun settings(reactions: Int, statuses: Int) = proto(0x3a, 4, 0x38, reactions, 0x48, statuses)
 
 class SyncedNotificationsTest {
   private val dm = channel("dm", ChannelType.DM)
@@ -27,16 +33,22 @@ class SyncedNotificationsTest {
 
   private fun ready(proto: String? = null) = Ready(session_id = "s", user = RawUser("me", "me"), user_settings_proto = proto)
 
+  private fun presence(text: String?, status: String = "online", id: String = "friend") =
+    RawPresence(user_id = id, status = status, activities = listOfNotNull(text?.let { RawActivity(type = 4, state = it) }))
+
+  private fun withFriend() =
+    NotificationState("me").apply { onRelationships(listOf(RawRelationship("friend", RelationshipType.FRIEND))) }
+
   @Test
   fun readsTheNotificationsCategory() {
-    assertEquals(SyncedNotificationSettings(1), readNotificationSettings(settings(1)))
+    assertEquals(SyncedNotificationSettings(1, 2), readNotificationSettings(settings(1, 2)))
   }
 
   @Test
   fun skipsOtherCategoriesAndFields() {
     // Category 6 of 2 bytes, then notifications with a wrapper (1), a fixed64 (6) and the reactions.
     val bytes = proto(0x32, 2, 0x08, 1, 0x3a, 15, 0x0a, 2, 0x08, 1, 0x31, 1, 2, 3, 4, 5, 6, 7, 8, 0x38, 2)
-    assertEquals(SyncedNotificationSettings(2), readNotificationSettings(bytes))
+    assertEquals(SyncedNotificationSettings(2, 0), readNotificationSettings(bytes))
   }
 
   @Test
@@ -62,7 +74,7 @@ class SyncedNotificationsTest {
   fun reactionsFollowTheSetting() {
     val state = NotificationState()
     fun notifies(reactions: Int): List<Boolean> {
-      state.onReady(ready(settings(reactions)))
+      state.onReady(ready(settings(reactions, 0)))
       return listOf(dm, group, server).map(state::reactionNotifies)
     }
     assertEquals(listOf(true, true, true), notifies(0))
@@ -73,31 +85,108 @@ class SyncedNotificationsTest {
   @Test
   fun readyWithoutSettingsGoesBackToTheDefaults() {
     val state = NotificationState()
-    state.onReady(ready(settings(2)))
+    state.onReady(ready(settings(2, 2)))
     state.onReady(ready())
     assertTrue(state.reactionNotifies(server))
+    assertTrue(state.statusesNotify)
   }
 
   @Test
   fun updatesKeepWhatAPartialOneLacks() {
     val state = NotificationState()
-    state.onReady(ready(settings(2)))
+    state.onReady(ready(settings(2, 2)))
     fun update(type: Int, proto: String) = state.onSettingsProto(SettingsProtoUpdate(SettingsProtoUpdate.Settings(type, proto)))
     update(1, proto(0x32, 2, 0x08, 1))
     assertFalse(state.reactionNotifies(dm))
     // Frecency settings (2) use the same field numbers for other things.
-    update(2, settings(0))
+    update(2, settings(0, 0))
     assertFalse(state.reactionNotifies(dm))
-    update(1, settings(0))
+    update(1, settings(0, 1))
     assertTrue(state.reactionNotifies(server))
+    assertTrue(state.statusesNotify)
   }
 
   @Test
   fun theAppsSettingsAreLearned() {
     val state = NotificationState("me")
-    state.learn(DispatchContext(synced = SyncedNotificationSettings(reactions = 2)))
+    state.learn(DispatchContext(synced = SyncedNotificationSettings(reactions = 2, statuses = 2)))
     assertFalse(state.reactionNotifies(dm))
+    assertFalse(state.statusesNotify)
     state.learn(DispatchContext())
-    assertFalse(state.reactionNotifies(dm))
+    assertFalse(state.statusesNotify)
+  }
+
+  @Test
+  fun aNewStatusNotifies() {
+    val state = withFriend()
+    assertNull(state.onPresence(presence("old")))
+    assertEquals("new", state.onPresence(presence("new")))
+  }
+
+  @Test
+  fun aFirstStatusNotifies() {
+    val state = withFriend()
+    state.onPresence(presence(null))
+    assertEquals("new", state.onPresence(presence("new")))
+  }
+
+  @Test
+  fun repeatsAndClearsDoNotNotify() {
+    val state = withFriend()
+    state.onPresence(presence("same"))
+    assertNull(state.onPresence(presence("same")))
+    assertNull(state.onPresence(presence(null)))
+  }
+
+  @Test
+  fun comingOnlineDoesNotNotify() {
+    val state = withFriend()
+    state.onPresence(presence("old"))
+    assertNull(state.onPresence(presence(null, status = "offline")))
+    assertNull(state.onPresence(presence("set while away")))
+  }
+
+  @Test
+  fun readyForgetsTheStatuses() {
+    val state = withFriend()
+    state.onPresence(presence("old"))
+    state.onReady(ready())
+    state.onRelationships(listOf(RawRelationship("friend", RelationshipType.FRIEND)))
+    assertNull(state.onPresence(presence("new")))
+  }
+
+  @Test
+  fun onlyFriendsNotify() {
+    val state = withFriend()
+    state.onPresence(presence("old", id = "stranger"))
+    assertNull(state.onPresence(presence("new", id = "stranger")))
+  }
+
+  @Test
+  fun theEmojiIsPartOfTheStatus() {
+    val state = withFriend()
+    fun emoji(emoji: RawEmoji, text: String? = null) =
+      state.onPresence(RawPresence(user_id = "friend", status = "idle", activities = listOf(RawActivity(type = 4, state = text, emoji = emoji))))
+    state.onPresence(presence(null))
+    assertEquals("🎉", emoji(RawEmoji(name = "🎉")))
+    assertEquals("🎉 hi", emoji(RawEmoji(name = "🎉"), "hi"))
+    assertEquals(":party: hi", emoji(RawEmoji(id = "1", name = "party"), "hi"))
+  }
+
+  @Test
+  fun otherActivitiesAreNotStatuses() {
+    val state = withFriend()
+    state.onPresence(presence("status"))
+    val playing = RawPresence(user_id = "friend", status = "online", activities = listOf(RawActivity(0, "In a match"), RawActivity(4, "status")))
+    assertNull(state.onPresence(playing))
+  }
+
+  @Test
+  fun theDirectMessageIsTheOneWithTheUserAlone() {
+    val state = NotificationState("me")
+    state.onChannel(RawChannel(id = "g", type = ChannelType.GROUP_DM, recipient_ids = listOf("friend")))
+    assertNull(state.directMessage("friend"))
+    state.onChannel(RawChannel(id = "d", type = ChannelType.DM, recipient_ids = listOf("friend")))
+    assertEquals("d", state.directMessage("friend")?.id)
   }
 }

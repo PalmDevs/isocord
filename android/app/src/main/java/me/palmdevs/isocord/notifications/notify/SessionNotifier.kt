@@ -9,8 +9,10 @@ import me.palmdevs.isocord.notifications.gateway.CallEvent
 import me.palmdevs.isocord.notifications.gateway.GatewayDispatch
 import me.palmdevs.isocord.notifications.gateway.RawChannel
 import me.palmdevs.isocord.notifications.gateway.RawMessage
+import me.palmdevs.isocord.notifications.gateway.RawPresence
 import me.palmdevs.isocord.notifications.gateway.RawRelationship
 import me.palmdevs.isocord.notifications.gateway.ReactionAdd
+import me.palmdevs.isocord.notifications.gateway.ReadySupplemental
 import me.palmdevs.isocord.notifications.gateway.ScheduledEvent
 import me.palmdevs.isocord.notifications.gateway.ScheduledEventUser
 import me.palmdevs.isocord.voice.telecom.IncomingCalls
@@ -54,6 +56,9 @@ class SessionNotifier(
         cancel(AlertTag.friend(id))
       }
       "MESSAGE_REACTION_ADD" -> onReaction(dispatch.decode(ReactionAdd.serializer()), state, account, replayed)
+      "READY_SUPPLEMENTAL" ->
+        dispatch.decode(ReadySupplemental.serializer()).merged_presences?.friends?.forEach { state.onPresence(it) }
+      "PRESENCE_UPDATE" -> onPresence(dispatch.decode(RawPresence.serializer()), state, account, replayed)
       "GUILD_SCHEDULED_EVENT_USER_ADD", "GUILD_SCHEDULED_EVENT_USER_REMOVE" ->
         state.onEventUser(dispatch.decode(ScheduledEventUser.serializer()), dispatch.type == "GUILD_SCHEDULED_EVENT_USER_ADD")
       "GUILD_SCHEDULED_EVENT_UPDATE" -> onEvent(dispatch.decode(ScheduledEvent.serializer()), state, account, replayed)
@@ -117,6 +122,16 @@ class SessionNotifier(
     val channel = state.channels[reaction.channel_id] ?: return
     if (replayed || state.dnd || state.muted(channel) || !state.reactionNotifies(channel)) return
     alert(reactionAlert(reaction, channel, state, account))
+  }
+
+  /** CUSTOM_STATUS_UPDATE, "status updates from people you talk to": friends with an open DM. */
+  private fun onPresence(presence: RawPresence, state: NotificationState, account: AccountConfig, replayed: Boolean) {
+    // Learned even when it doesn't notify, so the next change is told from this one.
+    val status = state.onPresence(presence) ?: return
+    if (replayed || state.dnd || !state.statusesNotify) return
+    val channel = state.directMessage(presence.id ?: return) ?: return
+    val user = state.users[presence.id] ?: return
+    if (!state.muted(channel)) alert(statusAlert(user, status, channel, account))
   }
 
   private fun onEvent(event: ScheduledEvent, state: NotificationState, account: AccountConfig, replayed: Boolean) {

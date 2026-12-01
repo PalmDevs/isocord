@@ -347,6 +347,7 @@ export const settingsStore = defineStore(
             'developerMode',
             'showInAppNotifications',
             'reactionNotifications',
+            'customStatusPushNotifications',
             'locale',
             'newNotifications',
             'mentionOnAllMessages',

@@ -551,6 +551,8 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 - [x] Role members sheet: recycled lists in a fixed 65 % sheet, which no longer expands. @everyone is the Members tab's lazy list, of the channel around a thread. Built 2026-12-01, untested on device.
   - [ ] The member-ids request may not return every member of a large role, and the header has no count (the reference's `memberCount`).
 - [x] Reaction notifications: All Messages, Only Direct Messages or Never, synced with the account (`reaction_notifications`). Both notification sessions follow it (`SyncedNotificationSettings`). Group DMs counting as direct messages is a guess. Built 2026-12-01, untested on device.
+- [x] Status notifications (CUSTOM_STATUS_UPDATE): a friend with an open DM sets a custom status while seen online. Silent "Friend Activity" channel, synced "Status Notifications" toggle, on by default as in Discord. The official push is worded, and its recipients picked, by the server: both are ours. Built 2026-12-01, untested on device.
+  - [ ] A status set while the friend is offline, or between two sessions, doesn't notify. A custom emoji shows as `:name:`.
 - [ ] Predictive back frames reach the preview through the JS thread (`IsocordBack.onBackPreview` to `offset.set(withTiming)` in `usePanelBackPreview`). A busy JS thread stalls the gesture. Drive the offset natively or from a worklet.
 - [ ] Composer: SendButton's `unchanged` selector (`builtins.tsx`) runs `serializeMessage` and `parseContext` on every composer store update while editing. Compute it once per text change.
 - [ ] Composer: cache `mentionRuns` per sent string (`parse.ts`), so a restyle doesn't re-run the markdown parser for every mention.

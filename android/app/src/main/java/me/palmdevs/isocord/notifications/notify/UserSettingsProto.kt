@@ -11,6 +11,7 @@ private const val TAG = "IsocordSettingsProto"
 /** PreloadedUserSettings' `notifications` category, and the fields of it read here. */
 private const val NOTIFICATIONS = 7
 private const val REACTION_NOTIFICATIONS = 7
+private const val CUSTOM_STATUS_PUSH_NOTIFICATIONS = 9
 
 private const val WIRE_VARINT = 0
 private const val WIRE_FIXED64 = 1
@@ -22,6 +23,8 @@ private const val WIRE_FIXED32 = 5
 data class SyncedNotificationSettings(
   /** A [me.palmdevs.isocord.network.ReactionNotifications]. */
   val reactions: Int = 0,
+  /** A [me.palmdevs.isocord.network.StatusNotifications]. */
+  val statuses: Int = 0,
 )
 
 /** Reads a base64 PreloadedUserSettings message. Null when it is unreadable or lacks the category, as partial ones may. */
@@ -35,6 +38,7 @@ fun readNotificationSettings(proto: String): SyncedNotificationSettings? {
       readFields(message) { field, value, _ ->
         when (field) {
           REACTION_NOTIFICATIONS -> settings = settings.copy(reactions = value.toInt())
+          CUSTOM_STATUS_PUSH_NOTIFICATIONS -> settings = settings.copy(statuses = value.toInt())
         }
       }
       settings

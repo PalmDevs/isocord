@@ -9,12 +9,15 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import me.palmdevs.isocord.core.decodeOrNull
+import me.palmdevs.isocord.network.ActivityType
 import me.palmdevs.isocord.network.ChannelType
 import me.palmdevs.isocord.network.MessageFlags
 import me.palmdevs.isocord.network.MessageType
 import me.palmdevs.isocord.network.NotificationLevel
 import me.palmdevs.isocord.network.ReactionNotifications
+import me.palmdevs.isocord.network.RelationshipType
 import me.palmdevs.isocord.network.Status
+import me.palmdevs.isocord.network.StatusNotifications
 import me.palmdevs.isocord.notifications.gateway.MemberUpdate
 import me.palmdevs.isocord.notifications.gateway.RawChannel
 import me.palmdevs.isocord.notifications.gateway.RawChannelOverride
@@ -24,6 +27,7 @@ import me.palmdevs.isocord.notifications.gateway.RawMember
 import me.palmdevs.isocord.notifications.gateway.RawMessage
 import me.palmdevs.isocord.notifications.gateway.RawMuteConfig
 import me.palmdevs.isocord.notifications.gateway.RawOverwrite
+import me.palmdevs.isocord.notifications.gateway.RawPresence
 import me.palmdevs.isocord.notifications.gateway.RawRelationship
 import me.palmdevs.isocord.notifications.gateway.RawSession
 import me.palmdevs.isocord.notifications.gateway.RawUser
@@ -91,6 +95,8 @@ class NotificationState(selfId: String = "") {
   /** Events the account has marked Interested during this session. */
   private val interestedEvents = HashSet<String>()
   private var synced = SyncedNotificationSettings()
+  /** The custom status of each friend seen online, "" for none. One seen offline or not at all has no entry. */
+  private val statuses = HashMap<String, String>()
 
   fun onReady(ready: Ready) {
     guilds.clear()
@@ -98,6 +104,7 @@ class NotificationState(selfId: String = "") {
     users.clear()
     guildSettings.clear()
     interestedEvents.clear()
+    statuses.clear()
     selfId = ready.user.id
     self = user(ready.user)
     for (raw in ready.users) users[raw.id] = user(raw)
@@ -175,6 +182,32 @@ class NotificationState(selfId: String = "") {
       ReactionNotifications.ONLY_DMS -> channel.isPrivate
       else -> true
     }
+
+  /** UserSettings.CustomStatusPushNotifications. */
+  val statusesNotify get() = synced.statuses != StatusNotifications.DISABLED
+
+  /** The DM with a user, if one is open. */
+  fun directMessage(userId: String): ChannelInfo? =
+    channels.values.firstOrNull { it.type == ChannelType.DM && it.recipientIds.singleOrNull() == userId }
+
+  /**
+   * Learns a friend's presence. Returns the custom status they just set, or null. Coming online shows a status set
+   * before, so only a change seen while they were online counts.
+   */
+  fun onPresence(presence: RawPresence): String? {
+    val id = presence.id ?: return null
+    if (relationships[id] != RelationshipType.FRIEND) return null
+    if (presence.status == null || presence.status == Status.OFFLINE) {
+      statuses.remove(id)
+      return null
+    }
+    val custom = presence.activities.firstOrNull { it.type == ActivityType.CUSTOM_STATUS }
+    // A custom emoji has no text of its own here.
+    val emoji = custom?.emoji?.let { if (it.id != null) ":${it.name}:" else it.name }
+    val status = listOfNotNull(emoji, custom?.state?.takeIf { it.isNotBlank() }).joinToString(" ")
+    val previous = statuses.put(id, status)
+    return status.takeIf { previous != null && it.isNotEmpty() && it != previous }
+  }
 
   /**
    * A new post in a forum or media channel set to notify on all messages, which is when Discord pushes "Forum

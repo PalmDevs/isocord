@@ -125,6 +125,8 @@ export interface UserSettings {
     showInAppNotifications?: boolean
     /** ReactionNotificationType: whose reactions notify. */
     reactionNotifications?: number
+    /** CustomStatusPushNotificationType: whether friends' new custom statuses notify. */
+    customStatusPushNotifications?: number
     /** The account's chosen language. Unset means the system's. */
     locale?: string
     /** StatusSettings.status: the chosen status, empty or "unknown" for online. */
@@ -148,6 +150,11 @@ export const USER_SETTINGS: Descriptors<UserSettings> = {
         default: true,
     },
     reactionNotifications: { path: [7, 7], codec: enumCodec, default: 0 },
+    customStatusPushNotifications: {
+        path: [7, 9],
+        codec: enumCodec,
+        default: 0,
+    },
     // LocaleStore sends it as X-Discord-Locale.
     locale: { path: [12, 1], codec: stringValueCodec },
     // `status` (11) `status` (1), read by SelfPresenceStore for the presence update.

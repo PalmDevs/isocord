@@ -6,7 +6,10 @@ import {
 } from '../../core/accounts'
 import { logout } from '../../core/api/auth'
 import { CLIENT } from '../../core/constants'
-import { ReactionNotificationType } from '../../core/discord/notificationSettings'
+import {
+    CustomStatusPushNotificationType,
+    ReactionNotificationType,
+} from '../../core/discord/notificationSettings'
 import { showConfirmModal } from '../../design/components/modals/showAlert'
 import {
     setModeTheme,
@@ -22,6 +25,7 @@ import {
     setNewNotifications,
     setReactionNotifications,
     setShowInAppNotifications,
+    setStatusNotifications,
     setSwipeRightToLeftMode,
 } from '../../stores/settings/settingsActions'
 import {
@@ -97,6 +101,7 @@ export type SettingKey =
     | 'NOTIF_DIRECT_MESSAGES'
     | 'NOTIF_FRIEND_REQUESTS'
     | 'NOTIF_REACTIONS'
+    | 'NOTIF_STATUSES'
     | 'NOTIF_MESSAGES'
     | 'NOTIF_FORUM'
     | 'NOTIF_EVENTS'
@@ -580,6 +585,25 @@ export const SETTING_RENDERER_CONFIG: Record<SettingKey, SettingNode> = {
             )
             setReactionNotifications(session, Number(value))
         },
+        disabled: context => isNonActiveAccount(context) || cannotSave(context),
+    },
+    // CustomStatusNotificationSettings, synced with the account.
+    NOTIF_STATUSES: {
+        type: 'toggle',
+        parent: 'NOTIF_CATEGORY_SOCIAL',
+        title: () => t('settings.statusNotifications'),
+        description: context =>
+            t(
+                isNonActiveAccount(context)
+                    ? 'settings.notifications.switchAccountRequired'
+                    : 'settings.statusNotifications.description',
+            ),
+        value: context =>
+            !isNonActiveAccount(context) &&
+            context.settings.customStatusPushNotifications !==
+                CustomStatusPushNotificationType.STATUS_PUSH_DISABLED,
+        onValueChange: ({ session }, value) =>
+            setStatusNotifications(session, value),
         disabled: context => isNonActiveAccount(context) || cannotSave(context),
     },
     NOTIF_MESSAGES: notifKind(

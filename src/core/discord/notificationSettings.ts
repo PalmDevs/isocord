@@ -24,6 +24,12 @@ export const ReactionNotificationType = {
     NOTIFICATIONS_DISABLED: 2,
 } as const
 
+/** CustomStatusPushNotificationType (preloaded_user_settings). Unset (0) counts as enabled. */
+export const CustomStatusPushNotificationType = {
+    STATUS_PUSH_ENABLED: 1,
+    STATUS_PUSH_DISABLED: 2,
+} as const
+
 /** notifications/NotificationConstants AccountNotificationFlags: user-wide notification settings. */
 export const AccountNotificationFlags = {
     /** Unread settings apply apart from the notification level ("New Unreads"). */

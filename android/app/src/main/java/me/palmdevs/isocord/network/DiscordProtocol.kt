@@ -41,6 +41,7 @@ object GatewayClose {
 /** PresenceStatus values the notifications read or send. */
 object Status {
   const val DND = "dnd"
+  const val OFFLINE = "offline"
   /** IDENTIFY's presence before the client sets one. */
   const val UNKNOWN = "unknown"
 }
@@ -127,6 +128,16 @@ object ScheduledEventStatus {
 object ReactionNotifications {
   const val ONLY_DMS = 1
   const val DISABLED = 2
+}
+
+/** CustomStatusPushNotificationType. Unset counts as enabled. */
+object StatusNotifications {
+  const val DISABLED = 2
+}
+
+/** Activity types. */
+object ActivityType {
+  const val CUSTOM_STATUS = 4
 }
 
 /** ReadStateType. */

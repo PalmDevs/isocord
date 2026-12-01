@@ -1,4 +1,5 @@
 import { forward } from './forward'
+import { forwardStatuses } from './friendStatuses'
 import type { Session } from '../../core/session'
 
 // What the app's session hears besides messages, forwarded while in front: calls, friend requests, reactions, forum
@@ -42,6 +43,7 @@ export function forwardAlerts(session: Session): () => void {
             {},
         )
     const offs = [
+        ...forwardStatuses(session),
         // Only the relationships, to tell an accepted request (ReadyRelationships in AppSession.kt).
         dispatch.on('ISOCORD_READY_START', forwardReady),
         dispatch.on('READY', forwardReady),

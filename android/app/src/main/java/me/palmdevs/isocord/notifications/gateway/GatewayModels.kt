@@ -168,6 +168,29 @@ class SettingsProtoUpdate(val settings: Settings) {
 }
 
 @Serializable
+class RawActivity(val type: Int = 0, val state: String? = null, val emoji: RawEmoji? = null)
+
+/** PRESENCE_UPDATE, and READY_SUPPLEMENTAL's presences. */
+@Serializable
+class RawPresence(
+  val user: RawUserRef? = null,
+  val user_id: String? = null,
+  val status: String? = null,
+  val activities: List<RawActivity> = emptyList(),
+) {
+  val id get() = user?.id ?: user_id
+}
+
+@Serializable
+class RawUserRef(val id: String)
+
+@Serializable
+class ReadySupplemental(val merged_presences: MergedPresences? = null) {
+  @Serializable
+  class MergedPresences(val friends: List<RawPresence> = emptyList())
+}
+
+@Serializable
 class RawAttachment(
   val id: String,
   val filename: String = "",
