@@ -5,6 +5,7 @@ import { mock } from 'bun:test'
 const CONSTANTS: Record<string, unknown> = {
     avatarSize: 40,
     discord: { cdnBase: 'https://cdn.test' },
+    swipeMode: { reply: 'reply', replyEdit: 'replyEdit' },
 }
 
 /** A value that stands in for any native API: every property and call returns it again. */
@@ -38,7 +39,7 @@ const NATIVE =
 const SRC = `${import.meta.dir}/../../..`
 
 const IMPORT =
-    /import\s+(?!type\b)(\w+\s*,?\s*)?(?:\{([^}]*)\})?\s*from\s+'([^'.][^']*)'/g
+    /import\s+(?!type\b)(\w+\s*,?\s*)?(?:\{([^}]*)\}|\*\s+as\s+\w+)?\s*from\s+'([^'.][^']*)'/g
 
 /**
  * Replaces every package the app imports with stubs, so code that builds rows runs under `bun test`.

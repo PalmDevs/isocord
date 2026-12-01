@@ -1,5 +1,9 @@
 import { ChannelType } from '../core/discord/channelType'
-import { computePermissions, Permission } from '../core/discord/permissions'
+import {
+    applyThreadPermissions,
+    computePermissions,
+    Permission,
+} from '../core/discord/permissions'
 import { useSession, useSessionStore } from '../core/react'
 import { channelsStore, isThread } from './channels/channels'
 import { guildsStore } from './guilds'
@@ -24,13 +28,16 @@ function resolve(
     userId: string,
 ): bigint {
     if (!guild || !channel) return DM_PERMISSIONS
+    if (channel.thread_metadata === undefined)
+        return computePermissions(guild, channel, userId)
     // A thread has no overwrites of its own: its parent's apply (PermissionUtils.computePermissions).
-    const source =
-        channel.thread_metadata !== undefined ? (parent ?? channel) : channel
-    return computePermissions(guild, source, userId)
+    return applyThreadPermissions(
+        channel,
+        computePermissions(guild, parent ?? channel, userId),
+    )
 }
 
-/** Returns the user's permission bits in a channel. A thread uses its parent's overwrites. */
+/** Returns the user's permission bits in a channel. A thread takes its parent's (`applyThreadPermissions`). */
 export function channelPermissions(
     session: Session,
     channelId: string,

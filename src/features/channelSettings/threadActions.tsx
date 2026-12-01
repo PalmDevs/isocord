@@ -14,7 +14,7 @@ import {
     unlockThread,
     unpinPost as unpinPostRequest,
 } from '../../stores/channels/threadModeration'
-import { channelPermissions } from '../../stores/permissions'
+import { can, channelPermissions } from '../../stores/permissions'
 import { showToast } from '../toasts'
 import { AlertBody } from './AlertBody'
 import { isForumPost, threadAccess } from './permissions'
@@ -46,7 +46,7 @@ export function canUnarchiveThread(session: Session, thread: Channel): boolean {
     const bits = channelPermissions(session, thread.id)
     const send =
         (bits & Permission.SEND_MESSAGES_IN_THREADS) !== 0n &&
-        (bits & Permission.SEND_MESSAGES) !== 0n
+        can(session, parent.id, Permission.SEND_MESSAGES)
     const locked = threadMetadataOf(thread)?.locked === true
     return send && (!locked || access(session, thread).moderator)
 }

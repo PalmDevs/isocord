@@ -153,6 +153,22 @@ function compute(
     return permissions
 }
 
+/**
+ * PermissionUtils.applyThreadPermissions: the parent's permissions as they hold in a thread. SEND_MESSAGES follows
+ * SEND_MESSAGES_IN_THREADS there, and only moderators have it in a locked thread.
+ */
+export function applyThreadPermissions(
+    thread: Pick<Channel, 'thread_metadata'>,
+    permissions: bigint,
+): bigint {
+    const locked =
+        thread.thread_metadata?.locked === true &&
+        !(permissions & Permission.MANAGE_THREADS)
+    return permissions & Permission.SEND_MESSAGES_IN_THREADS && !locked
+        ? permissions | Permission.SEND_MESSAGES
+        : permissions & ~Permission.SEND_MESSAGES
+}
+
 /** PermissionUtils.canEveryone: the @everyone role holds `permission` and no overwrite denies it. */
 export function canEveryone(
     guild: Guild,

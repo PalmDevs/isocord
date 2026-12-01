@@ -1,6 +1,10 @@
 /// <reference types="bun" />
 import { describe, expect, test } from 'bun:test'
-import { computePermissions, Permission } from './permissions'
+import {
+    applyThreadPermissions,
+    computePermissions,
+    Permission,
+} from './permissions'
 
 const ME = 'me'
 const VIEW = Permission.VIEW_CHANNEL
@@ -91,5 +95,32 @@ describe('computePermissions', () => {
         }
         expect(computePermissions(g, channel, 'other')).toBe(VIEW | SEND)
         expect(computePermissions(g, channel, ME)).toBe(VIEW)
+    })
+})
+
+describe('applyThreadPermissions', () => {
+    const IN_THREADS = Permission.SEND_MESSAGES_IN_THREADS
+    const open = { thread_metadata: { locked: false } }
+    const locked = { thread_metadata: { locked: true } }
+
+    test('a thread in a channel the user cannot send in can be sent in', () => {
+        expect(applyThreadPermissions(open, VIEW | IN_THREADS)).toBe(
+            VIEW | IN_THREADS | SEND,
+        )
+    })
+
+    test('the parent allowing messages does not allow them in threads', () => {
+        expect(applyThreadPermissions(open, VIEW | SEND)).toBe(VIEW)
+    })
+
+    test('a locked thread is for moderators only', () => {
+        const member = VIEW | SEND | IN_THREADS
+        expect(applyThreadPermissions(locked, member)).toBe(VIEW | IN_THREADS)
+        const moderator = member | Permission.MANAGE_THREADS
+        expect(applyThreadPermissions(locked, moderator)).toBe(moderator)
+    })
+
+    test('an owner keeps every bit', () => {
+        expect(applyThreadPermissions(locked, ~0n)).toBe(~0n)
     })
 })

@@ -542,6 +542,7 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
   - [x] Back with a sheet open after the activity was recreated skipped the sheet: both Apps registered the same listener (`ModalStack`). Untested on device.
   - [ ] `BottomSheet`: a touch that cancels the close animation may leave the sheet open and closing (`animateTo` only calls `finish` when it ends). Seen only by forcing the cancellation.
 - [x] The chat list fades to half, not to nothing, on a far scroll within the loaded rows and on a reload of the present (`LOADED_ALPHA`). Jumps between windows fade as before. Seen on device 2026-12-01.
+- [x] Replies in the threads of a channel that takes no messages: SEND_MESSAGES in a thread follows SEND_MESSAGES_IN_THREADS (`applyThreadPermissions`). Built 2026-12-01, untested on device.
 - [ ] Predictive back frames reach the preview through the JS thread (`IsocordBack.onBackPreview` to `offset.set(withTiming)` in `usePanelBackPreview`). A busy JS thread stalls the gesture. Drive the offset natively or from a worklet.
 - [ ] Composer: SendButton's `unchanged` selector (`builtins.tsx`) runs `serializeMessage` and `parseContext` on every composer store update while editing. Compute it once per text change.
 - [ ] Composer: cache `mentionRuns` per sent string (`parse.ts`), so a restyle doesn't re-run the markdown parser for every mention.
