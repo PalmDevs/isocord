@@ -25,6 +25,8 @@ type ThemeVariant =
     | 'chat'
     /** Transparent over the surface below: search results, the in-app notification, a thread's starter. */
     | 'transparent'
+    /** 'transparent' with the text muted: the preview of a read forum post. */
+    | 'read'
     /** The media viewer's footer. */
     | 'mediaFooter'
 
@@ -56,6 +58,13 @@ export function useChatTheme(variant: ThemeVariant = 'chat'): string {
     const { theme } = useUnistyles()
     if (variant === 'mediaFooter') return MEDIA_FOOTER_THEME
     const colors = chatTheme(theme)
+    if (variant === 'read')
+        return JSON.stringify({
+            ...colors,
+            background: 0,
+            textDefault: colors.textMuted,
+            textStrong: colors.textMuted,
+        })
     // On a gradient theme the chat panel below already draws its see-through background.
     const transparent =
         variant === 'transparent' || theme.background !== undefined

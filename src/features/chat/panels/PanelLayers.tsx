@@ -84,6 +84,8 @@ function StackedPanelLayer({
                 channelId={entry.channelId}
                 onBack={() => onBack(entry.key)}
                 onRowsDrawn={id => onRowsDrawn(entry.key, id)}
+                // A closed stacked chat is unmounted.
+                open
                 visible={visible}
                 keyboardActive={accessible}
                 panelX={entry.x}
@@ -159,6 +161,7 @@ export function PanelLayers({
                                 channelId={channelId}
                                 onBack={onBack}
                                 onRowsDrawn={chat.onRowsDrawn}
+                                open={chat.open}
                                 visible={
                                     chat.drawn &&
                                     chat.open &&

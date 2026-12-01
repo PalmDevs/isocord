@@ -20,6 +20,7 @@ import { ForumSkeleton } from './ForumSkeleton'
 import { useForumColumns } from './layout'
 import { useForumFeed } from './useForumFeed'
 import { useForumQuery } from './useForumQuery'
+import { useForumVisit } from './useForumVisit'
 import type { ReactElement } from 'react'
 import type { SearchTab } from '../search/types'
 
@@ -50,6 +51,7 @@ function OlderPostsHeader() {
  */
 function ForumPostList({
     feed,
+    viewedId,
     header,
     empty,
     refreshing,
@@ -58,6 +60,8 @@ function ForumPostList({
     onLongPress,
 }: {
     feed: ReturnType<typeof useForumFeed>
+    /** The forum's read marker from before this visit. */
+    viewedId: string
     header: ReactElement
     /** The skeleton, the error or the empty state, in place of the posts. */
     empty: ReactElement
@@ -82,6 +86,7 @@ function ForumPostList({
                 ) : (
                     <ForumPostCard
                         id={item}
+                        viewedId={viewedId}
                         width={cardWidth}
                         onPress={onPress}
                         onLongPress={onLongPress}
@@ -128,11 +133,17 @@ function ForumPostList({
  */
 export function ForumPanel({
     channelId,
+    open,
+    visible,
     onBack,
     onRowsDrawn,
     onOpenDetails,
 }: {
     channelId: string
+    /** The panel is open, even under a post. */
+    open: boolean
+    /** Whether the user can see the posts right now. */
+    visible: boolean
     onBack: () => void
     /** The first page of posts is on screen, or failed to load or has none. */
     onRowsDrawn?: (channelId: string) => void
@@ -172,6 +183,10 @@ export function ForumPanel({
         openChannelActionSheet(id, navigation)
     }
     const settled = !feed.loading
+    const viewedId = useForumVisit(channelId, {
+        open,
+        looking: visible && settled && !feed.failed,
+    })
     useEffect(() => {
         if (settled) onRowsDrawn?.(channelId)
     }, [settled, onRowsDrawn, channelId])
@@ -184,6 +199,7 @@ export function ForumPanel({
             />
             <ForumPostList
                 feed={feed}
+                viewedId={viewedId}
                 header={<ForumSearchBar channelId={channelId} />}
                 empty={
                     feed.loading ? (

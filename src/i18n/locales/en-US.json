@@ -1084,6 +1084,7 @@
   "forum.filter.matchSome": "Match Some",
   "forum.filter.matchAll": "Match All",
   "forum.olderPosts": "Older Posts",
+  "forum.new": "new",
   "forum.comment": "{count} Comment",
   "forum.comments": "{count} Comments",
   "userProfile.viewMainProfile": "View Main Profile",

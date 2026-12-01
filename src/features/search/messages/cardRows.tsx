@@ -177,10 +177,13 @@ export function CardThumbnail({
 export function CardShell({
     onPress,
     onLongPress,
+    faded = false,
     children,
 }: {
     onPress: () => void
     onLongPress?: () => void
+    /** Without a surface of its own, so it sinks into the page. */
+    faded?: boolean
     children: ReactNode
 }) {
     return (
@@ -188,7 +191,7 @@ export function CardShell({
             border="subtle"
             onPress={onPress}
             onLongPress={onLongPress}
-            style={styles.card}
+            style={[styles.card, faded && styles.fadedCard]}
         >
             {children}
         </Card>
@@ -360,6 +363,7 @@ const styles = StyleSheet.create(theme => ({
         backgroundColor: theme.colors.BACKGROUND_BASE_LOW,
         overflow: 'hidden',
     },
+    fadedCard: { backgroundColor: 'transparent' },
     thumbnail: (ratio: number) => ({
         aspectRatio: 1 / ratio,
         backgroundColor: theme.colors.BACKGROUND_MOD_SUBTLE,

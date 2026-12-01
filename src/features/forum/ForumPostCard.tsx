@@ -11,9 +11,10 @@ import { Icon } from '../../design/icons/Icon'
 import { t } from '../../i18n'
 import MessagePreviewView from '../../native/MessagePreviewViewNativeComponent'
 import { channelsStore } from '../../stores/channels/channels'
+import { isPostNew, isPostUnread } from '../../stores/forumReadStates'
 import { guildsStore } from '../../stores/guilds'
 import { membersStore } from '../../stores/members'
-import { isUnread, readStatesStore } from '../../stores/readStates'
+import { readStatesStore } from '../../stores/readStates'
 import { displayName, usersStore } from '../../stores/users'
 import { authorStyle } from '../chat/author'
 import { hexColor } from '../chat/color'
@@ -29,6 +30,7 @@ import { cardRatio } from '../search/messages/cardRowMetrics'
 import { CardShell, CardThumbnail } from '../search/messages/cardRows'
 import { getMedia } from '../search/messages/extract'
 import { timestampString } from '../search/threads/timestampString'
+import { ForumNewTag } from './ForumNewTag'
 import { ForumPostTags } from './ForumPostTags'
 import { forumPostReactions } from './forumPostReactions'
 import { useForumFirstMessage, useForumPost } from './useForumPost'
@@ -66,9 +68,16 @@ function firstMedia(message: Message | undefined) {
  * The first message's body as the native preview draws it (markup, emoji, mentions), cut with a fade past
  * PREVIEW_MAX_HEIGHT. Its media is left out, since the card's thumbnail already shows it.
  */
-function ForumPostPreview({ message }: { message: Message }) {
+function ForumPostPreview({
+    message,
+    unread,
+}: {
+    message: Message
+    unread: boolean
+}) {
     const session = useSession()
-    const themeJson = useChatTheme('transparent')
+    // ForumPostMessageContent.
+    const themeJson = useChatTheme(unread ? 'transparent' : 'read')
     const [height, setHeight] = useState<number>()
     // Kept by identity: a JSON string prop for the native view, rebuilt only when the message changes.
     const json = useMemo(() => {
@@ -143,9 +152,11 @@ function SectionDivider() {
 function ForumPostFooter({
     post,
     first,
+    unread,
 }: {
     post: Channel
     first: Message | undefined
+    unread: boolean
 }) {
     const author = useSessionStore(usersStore, state =>
         first ? state.users[first.author.id] : undefined,
@@ -158,9 +169,6 @@ function ForumPostFooter({
     )
     const guild = useSessionStore(guildsStore, state =>
         post.guild_id ? state.guilds[post.guild_id] : undefined,
-    )
-    const unread = useSessionStore(readStatesStore, state =>
-        isUnread(state, post.id),
     )
     const roleColor = authorStyle(guild, member).color
     const user = author ?? first?.author
@@ -212,11 +220,14 @@ function ForumPostFooter({
  */
 export function ForumPostCard({
     id,
+    viewedId,
     width,
     onPress,
     onLongPress,
 }: {
     id: string
+    /** The forum's read marker from before this visit. */
+    viewedId: string
     /** The card's width, for the size its picture is requested at. */
     width: number
     onPress: (id: string) => void
@@ -230,6 +241,21 @@ export function ForumPostCard({
             ? state.channels[post.parent_id]?.available_tags
             : undefined,
     )
+    const unread = useSessionStore(
+        readStatesStore,
+        state => post !== undefined && isPostUnread(state, post),
+    )
+    const joinedAt = useSessionStore(guildsStore, state =>
+        post?.guild_id ? state.guilds[post.guild_id]?.joinedAt : undefined,
+    )
+    // ForumUtils.getForumPostReadStates: nothing is new outside a known server.
+    const isNew = useSessionStore(
+        readStatesStore,
+        state =>
+            post !== undefined &&
+            joinedAt !== undefined &&
+            isPostNew(state, post, viewedId, joinedAt),
+    )
     if (!post) return null
     const tags = (post.applied_tags ?? []).flatMap(
         tagId => availableTags?.filter(tag => tag.id === tagId) ?? [],
@@ -240,6 +266,7 @@ export function ForumPostCard({
             <CardShell
                 onPress={() => onPress(id)}
                 onLongPress={onLongPress && (() => onLongPress(id))}
+                faded={!unread}
             >
                 <ForumPostMedia message={first} width={width} />
                 <View style={styles.section}>
@@ -256,12 +283,18 @@ export function ForumPostCard({
                             )}
                             <Text
                                 variant="text-lg/medium"
-                                color="MOBILE_TEXT_HEADING_PRIMARY"
+                                // ForumPostTitle.
+                                color={
+                                    unread
+                                        ? 'MOBILE_TEXT_HEADING_PRIMARY'
+                                        : 'TEXT_MUTED'
+                                }
                                 lineClamp={2}
                                 style={styles.shrink}
                             >
                                 {post.name}
                             </Text>
+                            {isNew && <ForumNewTag />}
                         </View>
                         {first && <MostCommonReaction message={first} />}
                     </View>
@@ -271,13 +304,17 @@ export function ForumPostCard({
                     <>
                         <SectionDivider />
                         <View style={styles.section}>
-                            <ForumPostPreview message={first} />
+                            <ForumPostPreview message={first} unread={unread} />
                         </View>
                     </>
                 )}
                 <SectionDivider />
                 <View style={styles.section}>
-                    <ForumPostFooter post={post} first={first} />
+                    <ForumPostFooter
+                        post={post}
+                        first={first}
+                        unread={unread}
+                    />
                 </View>
             </CardShell>
         </View>

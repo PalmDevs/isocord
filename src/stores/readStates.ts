@@ -12,7 +12,7 @@ import {
     snowflakeFromTimestamp,
 } from '../core/discord/snowflake'
 import { defineStore } from '../core/session'
-import { channelsStore, isThread } from './channels/channels'
+import { channelsStore, isForumPost, isThread } from './channels/channels'
 import { dataModeOf, guildsStore } from './guilds'
 import { can } from './permissions'
 import { isBlockedOrIgnored, relationshipsStore } from './relationships'
@@ -486,7 +486,29 @@ export const readStatesStore = defineStore(
         }
         dispatch.on('CHANNEL_CREATE', trackChannel)
         dispatch.on('CHANNEL_UPDATE', trackChannel)
-        dispatch.on('THREAD_CREATE', trackChannel)
+        // ReadStateStore THREAD_CREATE: a post is its forum's newest message, read when it is the user's own.
+        const trackPost = (post: Channel) => {
+            const parent = channels.getState().channels[post.parent_id ?? '']
+            if (!parent || !isForumPost(post, parent)) return
+            const state = store.getState()
+            if (
+                compareSnowflakes(post.id, state.lastMessageIds[parent.id]) <= 0
+            )
+                return
+            change([parent.guild_id], {
+                lastMessageIds: {
+                    ...state.lastMessageIds,
+                    [parent.id]: post.id,
+                },
+                ...(post.owner_id === session.userId && {
+                    acks: { ...state.acks, [parent.id]: post.id },
+                }),
+            })
+        }
+        dispatch.on('THREAD_CREATE', thread => {
+            trackChannel(thread)
+            trackPost(thread)
+        })
         dispatch.on('CHANNEL_DELETE', channel => refresh(channel.guild_id))
         dispatch.on('GUILD_CREATE', guild => {
             const state = {

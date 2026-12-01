@@ -6,7 +6,13 @@ import { ChatPanel } from '../ChatPanel'
 import type { ComponentProps } from 'react'
 
 /** A channel's panel: the post list of a forum or media channel, the chat of any other. */
-export function ChannelPanel(props: ComponentProps<typeof ChatPanel>) {
+export function ChannelPanel({
+    open,
+    ...props
+}: ComponentProps<typeof ChatPanel> & {
+    /** The panel is open, even under another one. */
+    open: boolean
+}) {
     const forum = useSessionStore(channelsStore, state =>
         THREADS_ONLY_CHANNEL_TYPES.has(
             state.channels[props.channelId]?.type ?? -1,
@@ -17,6 +23,8 @@ export function ChannelPanel(props: ComponentProps<typeof ChatPanel>) {
         <ForumPanel
             key={props.channelId}
             channelId={props.channelId}
+            open={open}
+            visible={props.visible}
             onBack={props.onBack}
             onRowsDrawn={props.onRowsDrawn}
             onOpenDetails={props.onOpenDetails}
