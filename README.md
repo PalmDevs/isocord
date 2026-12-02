@@ -33,18 +33,16 @@ More screenshots and videos can be found in the [assets](assets) folder.
 - Create/edit posts in forums
 - Slash commands
 - Voice parity (Soundboard, Stage channels)
-- Set status
 - Friend nicknames
 - More notifications settings
 - Events
 - Accessibility settings
 - Avatar decoration, profile effects/frames, nameplates
-- User profile editing
 - Folder settings
 
 ### Out of scope
 
-Full Discord feature parity, which includes:
+Full Discord feature parity, so excluding:
 
 - Full user profile parity (badges UI, board, activity, wishlists, etc.)
 - Passkey login
