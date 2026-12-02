@@ -14,6 +14,9 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
+import me.palmdevs.isocord.chat.rows.REACTION_CHIP_HEIGHT
+import me.palmdevs.isocord.chat.rows.REACTION_CHIP_PADDING_VERTICAL
 
 /** Marks what [flight] lands on, hidden until the flight lands or gives up. */
 fun Modifier.flightTarget(flight: ActiveFlight?): Modifier =
@@ -80,7 +83,8 @@ internal class FlightTargetNode(private var flight: ActiveFlight) :
     val view = host?.takeIf { it.isShown } ?: return null
     val rect = rect() ?: return null
     val shown = FlightLists.shownRect(view)
-    return if (rect.center.y in shown.top..shown.bottom) null else FlightExit(view, rect, above = rect.center.y < shown.top)
+    val forgiven = shown.bottom + COMPOSER_FORGIVENESS.toPx(view)
+    return if (rect.center.y in shown.top..forgiven) null else FlightExit(view, rect, above = rect.center.y < shown.top)
   }
 
   /** Returns whether none of it is in its view, not even under the composer. */
@@ -137,6 +141,12 @@ private fun View.windowRect(): Rect {
   val (left, top) = IntArray(2).also(::getLocationInWindow)
   return Rect(Offset(left.toFloat(), top.toFloat()), Size(width.toFloat(), height.toFloat()))
 }
+
+/** How far under the composer a chip still counts as shown: 2 chips and its padding, so a new row lands. */
+private val COMPOSER_FORGIVENESS = (REACTION_CHIP_HEIGHT * 2) + REACTION_CHIP_PADDING_VERTICAL
+
+/** Returns this in px for [view]'s display. */
+private fun Dp.toPx(view: View): Float = value * view.resources.displayMetrics.density
 
 /** Longest way to an edge over which a flight fades out, in dp. */
 private const val EXIT_FADE_DP = 120f

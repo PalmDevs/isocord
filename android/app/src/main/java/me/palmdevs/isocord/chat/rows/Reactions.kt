@@ -131,7 +131,7 @@ private fun MoreChip(count: Int, shape: Shape, onClick: () -> Unit) {
       .background(theme.reactionBackground, shape)
       .border(1.dp, theme.reactionBorder, shape)
       .widthIn(min = 40.dp)
-      .padding(horizontal = 6.dp, vertical = 5.dp),
+      .padding(horizontal = 6.dp, vertical = REACTION_CHIP_PADDING_VERTICAL),
   ) {
     // The emoji's 20dp line, so the chip is as tall as a reaction's.
     BasicText(text = "+$count", style = chipTextStyle(theme.reactionText).copy(lineHeight = 20.sp))
@@ -150,6 +150,9 @@ private fun chipTextStyle(color: Color) = TextStyle(
 
 /** A chip's height: the 20dp emoji, 5dp padding and 1dp border above and below. One line of chips. */
 val REACTION_CHIP_HEIGHT = 32.dp
+
+/** A chip's padding above and below its content. */
+val REACTION_CHIP_PADDING_VERTICAL = 5.dp
 
 /** The space after each chip. */
 private val CHIP_GAP = 4.dp
@@ -259,7 +262,7 @@ private fun ReactionChip(messageId: String, reaction: Reaction, shape: Shape, ap
       verticalAlignment = Alignment.CenterVertically,
       modifier = Modifier
         .widthIn(min = 40.dp)
-        .padding(horizontal = 6.dp, vertical = 5.dp),
+        .padding(horizontal = 6.dp, vertical = REACTION_CHIP_PADDING_VERTICAL),
     ) {
       ReactionGlyph(reaction, flight, motion)
       RollingCount(reaction.count, chipTextStyle(colors.text), Modifier.padding(start = 6.dp))
