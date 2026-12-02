@@ -165,7 +165,8 @@ function ProfileContent({
                     roleIds={profile?.guild_member?.roles ?? roleIds ?? []}
                 />
             )}
-            {guildId && (
+            {/* A webhook or the system user is not a member to moderate. */}
+            {guildId && !isNonUserBot(user) && (
                 <ProfileModeration
                     guildId={guildId}
                     userId={user.id}
