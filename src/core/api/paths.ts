@@ -119,6 +119,9 @@ export const Endpoint = {
     sticker: (stickerId: string) => `/stickers/${stickerId}`,
     roleMemberIds: (guildId: string, roleId: string) =>
         `/guilds/${guildId}/roles/${roleId}/member-ids`,
+    /** GUILD_ROLE_MEMBER_COUNTS: each role's member count, by role id. */
+    roleMemberCounts: (guildId: string) =>
+        `/guilds/${guildId}/roles/member-counts`,
     guildOnboarding: (guildId: string) => `/guilds/${guildId}/onboarding`,
     guildOnboardingResponses: (guildId: string) =>
         `/guilds/${guildId}/onboarding-responses`,

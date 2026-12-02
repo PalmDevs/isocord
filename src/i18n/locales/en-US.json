@@ -845,6 +845,7 @@
   "members.offline": "Offline",
   "members.noResults": "We searched far and wide. Unfortunately, no results were found.",
   "members.appTag": "APP",
+  "members.more": "+{count} more",
   "details.open": "Channel details",
   "details.search": "Search",
   "details.mute": "Mute",

@@ -11,6 +11,8 @@ import { BottomSheet } from '../../../design/components/sheets/Sheet'
 import { SheetDrag } from '../../../design/components/sheets/SheetDrag'
 import { openActionSheet } from '../../../design/components/sheets/sheetStore'
 import { Text } from '../../../design/components/Text'
+import { TableRow } from '../../../design/components/table/TableRow'
+import { t } from '../../../i18n'
 import { channelsStore, isThread } from '../../../stores/channels/channels'
 import { guildsStore } from '../../../stores/guilds'
 import { membersStore, requestMembers } from '../../../stores/members'
@@ -18,7 +20,7 @@ import { displayName, usersStore } from '../../../stores/users'
 import { GuildMemberList } from '../../search/members/GuildMemberList'
 import { MemberListLoading } from '../../search/members/MemberListLoading'
 import { MemberPlaceholders } from '../../search/members/MemberPlaceholders'
-import { MemberRow } from '../../search/members/MemberRow'
+import { MEMBER_AVATAR_SIZE, MemberRow } from '../../search/members/MemberRow'
 import { hexColor } from '../color'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 import type { Session } from '../../../core/session'
@@ -68,6 +70,7 @@ function RoleMembersSheet({ guildId, roleId, channelId }: RoleMembersProps) {
     const guild = useSessionStore(guildsStore, state => state.guilds[guildId])
     const role = guild?.roles[roleId]
     const color = role?.colors?.primary_color || role?.color
+    const count = useRoleMemberCount(guildId, roleId)
     const atTop = useSharedValue(true)
     const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
         atTop.set(event.nativeEvent.contentOffset.y <= 1)
@@ -104,6 +107,11 @@ function RoleMembersSheet({ guildId, roleId, channelId }: RoleMembersProps) {
                     >
                         {role?.name ?? ''}
                     </Text>
+                    {count != null ? (
+                        <Text variant="text-sm/medium" color="TEXT_MUTED">
+                            {count}
+                        </Text>
+                    ) : null}
                 </View>
             }
             footer={
@@ -113,6 +121,7 @@ function RoleMembersSheet({ guildId, roleId, channelId }: RoleMembersProps) {
                             <RoleMembers
                                 guildId={guildId}
                                 roleId={roleId}
+                                count={count}
                                 onScroll={onScroll}
                             />
                         ) : channelId ? (
@@ -164,8 +173,9 @@ function EveryoneMembers({
 function RoleMembers({
     guildId,
     roleId,
+    count,
     onScroll,
-}: MembersProps & { roleId: string }) {
+}: MembersProps & { roleId: string; count?: number }) {
     const session = useSession()
     const guild = useSessionStore(guildsStore, state => state.guilds[guildId])
     const members = useSessionStore(
@@ -209,6 +219,8 @@ function RoleMembers({
         .sort((a, b) => a.name.localeCompare(b.name))
         .map(member => member.id)
 
+    // member-ids answers at most a page of ids, so the rest of the count is a row of its own.
+    const more = count == null ? 0 : count - ids.length
     if (ids.length === 0 && loading) return <MemberListLoading />
     return (
         <MemberPlaceholders>
@@ -224,9 +236,19 @@ function RoleMembers({
                         guildId={guildId}
                         ownerId={guild?.ownerId}
                         start={index === 0}
-                        end={index === ids.length - 1}
+                        end={index === ids.length - 1 && more <= 0}
                     />
                 )}
+                ListFooterComponent={
+                    more > 0 ? (
+                        <TableRow
+                            label={t('members.more', { count: more })}
+                            icon={<View style={styles.iconSpacer} />}
+                            start={ids.length === 0}
+                            end
+                        />
+                    ) : null
+                }
             />
         </MemberPlaceholders>
     )
@@ -246,5 +268,29 @@ const styles = StyleSheet.create(theme => ({
     headerText: { flex: 1 },
     fill: { flex: 1 },
     listContent: { paddingHorizontal: theme.space.PX_16 },
+    iconSpacer: { width: MEMBER_AVATAR_SIZE },
     dot: { width: 12, height: 12, borderRadius: 6 },
 }))
+
+/** Returns the role's member count (useGuildRoleMemberCounts), or undefined for @everyone and until it loads. */
+function useRoleMemberCount(
+    guildId: string,
+    roleId: string,
+): number | undefined {
+    const session = useSession()
+    const [counts, setCounts] = useState<Record<string, number>>()
+    useEffect(() => {
+        if (roleId === guildId) return
+        let cancelled = false
+        session.rest
+            .get<Record<string, number>>(Endpoint.roleMemberCounts(guildId))
+            .then(result => {
+                if (!cancelled) setCounts(result)
+            })
+            .catch(() => {})
+        return () => {
+            cancelled = true
+        }
+    }, [session, guildId, roleId])
+    return counts?.[roleId]
+}
