@@ -80,6 +80,13 @@ const uint32ValueCodec: Codec<number> = {
         ),
 }
 
+/** UInt64Value as a decimal string. */
+const uint64ValueCodec: Codec<string> = {
+    read: raw => String(wrapped(raw) ?? 0n),
+    write: (field, value) =>
+        writeBytesField(field, writeVarintField(1, BigInt(value))),
+}
+
 /** StringValue: an empty wrapper is "". */
 const stringValueCodec: Codec<string> = {
     read: raw => {
@@ -91,6 +98,20 @@ const stringValueCodec: Codec<string> = {
             field,
             value ? writeBytesField(1, strToU8(value)) : EMPTY,
         ),
+}
+
+/** The "0" fixed64 the reference writes for an unset emoji id, or an expiry that never clears. */
+export const UNSET_FIXED64 = '0'
+
+/** Returns a fixed64 field as a decimal string. */
+const fixed64Of = (raw: ProtoValue | undefined) =>
+    raw instanceof Uint8Array ? readFixed64s(raw)[0] : undefined
+
+/** A fixed64 as a decimal string. "0" is the default. */
+const fixed64Codec: Codec<string> = {
+    read: fixed64Of,
+    write: (field, value) =>
+        value !== UNSET_FIXED64 ? writeFixed64Field(field, value) : EMPTY,
 }
 
 /** Repeated fixed64 (packed or unpacked) as decimal strings. */
@@ -131,6 +152,10 @@ export interface UserSettings {
     locale?: string
     /** StatusSettings.status: the chosen status, empty or "unknown" for online. */
     status?: string
+    /** StatusSettings.status_expires_at_ms: epoch milliseconds when the status goes back to online. "0" never does. */
+    statusExpiresAtMs?: string
+    /** StatusSettings.status_created_at_ms: epoch milliseconds when the status was chosen. */
+    statusCreatedAtMs?: string
     /** SafetySettings: an ignored user's profile opens without the "Show Profile?" sheet. */
     ignoreProfileSpeedbumpDisabled?: boolean
     /** PrivacySettings.restricted_guild_ids: guilds where DMs from members are blocked. */
@@ -161,6 +186,14 @@ export const USER_SETTINGS: Descriptors<UserSettings> = {
     locale: { path: [12, 1], codec: stringValueCodec },
     // `status` (11) `status` (1), read by SelfPresenceStore for the presence update.
     status: { path: [11, 1], codec: stringValueCodec },
+    // `status` (11) `status_expires_at_ms` (4): UserSettings.StatusExpiresAtSetting.
+    statusExpiresAtMs: {
+        path: [11, 4],
+        codec: fixed64Codec,
+        default: UNSET_FIXED64,
+    },
+    // `status` (11) `status_created_at_ms` (5): UserSettings.StatusCreatedAtSetting.
+    statusCreatedAtMs: { path: [11, 5], codec: uint64ValueCodec },
     // `safety_settings` (21) `ignore_profile_speedbump_disabled` (2).
     ignoreProfileSpeedbumpDisabled: {
         path: [21, 2],
@@ -211,13 +244,6 @@ const CustomStatusField = {
     EXPIRES_AT_MS: 4,
     CREATED_AT_MS: 5,
 } as const
-
-/** The "0" fixed64 the reference writes for an unset emoji id, or an expiry that never clears. */
-export const UNSET_FIXED64 = '0'
-
-/** Returns a fixed64 field as a decimal string. */
-const fixed64Of = (raw: ProtoValue | undefined) =>
-    raw instanceof Uint8Array ? readFixed64s(raw)[0] : undefined
 
 /** Returns a string field. */
 const stringOf = (raw: ProtoValue | undefined) =>

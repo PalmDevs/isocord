@@ -26,12 +26,14 @@ import {
     CUSTOM_STATUS,
     encodeFolders,
     PRELOADED_SETTINGS,
+    savedCustomStatus,
     TEXT_AND_IMAGES,
     USER_SETTINGS,
     writeSetting,
 } from './settingsProto'
 import { accountFlagsOf, applyProto, settingsStore } from './settingsStore'
 import { parseGuildSettings, unreadSettingOf } from './userGuildSettings'
+import type { SettableStatus } from '../../core/discord/status'
 import type { Session } from '../../core/session'
 import type {
     CustomStatus,
@@ -202,27 +204,45 @@ export function saveGuildFolders(
         .catch(() => {})
 }
 
+/** One setting's path and its encoded new value. */
+interface SettingWrite {
+    path: readonly [category: number, field: number]
+    bytes: Uint8Array
+}
+
+/** Returns the write of `value` to one setting. */
+const settingWrite = <T>(
+    descriptor: SettingDescriptor<T>,
+    value: T,
+): SettingWrite => ({
+    path: descriptor.path,
+    bytes: writeSetting(descriptor, value),
+})
+
+/** Saves one setting. See saveSettings. */
+const saveSetting = <T>(
+    session: Session,
+    descriptor: SettingDescriptor<T>,
+    value: T,
+) => saveSettings(session, [settingWrite(descriptor, value)])
+
 /**
- * Saves one setting, like the reference's `updateAsync`: the category's other fields are kept
+ * Saves settings of one category, like the reference's `updateAsync`: the category's other fields are kept
  * (`createModifiedProto`), the change applies locally at once, then
  * `PATCH /users/@me/settings-proto/1` sends the whole category. Does nothing before READY, when
  * the categories are not known yet.
  */
-function saveSetting<T>(
-    session: Session,
-    descriptor: SettingDescriptor<T>,
-    value: T,
-): void {
+function saveSettings(session: Session, writes: SettingWrite[]): void {
     const store = session.get(settingsStore)
     const categories = store.getState().categories
-    if (!categories) return
-    const [category, number] = descriptor.path
+    const category = writes[0]?.path[0]
+    if (!categories || category === undefined) return
     const current = categories[category]
-    const kept = withoutField(
+    const kept = writes.reduce(
+        (bytes, { path }) => withoutField(bytes, path[1]),
         current ? base64ToBytes(current) : new Uint8Array(),
-        number,
     )
-    const message = concatBytes([kept, writeSetting(descriptor, value)])
+    const message = concatBytes([kept, ...writes.map(({ bytes }) => bytes)])
     const proto = bytesToBase64(writeBytesField(category, message))
     applyProto(store, proto)
     session.rest
@@ -266,6 +286,24 @@ export function setCustomStatus(
         trimmed || emoji ? { text: trimmed, emoji, expiresAtMs } : null
     saveSetting(session, CUSTOM_STATUS, status)
     emitPresenceUpdate(session, status)
+}
+
+/**
+ * setUserStatus: saves the status, when it goes back to online ("0" never) and when it was set, in one update.
+ * Then sends the presence, as SelfPresenceStore does when the setting changes.
+ */
+export function setOnlineStatus(
+    session: Session,
+    status: SettableStatus,
+    expiresAtMs: string,
+): void {
+    saveSettings(session, [
+        settingWrite(USER_SETTINGS.status, status),
+        settingWrite(USER_SETTINGS.statusExpiresAtMs, expiresAtMs),
+        settingWrite(USER_SETTINGS.statusCreatedAtMs, String(Date.now())),
+    ])
+    const { categories } = session.get(settingsStore).getState()
+    emitPresenceUpdate(session, savedCustomStatus(categories) ?? null)
 }
 
 /** UserSettings.ShowInAppNotifications. */

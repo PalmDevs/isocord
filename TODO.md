@@ -718,7 +718,8 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 
 ## Shell: You tab and accounts
 
-- [ ] Full You tab (status picker, the settings gear in the header instead of the temporary Settings button). The profile itself is the sheet's `UserProfile` (2026-11-19, untested on device); the status bar strip above the banner is plain.
+- [x] Online status picker (2026-12-02, built, untested on device): tapping your own display name (with a chevron) opens a "Set online status" alert. Radio rows per status (YouStatusRadioGroup) and our own "Clear at" row, saved with `status.status_expires_at_ms` in one update (setUserStatus). `onlineStatus/feature.ts` resets to online on expiry (CustomStatusManager.manageExpiringStatus).
+- [ ] Full You tab (the settings gear in the header instead of the temporary Settings button). The profile itself is the sheet's `UserProfile` (2026-11-19, untested on device); the status bar strip above the banner is plain.
 - [ ] Account switcher: invalid-token indicator; divider inset is off while editing.
 - [x] Restore the saved username, display name and avatar from READY after signing back in.
 - [x] TableRow family, switch/checkbox/radio, slider, RowButton (Mana port), with the Android ripple as press state (`RipplePressable`) — draggable rows still missing.

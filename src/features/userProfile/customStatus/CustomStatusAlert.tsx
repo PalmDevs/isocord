@@ -15,27 +15,20 @@ import {
     openAlert,
 } from '../../../design/components/modals/alertStore'
 import { openActionSheet } from '../../../design/components/sheets/sheetStore'
-import {
-    TableRow,
-    TableRowTrailingText,
-} from '../../../design/components/table/TableRow'
-import { TableRowGroup } from '../../../design/components/table/TableRowGroup'
 import { Icon } from '../../../design/icons/Icon'
 import { t } from '../../../i18n'
 import { setCustomStatus } from '../../../stores/settings/settingsActions'
-import { savedCustomStatus } from '../../../stores/settings/settingsProto'
+import {
+    savedCustomStatus,
+    UNSET_FIXED64,
+} from '../../../stores/settings/settingsProto'
 import { settingsStore } from '../../../stores/settings/settingsStore'
 import { ReactionPickerSheet } from '../../chat/longPress/ReactionPickerSheet'
 import { StatusEmoji } from '../StatusEmoji'
-import { openClearAfterSheet } from './ClearAfterSheet'
-import {
-    clearAfterValueLabel,
-    expiresAtMsOf,
-    initialClearAfter,
-} from './clearAfter'
+import { ClearAtRow } from './ClearAfterSheet'
+import { expiresAtMsOf, initialClearAfter } from './clearAfter'
 import type { Presence } from '../../../stores/presences'
 import type { SearchEmoji } from '../../expressions'
-import type { ClearAfter } from './clearAfter'
 
 const ALERT_KEY = 'custom-status'
 const PICKER_KEY = 'custom-status-emoji'
@@ -80,11 +73,14 @@ function CustomStatusAlert({
     const [text, setText] = useState(initialText)
     const [emoji, setEmoji] = useState(initialEmoji)
     // computeInitialClearAfter, from the saved setting.
-    const [clearAfter, setClearAfter] = useState(() =>
-        initialClearAfter(
-            savedCustomStatus(session.get(settingsStore).getState().categories),
-        ),
-    )
+    const [clearAfter, setClearAfter] = useState(() => {
+        const saved = savedCustomStatus(
+            session.get(settingsStore).getState().categories,
+        )
+        return initialClearAfter(
+            saved ? (saved.expiresAtMs ?? UNSET_FIXED64) : undefined,
+        )
+    })
     return (
         <AlertModal
             title={t('userProfile.setCustomStatus')}
@@ -188,28 +184,6 @@ function StatusInput({
                 </RipplePressable>
             }
         />
-    )
-}
-
-/** EditCustomStatusWithPreview's "Clear at" row: the time the status clears. Opens the options sheet. */
-function ClearAtRow({
-    value,
-    onChange,
-}: {
-    value: ClearAfter
-    onChange: (value: ClearAfter) => void
-}) {
-    return (
-        <TableRowGroup hasIcons={false}>
-            <TableRow
-                label={t('userProfile.clearAt')}
-                arrow
-                trailing={
-                    <TableRowTrailingText text={clearAfterValueLabel(value)} />
-                }
-                onPress={() => openClearAfterSheet(value, onChange)}
-            />
-        </TableRowGroup>
     )
 }
 

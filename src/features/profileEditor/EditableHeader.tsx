@@ -50,6 +50,7 @@ export function EditableHeader({
             view={shown}
             background={background}
             onPressBanner={canEdit ? editBanner : undefined}
+            avatarEditable={canEdit}
             onPressAvatar={
                 canEdit
                     ? () =>

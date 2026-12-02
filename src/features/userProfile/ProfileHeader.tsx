@@ -30,6 +30,7 @@ export function ProfileHeader({
     action,
     onPressBanner,
     onPressAvatar,
+    avatarEditable = false,
 }: {
     view: ProfileView
     /** The plain background behind the profile, for the cutout without a profile theme. */
@@ -40,6 +41,8 @@ export function ProfileHeader({
     onPressBanner?: () => void
     /** Replaces opening the avatar in the media viewer. */
     onPressAvatar?: () => void
+    /** Cuts the edit pencil out of the avatar. */
+    avatarEditable?: boolean
 }) {
     const session = useSession()
     const presence = useSessionStore(
@@ -101,7 +104,7 @@ export function ProfileHeader({
                         mobile={presence?.mobile}
                         streaming={presence?.streaming}
                         cutoutBackground={cutout}
-                        editable={onPressAvatar !== undefined}
+                        editable={avatarEditable}
                     />
                 </RipplePressable>
             </View>

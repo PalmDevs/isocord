@@ -235,11 +235,20 @@ const ICON_COLORS: Record<TableRowIconVariant, SemanticColor> = {
     'text-status-offline': 'TEXT_STATUS_OFFLINE',
 }
 
-/** The size of an `md` Icon, for an image drawn in its place. */
+/** TableRowIcon image sizes: IconSizes.MEDIUM for the default variant, REFRESH_SMALL_16 for the rest. */
 const ICON_IMAGE_SIZE = 24
+const SMALL_ICON_IMAGE_SIZE = 16
+
+/** TableRowIcon: the status variants draw a `sm` glyph, the rest `md`. */
+const SMALL_GLYPH_VARIANTS: ReadonlySet<TableRowIconVariant> = new Set([
+    'text-status-online',
+    'text-status-idle',
+    'text-status-dnd',
+    'text-status-offline',
+])
 
 /**
- * Leading icon for a TableRow: a 24px glyph for the default variant, 16px for the tinted ones. `source` draws a
+ * Leading icon for a TableRow: a 24px glyph, 16px for the status variants. An image is 24px, 16px past the default variant. `source` draws a
  * one-colour image with no Mana icon instead, tinted the same.
  */
 export function TableRowIcon({
@@ -255,11 +264,20 @@ export function TableRowIcon({
     return (
         <View style={styles.icon}>
             {name ? (
-                <Icon name={name} color={ICON_COLORS[variant]} />
+                <Icon
+                    name={name}
+                    size={SMALL_GLYPH_VARIANTS.has(variant) ? 'sm' : 'md'}
+                    color={ICON_COLORS[variant]}
+                />
             ) : (
                 <Image
                     source={source}
-                    style={styles.iconImage(ICON_COLORS[variant])}
+                    style={styles.iconImage(
+                        ICON_COLORS[variant],
+                        variant === 'default'
+                            ? ICON_IMAGE_SIZE
+                            : SMALL_ICON_IMAGE_SIZE,
+                    )}
                 />
             )}
         </View>
@@ -347,9 +365,9 @@ const styles = StyleSheet.create(theme => ({
         justifyContent: 'center',
         borderRadius: theme.radii.lg,
     },
-    iconImage: (color: SemanticColor) => ({
-        width: ICON_IMAGE_SIZE,
-        height: ICON_IMAGE_SIZE,
+    iconImage: (color: SemanticColor, size: number) => ({
+        width: size,
+        height: size,
         tintColor: theme.colors[color],
     }),
     arrow: {

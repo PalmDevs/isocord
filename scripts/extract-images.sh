@@ -10,6 +10,10 @@ images=(
   "images_native_logo:features/auth/images/logo"
   "modules_auth_native_images_registerbackgrounddark:features/auth/images/background-dark"
   "modules_auth_native_images_registerbackgroundlight:features/auth/images/background-light"
+  "images_native_status_statusonline:features/userProfile/onlineStatus/images/status-online"
+  "images_native_status_statusidle:features/userProfile/onlineStatus/images/status-idle"
+  "images_native_status_statusdnd:features/userProfile/onlineStatus/images/status-dnd"
+  "images_native_status_statusoffline:features/userProfile/onlineStatus/images/status-offline"
 )
 
 for entry in "${images[@]}"; do

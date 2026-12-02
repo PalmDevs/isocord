@@ -19,6 +19,7 @@ import { perfFeature } from '../features/perf'
 import { profileEditorFeature } from '../features/profileEditor'
 import { globalSearchFeature } from '../features/search/global'
 import { systemNotificationsFeature } from '../features/systemNotifications'
+import { onlineStatusFeature } from '../features/userProfile/onlineStatus/feature'
 import { voiceFeature } from '../features/voice/feature'
 import '../features/expressions/picker'
 import '../features/upload/composerSlots'
@@ -46,6 +47,7 @@ registerFeature(settingsFeature)
 registerFeature(channelBrowserFeature)
 registerFeature(channelSettingsFeature)
 registerFeature(profileEditorFeature)
+registerFeature(onlineStatusFeature)
 registerFeature(debugLogsFeature)
 registerFeature(filePreviewFeature)
 registerFeature(friendsFeature)

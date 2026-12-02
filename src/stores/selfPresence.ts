@@ -4,13 +4,20 @@ import {
 } from '../core/discord/activity'
 import { Opcode } from '../core/gateway/opcodes'
 import { settingsStore } from './settings/settingsStore'
+import type { SettableStatus } from '../core/discord/status'
 import type { Session } from '../core/session'
 import type { CustomStatus } from './settings/settingsProto'
 
 /** StatusTypes.UNKNOWN: the status setting before one is chosen. */
 const UNKNOWN_STATUS = 'unknown'
 /** StatusTypes.ONLINE: what an unknown status setting means. */
-const ONLINE_STATUS = 'online'
+const ONLINE_STATUS: SettableStatus = 'online'
+/** Returns the chosen status of the `status` setting. Unset or unknown is online. */
+export const chosenStatus = (setting: string | undefined): SettableStatus =>
+    !setting || setting === UNKNOWN_STATUS
+        ? ONLINE_STATUS
+        : (setting as SettableStatus)
+
 /** IdleStore.getIdleSince: 0 while the app is in use. */
 const NOT_IDLE_SINCE = 0
 /** IdleStore.isAFK: false while the app is in use. */
@@ -42,9 +49,7 @@ export function emitPresenceUpdate(
     session: Session,
     customStatus: CustomStatus | null,
 ): void {
-    const setting = session.get(settingsStore).getState().status
-    const status =
-        !setting || setting === UNKNOWN_STATUS ? ONLINE_STATUS : setting
+    const status = chosenStatus(session.get(settingsStore).getState().status)
     session.gateway.send(Opcode.PRESENCE_UPDATE, {
         status,
         since: NOT_IDLE_SINCE,

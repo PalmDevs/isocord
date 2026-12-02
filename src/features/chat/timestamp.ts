@@ -14,6 +14,13 @@ function dateFormat(options: Intl.DateTimeFormatOptions) {
         (format ??= new Intl.DateTimeFormat(undefined, options)).format(date)
 }
 
+/** "12/3, 6:30 PM". */
+export const formatNumericDateTime = dateFormat({
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+})
 /** "1:25 PM". */
 export const formatTime = dateFormat({ hour: 'numeric', minute: '2-digit' })
 const timeWithSeconds = dateFormat({

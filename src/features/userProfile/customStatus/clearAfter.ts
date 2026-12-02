@@ -2,7 +2,6 @@ import { DAY, HOUR, MINUTE, SECOND } from '../../../core/time'
 import { t } from '../../../i18n'
 import { UNSET_FIXED64 } from '../../../stores/settings/settingsProto'
 import { formatTimestamp, sameDay } from '../../chat/timestamp'
-import type { CustomStatus } from '../../../stores/settings/settingsProto'
 
 /** ClearAfterValues. */
 export type ClearAfter =
@@ -40,10 +39,10 @@ const endOf = (value: Exclude<ClearAfter, 'DONT_CLEAR'>) =>
 export const expiresAtMsOf = (value: ClearAfter): string =>
     value === 'DONT_CLEAR' ? UNSET_FIXED64 : String(endOf(value))
 
-/** computeInitialClearAfter: the option closest to the saved status's expiry. */
-export function initialClearAfter(saved: CustomStatus | undefined): ClearAfter {
-    if (!saved) return 'TODAY'
-    const expires = Number(saved.expiresAtMs ?? UNSET_FIXED64)
+/** computeInitialClearAfter: the option closest to a saved expiry. Unset (no saved status) is TODAY. */
+export function initialClearAfter(expiresAtMs: string | undefined): ClearAfter {
+    if (expiresAtMs === undefined) return 'TODAY'
+    const expires = Number(expiresAtMs)
     if (Number.isNaN(expires)) return 'TODAY'
     if (expires === 0) return 'DONT_CLEAR'
     if (!sameDay(new Date(), new Date(expires))) return 'TODAY'

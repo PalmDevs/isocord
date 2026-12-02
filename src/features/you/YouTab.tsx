@@ -6,6 +6,7 @@ import { useSession } from '../../core/react'
 import { Button } from '../../design/components/buttons/Button'
 import { OverlaySpacer } from '../../design/components/layout/OverlaySpacer'
 import { t } from '../../i18n'
+import { openOnlineStatusAlert } from '../userProfile/onlineStatus/OnlineStatusAlert'
 import {
     profileBackground,
     profileThemeName,
@@ -41,6 +42,7 @@ export function YouTab() {
                     userId={session.userId}
                     guildId={undefined}
                     background={theme.colors.BACKGROUND_BASE_LOWER}
+                    onPressAvatar={openOnlineStatusAlert}
                     afterIdentity={
                         // Temporary entry: the reference opens settings from the gear in the You tab's header.
                         <Button

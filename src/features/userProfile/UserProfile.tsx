@@ -47,6 +47,8 @@ export interface UserProfileProps {
     action?: ReactNode
     /** Shown under the name, username and mutuals, below the edit buttons of your own profile. */
     afterIdentity?: ReactNode
+    /** Replaces opening the avatar in the media viewer, such as the online status picker in the You tab. */
+    onPressAvatar?: () => void
     /** Whether overlays inherit this profile's theme. */
     active?: boolean
     /** Changes the view before it draws, such as a preview of unsaved edits. Hides the edit buttons. */
@@ -63,6 +65,7 @@ export function UserProfile({
     fetchGuildId = guildId,
     background,
     action,
+    onPressAvatar,
     afterIdentity,
     active = false,
     transform,
@@ -86,6 +89,7 @@ export function UserProfile({
                 view={view}
                 background={background}
                 action={action}
+                onPressAvatar={onPressAvatar}
             />
             <ProfileContent
                 view={view}
@@ -178,13 +182,15 @@ function ProfileContent({
 export function ProfileIdentity({ view }: { view: ProfileView }) {
     const { user, profile, guildId } = view
     return (
-        <View style={styles.namesAndPronouns}>
-            <Text
-                variant="heading-xl/semibold"
-                color="MOBILE_TEXT_HEADING_PRIMARY"
-            >
-                {view.name}
-            </Text>
+        <View>
+            <View style={styles.nameLine}>
+                <Text
+                    variant="heading-xl/semibold"
+                    color="MOBILE_TEXT_HEADING_PRIMARY"
+                >
+                    {view.name}
+                </Text>
+            </View>
             <View style={styles.usernameLine}>
                 <Text variant="text-md/medium" color="TEXT_DEFAULT">
                     {view.pronouns
@@ -229,7 +235,8 @@ const styles = StyleSheet.create(theme => ({
     skeleton: { gap: theme.space.PX_8 },
     buttons: { gap: theme.space.PX_8 },
     identity: { paddingTop: theme.space.PX_48, gap: theme.space.PX_8 },
-    namesAndPronouns: { gap: theme.space.PX_4 },
+    // The gap above the name, not between the name and the rest.
+    nameLine: { paddingTop: theme.space.PX_4 },
     usernameLine: {
         flexDirection: 'row',
         alignItems: 'center',
