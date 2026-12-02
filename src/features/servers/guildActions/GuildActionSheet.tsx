@@ -17,6 +17,9 @@ import { GuildReadActions } from './GuildReadActions'
 import { GuildActionSheetHeader } from './header/GuildActionSheetHeader'
 import type { GuildActionNavigation } from './types'
 
+/** A start height past the limit: the sheet has one snap, its full height, and cannot collapse. */
+const FULL_HEIGHT = Number.POSITIVE_INFINITY
+
 /**
  * GuildActionSheet: server overview, quick action buttons, reading & channel tools,
  * per-server profile/privacy preferences, custom emojis, developer options, and leave server.
@@ -43,7 +46,7 @@ export function GuildActionSheet({
     return (
         <ActionSheet
             scrollable
-            startExpanded
+            startHeight={FULL_HEIGHT}
             handleDisabled={hasBanner}
             contentStyles={styles.sheet}
             bodyStyles={styles.body}
