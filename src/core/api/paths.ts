@@ -12,6 +12,8 @@ export const Endpoint = {
     myGuild: (guildId: string) => `/users/@me/guilds/${guildId}`,
     /** SET_GUILD_MEMBER: updates the current user's server profile (e.g. nickname). */
     myGuildMember: (guildId: string) => `/guilds/${guildId}/members/@me`,
+    /** USER_GUILD_PROFILE for the current user: the per-server pronouns, bio, banner and theme. */
+    myGuildProfile: (guildId: string) => `/guilds/${guildId}/profile/@me`,
     notificationCenterItems: '/users/@me/notification-center/items',
     notificationCenterItem: (itemId: string) =>
         `/users/@me/notification-center/items/${itemId}`,

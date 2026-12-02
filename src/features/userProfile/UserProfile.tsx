@@ -17,6 +17,7 @@ import { ProfileActivity } from './ProfileActivity'
 import { ProfileBadges } from './ProfileBadges'
 import { ProfileBio } from './ProfileBio'
 import { ProfileConnections } from './ProfileConnections'
+import { ProfileEditButtons } from './ProfileEditButtons'
 import { ProfileGuildTag } from './ProfileGuildTag'
 import { ProfileHeader } from './ProfileHeader'
 import { ProfileMemberSince } from './ProfileMemberSince'
@@ -44,10 +45,12 @@ export interface UserProfileProps {
     background: string
     /** The button at the banner's top right, such as the more menu. None when left out. */
     action?: ReactNode
-    /** Shown under the name, username and mutuals. */
+    /** Shown under the name, username and mutuals, below the edit buttons of your own profile. */
     afterIdentity?: ReactNode
     /** Whether overlays inherit this profile's theme. */
     active?: boolean
+    /** Changes the view before it draws, such as a preview of unsaved edits. Hides the edit buttons. */
+    transform?: (view: ProfileView) => ProfileView
 }
 
 /**
@@ -62,9 +65,11 @@ export function UserProfile({
     action,
     afterIdentity,
     active = false,
+    transform,
 }: UserProfileProps) {
     const session = useSession()
-    const view = useProfileView(userId, guildId)
+    const fetched = useProfileView(userId, guildId)
+    const view = fetched && transform ? transform(fetched) : fetched
     const [failed, setFailed] = useState(false)
     const hasProfile = view ? !isNonUserBot(view.user) : true
     useEffect(() => {
@@ -86,6 +91,7 @@ export function UserProfile({
                 view={view}
                 loading={hasProfile && !view.profile && !failed}
                 afterIdentity={afterIdentity}
+                preview={!!transform}
             />
         </ProfileThemeScope>
     )
@@ -95,14 +101,17 @@ function ProfileContent({
     view,
     loading,
     afterIdentity,
+    preview,
 }: {
     view: ProfileView
     loading: boolean
     afterIdentity: ReactNode
+    preview: boolean
 }) {
     const session = useSession()
     const closeSheet = useCloseSheet()
     const { user, profile, guildId } = view
+    const editable = user.id === session.userId && !preview
     const roleIds = useSessionStore(membersStore, state =>
         guildId ? state.members[guildId]?.[user.id]?.roles : undefined,
     )
@@ -115,7 +124,12 @@ function ProfileContent({
                     <ProfileMutuals userId={user.id} guildId={guildId} />
                 )}
             </View>
-            {afterIdentity}
+            {(editable || afterIdentity) && (
+                <View style={styles.buttons}>
+                    {editable && <ProfileEditButtons guildId={guildId} />}
+                    {afterIdentity}
+                </View>
+            )}
             {/* UserProfileContent: the request comes before the remediation notice. */}
             {user.id !== session.userId && (
                 <IncomingRequestNotice user={user} />
@@ -161,7 +175,7 @@ function ProfileContent({
 }
 
 /** UserProfilePrimaryInfo: the display name, then the username, pronouns, tags and badges. */
-function ProfileIdentity({ view }: { view: ProfileView }) {
+export function ProfileIdentity({ view }: { view: ProfileView }) {
     const { user, profile, guildId } = view
     return (
         <View style={styles.namesAndPronouns}>
@@ -213,6 +227,7 @@ const styles = StyleSheet.create(theme => ({
         gap: theme.space.PX_24,
     },
     skeleton: { gap: theme.space.PX_8 },
+    buttons: { gap: theme.space.PX_8 },
     identity: { paddingTop: theme.space.PX_48, gap: theme.space.PX_8 },
     namesAndPronouns: { gap: theme.space.PX_4 },
     usernameLine: {

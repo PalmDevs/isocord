@@ -17,8 +17,10 @@ export interface ProfileView {
     pronouns: string | null | undefined
     bio: string | null | undefined
     themeColors: [number, number] | undefined
-    /** The server avatar hash in the server context. */
-    guildAvatar: string | null | undefined
+    /** The avatar is not the user's own, such as a server avatar. */
+    avatarOverridden: boolean
+    /** The banner colour under a missing banner. */
+    accentColor: number | null | undefined
     avatarUrl: (size: number) => string
     bannerUrl: (size: number) => string | undefined
 }
@@ -42,7 +44,6 @@ export function useProfileView(
     const main = profile?.user_profile
     const server = guildId ? profile?.guild_member_profile : undefined
 
-    const guildAvatar = guildMember?.avatar
     const serverBanner = server?.banner
     const mainBanner = main?.banner ?? profile?.user.banner
     return {
@@ -54,7 +55,8 @@ export function useProfileView(
         pronouns: server?.pronouns || main?.pronouns,
         bio: server?.bio || main?.bio || profile?.user.bio,
         themeColors: server?.theme_colors ?? main?.theme_colors,
-        guildAvatar,
+        avatarOverridden: !!guildMember?.avatar,
+        accentColor: profile?.user.accent_color,
         avatarUrl: size => authorAvatarUrl(user, guildMember, guildId, size),
         bannerUrl: size =>
             serverBanner && guildId

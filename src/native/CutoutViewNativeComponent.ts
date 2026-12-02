@@ -18,6 +18,11 @@ export interface NativeProps extends ViewProps {
     mobile?: boolean
     statusColor?: ColorValue
     playColor?: ColorValue
+    /** Centre of a round hole for a badge, in dp from the top left. */
+    badgeX?: CodegenTypes.WithDefault<CodegenTypes.Float, 0>
+    badgeY?: CodegenTypes.WithDefault<CodegenTypes.Float, 0>
+    /** The badge hole's radius in dp (0 for none). */
+    badgeRadius?: CodegenTypes.WithDefault<CodegenTypes.Float, 0>
 }
 
 export default codegenNativeComponent<NativeProps>(

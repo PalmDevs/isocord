@@ -17,6 +17,16 @@ export interface TextAreaFieldProps
     ref?: Ref<TextInputRef>
 }
 
+/** Returns the colour of a remaining-characters counter: warning near the limit, critical at it. */
+export function counterColor(
+    remaining: number | undefined,
+    maxLength: number | undefined,
+): SemanticColor {
+    if (remaining === undefined || maxLength === undefined) return 'TEXT_MUTED'
+    if (remaining <= 0) return 'TEXT_FEEDBACK_CRITICAL'
+    return remaining < maxLength / 9 ? 'TEXT_FEEDBACK_WARNING' : 'TEXT_MUTED'
+}
+
 /** Multi-line field with a fixed height and a remaining-characters counter when maxLength is set. */
 export function TextAreaField({
     label,
@@ -41,14 +51,6 @@ export function TextAreaField({
         maxLength === undefined
             ? undefined
             : maxLength - (value ?? typed).length
-    const counterColor: SemanticColor =
-        remaining === undefined || maxLength === undefined
-            ? 'TEXT_MUTED'
-            : remaining <= 0
-              ? 'TEXT_FEEDBACK_CRITICAL'
-              : remaining < maxLength / 9
-                ? 'TEXT_FEEDBACK_WARNING'
-                : 'TEXT_MUTED'
 
     return (
         <Input
@@ -90,7 +92,10 @@ export function TextAreaField({
                 />
                 {remaining !== undefined && (
                     <View style={styles.counter} pointerEvents="none">
-                        <Text variant="text-xs/semibold" color={counterColor}>
+                        <Text
+                            variant="text-xs/semibold"
+                            color={counterColor(remaining, maxLength)}
+                        >
                             {remaining}
                         </Text>
                     </View>

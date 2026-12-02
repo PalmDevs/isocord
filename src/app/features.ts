@@ -16,6 +16,7 @@ import { mediaViewerFeature } from '../features/mediaViewer'
 import { newMessageFeature } from '../features/newMessage'
 import { onboardingFeature } from '../features/onboarding'
 import { perfFeature } from '../features/perf'
+import { profileEditorFeature } from '../features/profileEditor'
 import { globalSearchFeature } from '../features/search/global'
 import { systemNotificationsFeature } from '../features/systemNotifications'
 import { voiceFeature } from '../features/voice/feature'
@@ -44,6 +45,7 @@ registerFeature(globalSearchFeature)
 registerFeature(settingsFeature)
 registerFeature(channelBrowserFeature)
 registerFeature(channelSettingsFeature)
+registerFeature(profileEditorFeature)
 registerFeature(debugLogsFeature)
 registerFeature(filePreviewFeature)
 registerFeature(friendsFeature)

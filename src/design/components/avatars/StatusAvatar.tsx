@@ -1,5 +1,7 @@
+import { View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import CutoutView from '../../../native/CutoutViewNativeComponent'
+import { Icon } from '../../icons/Icon'
 import { rawColors } from '../../tokens/generated/rawColors'
 import { Avatar } from './Avatar'
 import type { Status } from '../../../core/discord/status'
@@ -53,7 +55,18 @@ export interface StatusAvatarProps {
     streaming?: boolean
     /** Kept for callers; CutoutView clips the avatar and status holes natively. */
     cutoutBackground?: string
+    /** Shows a pencil badge, cut out of the top left of the avatar. */
+    editable?: boolean
 }
+
+/** The pencil badge and the gap round it. */
+const BADGE_SIZE = 24
+const BADGE_GAP = 3
+/** The badge sits on the avatar's edge at 45 degrees, top left. */
+const BADGE_INSET = 1 - Math.SQRT1_2
+
+/** Returns the badge's centre, from the avatar's top left. */
+const badgeCentre = (size: number) => (size / 2) * BADGE_INSET
 
 /** Avatar with the status icon in its bottom-right corner, cut out of the avatar like the reference. */
 export function StatusAvatar({
@@ -63,6 +76,7 @@ export function StatusAvatar({
     status,
     mobile = false,
     streaming = false,
+    editable = false,
 }: StatusAvatarProps) {
     const { theme } = useUnistyles()
     const statusSize = statusSizeForAvatar(size)
@@ -76,20 +90,46 @@ export function StatusAvatar({
                 ? 'offline'
                 : status
         : undefined
+    const centre = badgeCentre(size)
     return (
-        <CutoutView
-            style={styles.container(size)}
-            status={kind}
-            statusSize={kind ? statusSize : 0}
-            mobile={phone}
-            statusColor={kind ? STATUS_COLORS[kind] : undefined}
-            playColor={theme.colors.WHITE}
-        >
-            <Avatar user={user} size={size} url={url} />
-        </CutoutView>
+        <View style={styles.container(size)}>
+            <CutoutView
+                style={styles.container(size)}
+                badgeX={centre}
+                badgeY={centre}
+                badgeRadius={editable ? BADGE_SIZE / 2 + BADGE_GAP : 0}
+                status={kind}
+                statusSize={kind ? statusSize : 0}
+                mobile={phone}
+                statusColor={kind ? STATUS_COLORS[kind] : undefined}
+                playColor={theme.colors.WHITE}
+            >
+                <Avatar user={user} size={size} url={url} />
+            </CutoutView>
+            {editable && (
+                <View pointerEvents="none" style={styles.badge(centre)}>
+                    <Icon
+                        name="PencilIcon"
+                        size="xxs"
+                        color="INTERACTIVE_TEXT_ACTIVE"
+                    />
+                </View>
+            )}
+        </View>
     )
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(theme => ({
     container: (size: number) => ({ width: size, height: size }),
-})
+    badge: (centre: number) => ({
+        position: 'absolute',
+        left: centre - BADGE_SIZE / 2,
+        top: centre - BADGE_SIZE / 2,
+        width: BADGE_SIZE,
+        height: BADGE_SIZE,
+        borderRadius: theme.radii.round,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: theme.colors.BACKGROUND_SURFACE_HIGHEST,
+    }),
+}))

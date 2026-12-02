@@ -278,3 +278,13 @@ export const hslColor = (hue: number, saturation: number, lightness: number) =>
 
 /** Returns a colour's HSL hue (degrees), saturation and lightness. */
 export const colorHsl = (color: string): Hsl => toHsl(parse(color))
+
+/** Returns the opaque colour of an HSV hue (degrees), saturation and value. */
+export function hsvColor(hue: number, saturation: number, value: number) {
+    const lightness = value * (1 - saturation / 2)
+    const hslSaturation =
+        lightness === 0 || lightness === 1
+            ? 0
+            : (value - lightness) / Math.min(lightness, 1 - lightness)
+    return hslColor(hue, hslSaturation, lightness)
+}

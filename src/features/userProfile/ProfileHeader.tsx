@@ -21,18 +21,25 @@ import type { ProfileView } from './useProfileView'
 
 /**
  * UserProfileHeader: the banner (or the accent colour) with the avatar and its status over its lower edge, and the
- * owner's action at the top right. Tapping the banner or the avatar opens it in the media viewer.
+ * owner's action at the top right. Tapping the banner or the avatar opens it in the media viewer, unless the owner
+ * handles the tap.
  */
 export function ProfileHeader({
     view,
     background,
     action,
+    onPressBanner,
+    onPressAvatar,
 }: {
     view: ProfileView
     /** The plain background behind the profile, for the cutout without a profile theme. */
     background: string
     /** The button at the top right, if any. */
     action?: ReactNode
+    /** Replaces opening the banner in the media viewer. */
+    onPressBanner?: () => void
+    /** Replaces opening the avatar in the media viewer. */
+    onPressAvatar?: () => void
 }) {
     const session = useSession()
     const presence = useSessionStore(
@@ -40,7 +47,7 @@ export function ProfileHeader({
         state => state.presences[view.user.id],
     )
     const banner = view.bannerUrl(BANNER_CDN_SIZE)
-    const accent = view.profile?.user.accent_color
+    const accent = view.accentColor
     // The theme's top colour under the dimming overlay, for the ring and the status cutout.
     const cutout = view.themeColors
         ? profileTopColor(view.themeColors)
@@ -50,8 +57,9 @@ export function ProfileHeader({
         <View>
             <RipplePressable
                 accessibilityRole="imagebutton"
-                disabled={!banner}
+                disabled={!banner && !onPressBanner}
                 onPress={() => {
+                    if (onPressBanner) return onPressBanner()
                     const full = view.bannerUrl(VIEWER_IMAGE_SIZE)
                     if (full) openImageViewer(session, full)
                 }}
@@ -71,18 +79,20 @@ export function ProfileHeader({
                     radius={AVATAR_SIZE / 2}
                     // Avatars are square, asked for at VIEWER_IMAGE_SIZE.
                     onPress={() =>
-                        openImageViewer(
-                            session,
-                            avatar,
-                            VIEWER_IMAGE_SIZE,
-                            VIEWER_IMAGE_SIZE,
-                        )
+                        onPressAvatar
+                            ? onPressAvatar()
+                            : openImageViewer(
+                                  session,
+                                  avatar,
+                                  VIEWER_IMAGE_SIZE,
+                                  VIEWER_IMAGE_SIZE,
+                              )
                     }
                 >
                     <StatusAvatar
                         user={view.user}
                         url={
-                            view.guildAvatar
+                            view.avatarOverridden
                                 ? view.avatarUrl(AVATAR_SIZE * 3)
                                 : undefined
                         }
@@ -91,6 +101,7 @@ export function ProfileHeader({
                         mobile={presence?.mobile}
                         streaming={presence?.streaming}
                         cutoutBackground={cutout}
+                        editable={onPressAvatar !== undefined}
                     />
                 </RipplePressable>
             </View>

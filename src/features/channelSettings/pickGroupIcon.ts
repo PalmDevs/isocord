@@ -13,12 +13,14 @@ export interface PickedIcon {
     dataUri: string
 }
 
-/** Lets the user pick and crop a square image from the photo picker. Returns nothing when they back out. */
-export async function pickGroupIcon(): Promise<PickedIcon | undefined> {
+/** Lets the user pick and crop an image to `aspect` from the photo picker. Returns nothing when they back out. */
+export async function pickImage(
+    aspect: [number, number],
+): Promise<PickedIcon | undefined> {
     const result = await launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: true,
-        aspect: ICON_ASPECT,
+        aspect,
         quality: ICON_QUALITY,
         base64: true,
     })
@@ -29,3 +31,6 @@ export async function pickGroupIcon(): Promise<PickedIcon | undefined> {
         dataUri: `data:${asset.mimeType ?? FALLBACK_MIME_TYPE};base64,${asset.base64}`,
     }
 }
+
+/** Lets the user pick and crop a square image from the photo picker. Returns nothing when they back out. */
+export const pickGroupIcon = () => pickImage(ICON_ASPECT)

@@ -29,9 +29,12 @@ const FULL_HEIGHT = Number.POSITIVE_INFINITY
 export function UserProfileSheet({
     userId,
     guildId: contextGuildId,
+    transform,
 }: {
     userId: string
     guildId?: string
+    /** Previews unsaved edits: the view drawn changes, and there is no more menu. */
+    transform?: (view: ProfileView) => ProfileView
 }) {
     const { theme } = useUnistyles()
     const closeSheet = useCloseSheet()
@@ -44,7 +47,8 @@ export function UserProfileSheet({
         setShown(opened)
         setGuildId(contextGuildId)
     }
-    const view = useProfileView(userId, guildId)
+    const fetched = useProfileView(userId, guildId)
+    const view = fetched && transform ? transform(fetched) : fetched
     if (!view) return null
     return (
         <ActionSheet
@@ -75,14 +79,19 @@ export function UserProfileSheet({
                     fetchGuildId={contextGuildId}
                     background={theme.colors.MOBILE_ACTIONSHEET_BACKGROUND}
                     active={!closing}
+                    transform={transform}
                     action={
-                        <ProfileMoreButton
-                            view={view}
-                            contextGuildId={contextGuildId}
-                            onToggleServer={() =>
-                                setGuildId(guildId ? undefined : contextGuildId)
-                            }
-                        />
+                        !transform && (
+                            <ProfileMoreButton
+                                view={view}
+                                contextGuildId={contextGuildId}
+                                onToggleServer={() =>
+                                    setGuildId(
+                                        guildId ? undefined : contextGuildId,
+                                    )
+                                }
+                            />
+                        )
                     }
                 />
                 <View style={styles.handle}>

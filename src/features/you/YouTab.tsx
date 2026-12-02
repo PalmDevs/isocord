@@ -45,6 +45,7 @@ export function YouTab() {
                         // Temporary entry: the reference opens settings from the gear in the You tab's header.
                         <Button
                             text={t('settings.title')}
+                            icon="SettingsIcon"
                             variant="secondary"
                             grow
                             onPress={() => navigation.navigate('settings')}

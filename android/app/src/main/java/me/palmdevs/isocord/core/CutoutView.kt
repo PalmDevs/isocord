@@ -38,6 +38,9 @@ class CutoutView(context: Context) : ReactViewGroup(context) {
   private var status: String? = null
   private var statusSize = 0f
   private var mobile = false
+  private var badgeX = 0f
+  private var badgeY = 0f
+  private var badgeRadius = 0f
 
   init {
     clipChildren = false
@@ -62,6 +65,24 @@ class CutoutView(context: Context) : ReactViewGroup(context) {
     invalidate()
   }
 
+  fun setBadgeX(value: Float) {
+    if (badgeX == value) return
+    badgeX = value
+    invalidate()
+  }
+
+  fun setBadgeY(value: Float) {
+    if (badgeY == value) return
+    badgeY = value
+    invalidate()
+  }
+
+  fun setBadgeRadius(value: Float) {
+    if (badgeRadius == value) return
+    badgeRadius = value
+    invalidate()
+  }
+
   fun setStatusColor(color: Int?) {
     val next = color ?: Color.TRANSPARENT
     if (statusPaint.color == next) return
@@ -77,9 +98,13 @@ class CutoutView(context: Context) : ReactViewGroup(context) {
   }
 
   override fun dispatchDraw(canvas: Canvas) {
-    val kind = status
-    if (kind == null || statusSize <= 0f) {
-      super.dispatchDraw(canvas)
+    val kind = status?.takeIf { statusSize > 0f }
+    cutoutPath.reset()
+    if (badgeRadius > 0f) {
+      cutoutPath.addCircle(badgeX.dpToPx(), badgeY.dpToPx(), badgeRadius.dpToPx(), Path.Direction.CW)
+    }
+    if (kind == null) {
+      if (cutoutPath.isEmpty) super.dispatchDraw(canvas) else drawClipped(canvas)
       return
     }
 
@@ -96,9 +121,14 @@ class CutoutView(context: Context) : ReactViewGroup(context) {
     val left = right - boxW
     val top = bottom - boxH
 
-    cutoutPath.reset()
     cutoutPath.addRoundRect(left, top, right, bottom, boxR, boxR, Path.Direction.CW)
+    drawClipped(canvas)
 
+    drawStatus(canvas, kind, phone, s, left + pad, top + paddingY, if (phone) boxH - 2f * paddingY else s)
+  }
+
+  /** Draws the children without `cutoutPath`. */
+  private fun drawClipped(canvas: Canvas) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val saved = canvas.save()
       canvas.clipOutPath(cutoutPath)
@@ -110,8 +140,6 @@ class CutoutView(context: Context) : ReactViewGroup(context) {
       canvas.drawPath(cutoutPath, clearPaint)
       canvas.restoreToCount(saved)
     }
-
-    drawStatus(canvas, kind, phone, s, left + pad, top + paddingY, if (phone) boxH - 2f * paddingY else s)
   }
 
   private fun drawStatus(
@@ -216,6 +244,12 @@ class CutoutViewManager :
   override fun setStatusColor(view: CutoutView, value: Int?) = view.setStatusColor(value)
 
   override fun setPlayColor(view: CutoutView, value: Int?) = view.setPlayColor(value)
+
+  override fun setBadgeX(view: CutoutView, value: Float) = view.setBadgeX(value)
+
+  override fun setBadgeY(view: CutoutView, value: Float) = view.setBadgeY(value)
+
+  override fun setBadgeRadius(view: CutoutView, value: Float) = view.setBadgeRadius(value)
 
   companion object {
     const val NAME = "IsocordCutoutView"

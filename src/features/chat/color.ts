@@ -19,3 +19,7 @@ export function rgbInt(color: number | null | undefined): number | undefined {
 /** An RGB or ARGB integer to `#rrggbb`, dropping any alpha. */
 export const hexColor = (color: number) =>
     `#${(color & 0xffffff).toString(16).padStart(6, '0')}`
+
+/** `#rrggbb` to Discord's 0xRRGGBB integer. */
+export const hexToRgb = (color: string) =>
+    Number.parseInt(color.slice(1, 7), 16)
