@@ -39,7 +39,6 @@ export function ProfileActions({ user }: { user: User }) {
                     content: t('userProfile.friendRequestSent'),
                 }),
             ),
-        accept: () => sendFriendRequest(session, userId),
     })
     const message = async () => {
         const channelId = await openDmChannel(session, userId)
@@ -68,8 +67,8 @@ export function ProfileActions({ user }: { user: User }) {
             key: 'profile-call',
             content: t('userProfile.callUnavailable'),
         })
-    // Not friends: the friend button has a label and the others are icons. Friends: two labelled buttons.
-    if (friend && relationship !== RelationshipType.FRIEND)
+    // With a friend button: it has a label and the others are icons. Without: two labelled buttons.
+    if (friend)
         return (
             <Stack direction="horizontal" spacing={8} style={styles.row}>
                 <View style={styles.action}>
@@ -107,13 +106,17 @@ export function ProfileActions({ user }: { user: User }) {
     )
 }
 
-/** Returns the friend button's props for a relationship, undefined for a friend. Disabled for a blocked user. */
+/**
+ * Returns the friend button's props for a relationship. Undefined for a friend, or for an incoming request,
+ * which IncomingRequestNotice answers. Disabled for a blocked user.
+ */
 function friendButton(
     relationship: number | undefined,
-    on: { add: () => void; accept: () => void },
+    on: { add: () => void },
 ): ButtonProps | undefined {
     switch (relationship) {
         case RelationshipType.FRIEND:
+        case RelationshipType.PENDING_INCOMING:
             return undefined
         case RelationshipType.BLOCKED:
             return {
@@ -126,13 +129,6 @@ function friendButton(
                 icon: 'ClockIcon',
                 text: t('userProfile.pending'),
                 disabled: true,
-            }
-        case RelationshipType.PENDING_INCOMING:
-            return {
-                icon: 'UserPlusIcon',
-                text: t('userProfile.accept'),
-                variant: 'primary',
-                onPress: on.accept,
             }
         default:
             return {

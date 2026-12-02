@@ -1144,6 +1144,7 @@
   "userProfile.copyUserId": "Copy User ID",
   "userProfile.apps": "Apps",
   "userProfile.ignore": "Ignore",
+  "userProfile.incomingRequest": "{$b:{username}} sent you a friend request.",
   "userProfile.unignore": "Unignore",
   "userProfile.block": "Block",
   "userProfile.unblock": "Unblock",
