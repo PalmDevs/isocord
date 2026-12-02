@@ -1,5 +1,6 @@
 import { createStore } from 'zustand/vanilla'
 import { defineStore } from '../../core/session'
+import { readJson, writeJson } from '../../core/storage'
 import type { Session } from '../../core/session'
 import type { AudioEndpoint } from '../../native/voiceTypes'
 
@@ -91,9 +92,26 @@ export const idleRtc = (
     rejoins: 0,
 })
 
+type SelfFlags = Pick<RtcState, 'selfMute' | 'selfDeaf'>
+
+/** MediaEngineStore's persisted `mute` and `deaf`, kept per account. */
+const SELF_FLAGS_KEY = 'voice.selfFlags'
+
+/** Saves the mute and deafen the user picked, restored at the next launch. */
+export function saveSelfFlags(session: Session, flags: SelfFlags): void {
+    writeJson(session.storage, SELF_FLAGS_KEY, flags)
+}
+
 /** RTCConnectionStore and SelectedChannelStore's voice part: the call we are in and how it is going. */
-export const rtcStore = defineStore('rtc', () =>
-    createStore<RtcState>(() => idleRtc({ selfMute: false, selfDeaf: false })),
+export const rtcStore = defineStore('rtc', session =>
+    createStore<RtcState>(() =>
+        idleRtc(
+            readJson<SelfFlags>(session.storage, SELF_FLAGS_KEY) ?? {
+                selfMute: false,
+                selfDeaf: false,
+            },
+        ),
+    ),
 )
 
 /** Sets the focused camera or watched stream for the call. */

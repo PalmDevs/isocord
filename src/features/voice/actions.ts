@@ -9,7 +9,7 @@ import { showToast } from '../toasts'
 import { callChannelName } from './channelTitle'
 import { joinBlocker, requestMicrophone } from './joinChecks'
 import { clearPreJoin } from './prejoin/preJoinStore'
-import { idleRtc, rtcStore } from './rtc'
+import { idleRtc, rtcStore, saveSelfFlags } from './rtc'
 import { voiceSettingsStore } from './settings/voiceSettings'
 import { endStream } from './streamActions'
 import type { Session } from '../../core/session'
@@ -108,6 +108,8 @@ function applyFlags(session: Session): void {
 function setFlags(session: Session, flags: Partial<Flags>): void {
     const { guildId, channelId } = session.get(rtcStore).getState()
     session.get(rtcStore).setState(flags)
+    const { selfMute, selfDeaf } = session.get(rtcStore).getState()
+    saveSelfFlags(session, { selfMute, selfDeaf })
     if (!channelId) return
     applyFlags(session)
     sendVoiceState(session, guildId, channelId)
