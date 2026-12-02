@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
-import { StyleSheet, useUnistyles } from 'react-native-unistyles'
+import { StyleSheet } from 'react-native-unistyles'
 import { RipplePressable } from '../../../design/components/buttons/RipplePressable'
 import { Text } from '../../../design/components/Text'
 import { Icon } from '../../../design/icons/Icon'
-import { useSurfaceColor } from '../../../design/surfaceTint'
 import { FADE_TIMING, STANDARD_EASING } from '../../../design/tokens/motion'
 import { t } from '../../../i18n'
 import { FILTERS, filtersFor } from './catalog'
@@ -31,13 +30,6 @@ export function FilterSuggestions({
     context: SearchContext
     search: SearchInput
 }) {
-    const { theme } = useUnistyles()
-    // Opaque on a gradient theme, where the surface colours let what is below through.
-    const surface = useSurfaceColor(
-        theme.colors.BACKGROUND_SURFACE_HIGHEST,
-        undefined,
-        null,
-    )
     // The text the card was dismissed at.
     const [dismissed, setDismissed] = useState<string | null>(null)
     const match =
@@ -68,7 +60,7 @@ export function FilterSuggestions({
                 exiting={FadeOut.duration(FADE_TIMING.duration).easing(
                     STANDARD_EASING,
                 )}
-                style={[styles.card, { backgroundColor: surface }]}
+                style={styles.card}
             >
                 <ScrollView
                     keyboardShouldPersistTaps="always"
