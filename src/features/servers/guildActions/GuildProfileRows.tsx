@@ -4,6 +4,7 @@ import {
     ActionSheetRow,
     ActionSheetRowIcon,
 } from '../../../design/components/sheets/Sheet'
+import { hideAllActionSheets } from '../../../design/components/sheets/sheetStore'
 import { TableSwitchRow } from '../../../design/components/table/TableControlRows'
 import { TableRowTrailingText } from '../../../design/components/table/TableRow'
 import { t } from '../../../i18n'
@@ -20,12 +21,12 @@ import {
 import { settingsStore } from '../../../stores/settings/settingsStore'
 import { isOptInEnabledForGuild } from '../../../stores/unreadPolicy'
 import { usersStore } from '../../../stores/users'
+import { openEditProfile } from '../../profileEditor/routes'
 import { showToast } from '../../toasts'
-import { openEditNicknameAlert } from './EditNicknameAlert'
 import type { Guild } from '../../../stores/guilds'
 
-/** GuildActionSheetActions ChangeIdentityOption: opens the nickname alert. */
-export function NicknameRow({ guildId }: { guildId: string }) {
+/** GuildActionSheetActions ChangeIdentityOption: opens the server profile editor with the nickname focused. */
+export function EditProfileRow({ guildId }: { guildId: string }) {
     const session = useSession()
     const nick = useSessionStore(
         membersStore,
@@ -34,9 +35,12 @@ export function NicknameRow({ guildId }: { guildId: string }) {
     return (
         <ActionSheetRow
             icon={<ActionSheetRowIcon name="PencilIcon" />}
-            label={t('guildActions.editNickname')}
+            label={t('guildActions.editServerProfile')}
             subLabel={nick ?? undefined}
-            onPress={() => openEditNicknameAlert(guildId)}
+            onPress={() => {
+                hideAllActionSheets()
+                openEditProfile(guildId)
+            }}
         />
     )
 }

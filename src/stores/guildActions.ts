@@ -2,7 +2,6 @@ import { Endpoint } from '../core/api/paths'
 import { DEFAULT_GUILD_TEMPLATE } from '../core/discord/guild'
 import { logger } from '../core/log'
 import { guildsStore } from './guilds'
-import { membersStore } from './members'
 import { usersStore } from './users'
 import type { Session } from '../core/session'
 
@@ -81,28 +80,6 @@ export async function leaveGuild(
     await session.rest.delete(Endpoint.myGuild(guildId), {
         body: { lurking: false },
     })
-}
-
-/** Updates the current user's server nickname (`PATCH /guilds/{id}/members/@me`). */
-export async function changeMyNickname(
-    session: Session,
-    guildId: string,
-    nick: string,
-): Promise<void> {
-    const trimmed = nick.trim()
-    const next = trimmed.length > 0 ? trimmed : null
-    await session.rest.patch(Endpoint.myGuildMember(guildId), {
-        body: { nick: next },
-    })
-    const existing = session.get(membersStore).getState().members[guildId]?.[
-        session.userId
-    ]
-    session
-        .get(membersStore)
-        .getState()
-        .put(guildId, [
-            [session.userId, { roles: existing?.roles ?? [], nick: next }],
-        ])
 }
 
 /** Adopts or clears a server tag (`PUT /users/@me/clan`). */

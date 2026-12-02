@@ -8,8 +8,8 @@ import { ActionSheetRowGroup } from '../../../design/components/sheets/Sheet'
 import {
     AllowDmsRow,
     AllowMessageRequestsRow,
+    EditProfileRow,
     HideMutedChannelsRow,
-    NicknameRow,
     ServerTagRow,
     ShowAllChannelsRow,
 } from './GuildProfileRows'
@@ -34,7 +34,7 @@ export function GuildProfileActions({ guild }: { guild: Guild }) {
 
     return (
         <ActionSheetRowGroup hasIcons>
-            {canEditNickname && <NicknameRow guildId={guild.id} />}
+            {canEditNickname && <EditProfileRow guildId={guild.id} />}
             {tag && <ServerTagRow guild={guild} tag={tag} />}
             {isCommunity && !isHub && <ShowAllChannelsRow guild={guild} />}
             {!isHub && <HideMutedChannelsRow guildId={guild.id} />}
