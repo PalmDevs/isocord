@@ -56,7 +56,11 @@ class AppSession(context: Context, @Volatile var account: AccountConfig) {
     state.learn(context)
     if (type == "READY" || type == "RESUMED") {
       handover.appSettled()
-      if (type == "READY") state.onRelationships(dispatch.decode(ReadyRelationships.serializer()).relationships)
+      if (type == "READY") {
+        // The session starts over: the statuses learned before it are news no more.
+        state.forgetStatuses()
+        state.onRelationships(dispatch.decode(ReadyRelationships.serializer()).relationships)
+      }
       return false
     }
     return notifier.onDispatch(dispatch, state, account)

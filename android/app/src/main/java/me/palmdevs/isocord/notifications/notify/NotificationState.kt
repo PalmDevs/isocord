@@ -104,7 +104,7 @@ class NotificationState(selfId: String = "") {
     users.clear()
     guildSettings.clear()
     interestedEvents.clear()
-    statuses.clear()
+    forgetStatuses()
     selfId = ready.user.id
     self = user(ready.user)
     for (raw in ready.users) users[raw.id] = user(raw)
@@ -185,6 +185,14 @@ class NotificationState(selfId: String = "") {
 
   /** UserSettings.CustomStatusPushNotifications. */
   val statusesNotify get() = synced.statuses != StatusNotifications.DISABLED
+
+  /**
+   * Forgets the custom statuses seen before, for a session that starts over: what it sees first is a state set
+   * earlier, not news ([onPresence]). The app's session keeps its state across READY, so it calls this too.
+   */
+  fun forgetStatuses() {
+    statuses.clear()
+  }
 
   /** The DM with a user, if one is open. */
   fun directMessage(userId: String): ChannelInfo? =

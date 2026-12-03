@@ -37,7 +37,7 @@ function directMessageOf(session: Session, userId: string): string | undefined {
  */
 export function createStatusFilter(isFriend: (userId: string) => boolean) {
     const last = new Map<string, string>()
-    return (presence: PresenceUpdate): boolean => {
+    const changed = (presence: PresenceUpdate): boolean => {
         const id = presenceId(presence)
         if (!id || !isFriend(id)) return false
         const { status, activities } = statusOf(presence)
@@ -52,12 +52,18 @@ export function createStatusFilter(isFriend: (userId: string) => boolean) {
         last.set(id, state)
         return true
     }
+    /**
+     * Forgets what it saw, for a session that starts over: a status learned before it is not news. Native forgets
+     * its own at READY (NotificationState.forgetStatuses).
+     */
+    const forget = () => last.clear()
+    return { changed, forget }
 }
 
 /** Forwards friends' custom statuses, which native tells changes from (NotificationState.onPresence). */
 export function forwardStatuses(session: Session): Array<() => void> {
     const { dispatch } = session.gateway
-    const changed = createStatusFilter(
+    const { changed, forget } = createStatusFilter(
         id =>
             session.get(relationshipsStore).getState().byId[id]?.type ===
             RelationshipType.FRIEND,
@@ -75,6 +81,9 @@ export function forwardStatuses(session: Session): Array<() => void> {
         )
     }
     return [
+        // A session starting over learns its first presences without news (NotificationState.forgetStatuses).
+        dispatch.on('ISOCORD_READY_START', forget),
+        dispatch.on('READY', forget),
         dispatch.on('ISOCORD_READY_SUPPLEMENTAL_FRIENDS_BATCH', onFriends),
         dispatch.on('READY_SUPPLEMENTAL', onFriends),
         dispatch.on('PRESENCE_UPDATE', presence => {

@@ -18,7 +18,7 @@ const presence = (
 const filter = () => createStatusFilter(id => id === 'friend')
 
 test('the first presence and each new status are news', () => {
-    const changed = filter()
+    const { changed } = filter()
     expect(changed(presence('a'))).toBe(true)
     expect(changed(presence('b'))).toBe(true)
     expect(changed(presence(null))).toBe(true)
@@ -26,7 +26,7 @@ test('the first presence and each new status are news', () => {
 })
 
 test('repeats and games are not', () => {
-    const changed = filter()
+    const { changed } = filter()
     changed(presence('a'))
     expect(changed(presence('a'))).toBe(false)
     expect(changed(presence('a', { status: 'idle' }))).toBe(false)
@@ -38,7 +38,7 @@ test('repeats and games are not', () => {
 })
 
 test('going offline and the emoji are', () => {
-    const changed = filter()
+    const { changed } = filter()
     changed(presence(null))
     expect(changed(presence(null, { status: 'offline' }))).toBe(true)
     changed(presence('a'))
@@ -50,12 +50,21 @@ test('going offline and the emoji are', () => {
     ).toBe(true)
 })
 
+test('a new session learns its first presence again', () => {
+    const { changed, forget } = filter()
+    changed(presence('a'))
+    forget()
+    expect(changed(presence('a'))).toBe(true)
+    expect(changed(presence('a'))).toBe(false)
+})
+
 test('strangers are not', () => {
-    expect(filter()(presence('a', { user: { id: 'other' } }))).toBe(false)
+    const { changed } = filter()
+    expect(changed(presence('a', { user: { id: 'other' } }))).toBe(false)
 })
 
 test('supplemental presences name the user by id', () => {
-    const changed = filter()
+    const { changed } = filter()
     const update = presence('a', { user: undefined, user_id: 'friend' })
     expect(changed(update)).toBe(true)
     expect(changed(presence('a'))).toBe(false)

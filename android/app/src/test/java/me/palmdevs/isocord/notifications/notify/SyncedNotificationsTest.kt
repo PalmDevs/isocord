@@ -156,6 +156,14 @@ class SyncedNotificationsTest {
   }
 
   @Test
+  fun aNewSessionForgetsTheStatuses() {
+    val state = withFriend()
+    state.onPresence(presence("old"))
+    state.forgetStatuses()
+    assertNull(state.onPresence(presence("new")))
+  }
+
+  @Test
   fun onlyFriendsNotify() {
     val state = withFriend()
     state.onPresence(presence("old", id = "stranger"))
