@@ -20,6 +20,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -226,6 +227,7 @@ internal class SpanLine(private val view: View) {
     /** Returns the measurer every line shares, so its cache serves rows that rebind to text seen before. */
     fun measurer(context: Context): TextMeasurer = measurer ?: TextMeasurer(
       createFontFamilyResolver(context.applicationContext),
+      LocaleList.current,
       Density(context),
       LayoutDirection.Ltr,
       MEASURE_CACHE,

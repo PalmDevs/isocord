@@ -36,7 +36,7 @@ object GridItemFlag {
 }
 
 /** Reads and writes a [GridItem] as its `[key, url, flags, label]` array. */
-private object GridItemSerializer : KSerializer<GridItem> {
+object GridItemSerializer : KSerializer<GridItem> {
   private val fields = ListSerializer(JsonPrimitive.serializer())
   override val descriptor = fields.descriptor
 

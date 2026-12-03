@@ -64,7 +64,7 @@ class HybridIsocordVoice : HybridIsocordVoiceSpec() {
       if (requestCode != SCREEN_CONSENT_REQUEST) return
       val granted = resultCode == Activity.RESULT_OK && data != null
       // Android 14 wants the mediaProjection service type before the projection starts.
-      if (granted) CallEngine.setScreenConsent(data!!)
+      if (granted) CallEngine.setScreenConsent(data)
       emit(VoiceEvent.ScreenConsent(granted))
     }
   }

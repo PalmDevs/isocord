@@ -7,6 +7,8 @@ import android.view.ContextThemeWrapper
 import com.facebook.react.ReactApplication
 import com.facebook.react.bridge.LifecycleEventListener
 import com.facebook.react.bridge.ReactContext
+import com.facebook.react.uimanager.UIManagerHelper
+import com.facebook.react.uimanager.common.UIManagerType
 import com.swmansion.reanimated.ReanimatedModule
 import me.palmdevs.isocord.R
 import me.palmdevs.isocord.core.FontScale
@@ -104,14 +106,14 @@ object VoiceOverlay {
    */
   private fun resumeRendering(react: ReactContext) {
     if (appVisible) return
-    (react.getFabricUIManager() as? LifecycleEventListener)?.onHostResume()
+    (UIManagerHelper.getUIManager(react, UIManagerType.FABRIC) as? LifecycleEventListener)?.onHostResume()
     reanimated(react)?.onHostResume()
     resumed = react
   }
 
   /** Stops the frame loops again, as the paused activity left them. */
   private fun pauseRendering(react: ReactContext) {
-    (react.getFabricUIManager() as? LifecycleEventListener)?.onHostPause()
+    (UIManagerHelper.getUIManager(react, UIManagerType.FABRIC) as? LifecycleEventListener)?.onHostPause()
     reanimated(react)?.onHostPause()
   }
 

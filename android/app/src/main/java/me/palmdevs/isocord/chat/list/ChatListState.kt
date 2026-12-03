@@ -233,7 +233,7 @@ internal fun newerAnchorIndex(
 ): Int? {
   val hadNewer = (previous?.firstOrNull() as? ChatRow.Loading)?.placeholder == false
   if (!hadNewer) return null
-  val prevKey = previous?.firstOrNull { it !is ChatRow.Loading }?.key?.let(lazyKey) ?: return null
+  val prevKey = previous.firstOrNull { it !is ChatRow.Loading }?.key?.let(lazyKey) ?: return null
   val at = next.indexOfFirst { lazyKey(it.key) == prevKey }
   if (at < 0) return -1
   val firstContent = next.indexOfFirst { it !is ChatRow.Loading }
