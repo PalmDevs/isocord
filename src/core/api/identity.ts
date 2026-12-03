@@ -1,6 +1,7 @@
 import { randomUUID } from 'expo-crypto'
 import { AppState } from 'react-native'
 import { CLIENT } from '../constants'
+import { LANGUAGES } from '../discord/languages'
 import {
     accountCookieScope,
     deleteCookieScope,
@@ -20,40 +21,7 @@ const DEVICE_PROFILE_KEY = 'deviceProfile'
 /** SESSION_IDLE_TIMEOUT_MILLIS (SessionUtils): a heartbeat session ends after this long unused. */
 const HEARTBEAT_IDLE_MS = 30 * 60 * 1000
 
-/** The languages the reference can show (metro module 01187, `enabled` ones), in its order. */
-const LOCALES = [
-    'en-US',
-    'en-GB',
-    'zh-CN',
-    'zh-TW',
-    'cs',
-    'da',
-    'nl',
-    'fr',
-    'de',
-    'el',
-    'hu',
-    'it',
-    'ja',
-    'ko',
-    'pl',
-    'pt-BR',
-    'ru',
-    'es-419',
-    'es-ES',
-    'sv-SE',
-    'tr',
-    'bg',
-    'uk',
-    'fi',
-    'no',
-    'hr',
-    'ro',
-    'lt',
-    'th',
-    'vi',
-    'hi',
-]
+const LOCALES = LANGUAGES.map(language => language.code)
 const LOCALE_ALIASES: Record<string, string> = {
     es: 'es-ES',
     nb: 'no',

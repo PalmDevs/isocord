@@ -46,6 +46,8 @@ export interface ChannelEdit {
     available_tags?: ForumTagPayload[]
     /** Forum posts: applied tag IDs. */
     applied_tags?: string[]
+    /** Replaces every overwrite, as a category sync does. */
+    permission_overwrites?: PermissionOverwrite[]
     /** A data URI, or null to remove the icon of a group DM. */
     icon?: string | null
     /** Voice channels: bits per second. */
@@ -118,4 +120,44 @@ export function deleteChannel(
     channelId: string,
 ): Promise<unknown> {
     return session.rest.delete(Endpoint.channel(channelId))
+}
+
+/** ChannelActionCreators.updatePermissionOverwrite. The gateway's CHANNEL_UPDATE puts the result in the store. */
+export function putPermissionOverwrite(
+    session: Session,
+    channelId: string,
+    { id, ...overwrite }: PermissionOverwrite,
+): Promise<unknown> {
+    return session.rest.put(Endpoint.channelPermission(channelId, id), {
+        body: overwrite,
+    })
+}
+
+/** ChannelActionCreators.clearPermissionOverwrite. The gateway's CHANNEL_UPDATE puts the result in the store. */
+export function deletePermissionOverwrite(
+    session: Session,
+    channelId: string,
+    overwriteId: string,
+): Promise<unknown> {
+    return session.rest.delete(
+        Endpoint.channelPermission(channelId, overwriteId),
+    )
+}
+
+/** A channel's new place, as `PATCH /guilds/:id/channels` takes it. */
+export interface ChannelPosition {
+    id: string
+    position: number
+    parent_id?: string | null
+    /** Syncs the channel's permissions with its new category. */
+    lock_permissions?: boolean
+}
+
+/** Moves channels (batchChannelUpdate). The gateway's CHANNEL_UPDATEs bring the new places to the store. */
+export function moveChannels(
+    session: Session,
+    guildId: string,
+    moves: ChannelPosition[],
+): Promise<unknown> {
+    return session.rest.patch(Endpoint.guildChannels(guildId), { body: moves })
 }

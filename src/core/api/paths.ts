@@ -5,6 +5,13 @@ export const Endpoint = {
     logout: '/auth/logout',
     mfa: (method: string) => `/auth/mfa/${method}`,
     mfaSmsSend: '/auth/mfa/sms/send',
+    /** FINISH_MFA_CHECK: trades a code for the token of an action that needs two-factor auth. */
+    mfaFinish: '/mfa/finish',
+    /** GUILD_MFA: whether moderators of the server need two-factor auth. */
+    guildMfa: (guildId: string) => `/guilds/${guildId}/mfa`,
+    /** GUILD_INCIDENT_ACTIONS: pauses a server's invites and DMs. */
+    guildIncidentActions: (guildId: string) =>
+        `/guilds/${guildId}/incident-actions`,
     me: '/users/@me',
     myChannels: '/users/@me/channels',
     /** USER_SET_GUILD_IDENTITY: adopts or clears a server tag. */
@@ -56,6 +63,17 @@ export const Endpoint = {
     guildChannels: (guildId: string) => `/guilds/${guildId}/channels`,
     guildPreview: (guildId: string) => `/guilds/${guildId}/preview`,
     channelInvites: (channelId: string) => `/channels/${channelId}/invites`,
+    /** CHANNEL_WEBHOOKS: GET lists, POST creates the channel's webhooks. */
+    channelWebhooks: (channelId: string) => `/channels/${channelId}/webhooks`,
+    /** CHANNEL_FOLLOWERS: follows an announcement channel into a `webhook_channel_id`. */
+    channelFollowers: (channelId: string) => `/channels/${channelId}/followers`,
+    /** GUILD_WEBHOOKS: the server's webhooks. */
+    guildWebhooks: (guildId: string) => `/guilds/${guildId}/webhooks`,
+    /** WEBHOOK: PATCH edits, DELETE removes. */
+    webhook: (webhookId: string) => `/webhooks/${webhookId}`,
+    /** CHANNEL_PERMISSIONS_OVERWRITE: PUT sets, DELETE clears one role's or member's overwrite. */
+    channelPermission: (channelId: string, overwriteId: string) =>
+        `/channels/${channelId}/permissions/${overwriteId}`,
     /** INVITE: GET resolves an invite code, POST accepts it. */
     invite: (code: string) => `/invites/${code}`,
     channelMessages: (channelId: string) => `/channels/${channelId}/messages`,
@@ -148,6 +166,67 @@ export const Endpoint = {
         `/guilds/${guildId}/members/${userId}`,
     guildBan: (guildId: string, userId: string) =>
         `/guilds/${guildId}/bans/${userId}`,
+    /** GUILD_MEMBER_SEARCH: POST searches members by filters (the members page). */
+    guildMembersSearch: (guildId: string) =>
+        `/guilds/${guildId}/members-search`,
+    /** GUILD_BULK_BAN: POST bans many users at once. */
+    guildBulkBan: (guildId: string) => `/guilds/${guildId}/bulk-ban`,
+    /** GUILD_PRUNE: GET counts, POST kicks the inactive members. */
+    guildPrune: (guildId: string) => `/guilds/${guildId}/prune`,
+    /** GUILD_MEMBER_ROLE: PUT gives, DELETE takes a role from a member. */
+    guildMemberRole: (guildId: string, userId: string, roleId: string) =>
+        `/guilds/${guildId}/members/${userId}/roles/${roleId}`,
+    /** GUILD: PATCH edits a server's settings. */
+    guild: (guildId: string) => `/guilds/${guildId}`,
+    /** GUILD_DELETE: POST deletes a server. */
+    guildDelete: (guildId: string) => `/guilds/${guildId}/delete`,
+    /** GUILD_VANITY_URL: GET reads, PATCH changes the custom invite link. */
+    guildVanityUrl: (guildId: string) => `/guilds/${guildId}/vanity-url`,
+    /** GUILD_BANS: lists bans, by `limit` and `after`. */
+    guildBans: (guildId: string) => `/guilds/${guildId}/bans`,
+    /** GUILD_BANS_SEARCH: bans by name or user ids. */
+    guildBansSearch: (guildId: string) => `/guilds/${guildId}/bans/search`,
+    /** GUILD_ROLES: POST creates a role, PATCH moves several. */
+    guildRoles: (guildId: string) => `/guilds/${guildId}/roles`,
+    /** GUILD_ROLE: PATCH edits, DELETE removes a role. */
+    guildRole: (guildId: string, roleId: string) =>
+        `/guilds/${guildId}/roles/${roleId}`,
+    /** GUILD_ROLE_MEMBERS: PATCH adds members to a role. */
+    guildRoleMembers: (guildId: string, roleId: string) =>
+        `/guilds/${guildId}/roles/${roleId}/members`,
+    /** GUILD_EMOJIS: GET lists (with creators), POST uploads. */
+    guildEmojis: (guildId: string) => `/guilds/${guildId}/emojis`,
+    /** GUILD_EMOJI: PATCH renames, DELETE removes. */
+    guildEmoji: (guildId: string, emojiId: string) =>
+        `/guilds/${guildId}/emojis/${emojiId}`,
+    /** GUILD_STICKER_PACKS: GET lists, POST uploads (multipart). */
+    guildStickers: (guildId: string) => `/guilds/${guildId}/stickers`,
+    /** GUILD_STICKER: PATCH edits, DELETE removes. */
+    guildSticker: (guildId: string, stickerId: string) =>
+        `/guilds/${guildId}/stickers/${stickerId}`,
+    /** GUILD_INSTANT_INVITES: the server's invites. DELETE `invite` revokes one. */
+    guildInvites: (guildId: string) => `/guilds/${guildId}/invites`,
+    /** GUILD_AUDIT_LOG: by `limit`, `before`, `user_id` and `action_type`. */
+    guildAuditLogs: (guildId: string) => `/guilds/${guildId}/audit-logs`,
+    /** GUILD_TEMPLATES: GET lists, POST creates the server's template. */
+    guildTemplates: (guildId: string) => `/guilds/${guildId}/templates`,
+    /** GUILD_TEMPLATE: PUT syncs, PATCH edits, DELETE removes. */
+    guildTemplate: (guildId: string, code: string) =>
+        `/guilds/${guildId}/templates/${code}`,
+    /** GUILD_ANALYTICS_ENGAGEMENT_OVERVIEW. */
+    guildAnalyticsEngagement: (guildId: string) =>
+        `/guilds/${guildId}/analytics/engagement/overview`,
+    /** GUILD_ANALYTICS_GROWTH_ACTIVATION_OVERVIEW. */
+    guildAnalyticsGrowth: (guildId: string) =>
+        `/guilds/${guildId}/analytics/growth-activation/overview`,
+    /** GUILD_ANALYTICS_GROWTH_ACTIVATION_RETENTION. */
+    guildAnalyticsRetention: (guildId: string) =>
+        `/guilds/${guildId}/analytics/growth-activation/retention`,
+    /** GUILD_PROFILE: the server's public profile. */
+    guildProfile: (guildId: string) => `/guilds/${guildId}/profile`,
+    /** GUILD_PROFILE_VISIBILITY: who can see the server's profile. */
+    guildProfileVisibility: (guildId: string) =>
+        `/guilds/${guildId}/profile/visibility`,
     /** STREAM_PREVIEW: the signed URL of a Go Live stream's thumbnail. */
     streamPreview: (streamKey: string) => `/streams/${streamKey}/preview`,
 } as const

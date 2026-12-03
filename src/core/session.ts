@@ -7,6 +7,7 @@ import { solveCaptcha } from './captcha'
 import { features } from './feature'
 import { GatewaySocket } from './gateway/socket'
 import { logger } from './log'
+import { verifyMfa } from './mfa'
 import { NotifyBatch } from './notifyBatch'
 import { accountStorage } from './storage'
 import { StoreCache } from './storeCache'
@@ -156,6 +157,7 @@ export class Session {
             identity: accountIdentity(userId, this.storage),
             token,
             solveCaptcha,
+            verifyMfa,
         })
         this.gateway = new GatewaySocket(
             token,

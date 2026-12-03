@@ -7,14 +7,9 @@ import type { GuildActionNavigation } from './types'
 export function openGuildActionSheet(
     guild: Guild,
     navigation?: GuildActionNavigation,
-    onOpenSearch?: () => void,
 ): void {
     openActionSheet(
         `guild-actions-${guild.id}`,
-        <GuildActionSheet
-            guildId={guild.id}
-            navigation={navigation}
-            onOpenSearch={onOpenSearch}
-        />,
+        <GuildActionSheet guildId={guild.id} navigation={navigation} />,
     )
 }

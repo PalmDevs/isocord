@@ -10,6 +10,8 @@ import type { SemanticColor } from '../../tokens'
 interface NavigatorHeaderProps {
     title?: string
     subtitle?: string
+    /** Shown before the subtitle, e.g. a server icon. */
+    subtitleIcon?: ReactNode
     /** GenericHeaderTitle's `subtitleColor`, e.g. a warning. */
     subtitleColor?: SemanticColor
     /** Header background token. */
@@ -36,6 +38,7 @@ interface NavigatorHeaderProps {
 export function NavigatorHeader({
     title,
     subtitle,
+    subtitleIcon,
     subtitleColor = 'TEXT_MUTED',
     backgroundColor = 'BACKGROUND_BASE_LOWER',
     children,
@@ -104,14 +107,17 @@ export function NavigatorHeader({
                                 )}
                             </View>
                             {subtitle ? (
-                                <Text
-                                    variant="text-xs/medium"
-                                    color={subtitleColor}
-                                    lineClamp={1}
-                                    style={styles.subtitle}
-                                >
-                                    {subtitle}
-                                </Text>
+                                <View style={styles.subtitleRow}>
+                                    {subtitleIcon}
+                                    <Text
+                                        variant="text-xs/medium"
+                                        color={subtitleColor}
+                                        lineClamp={1}
+                                        style={styles.titleText}
+                                    >
+                                        {subtitle}
+                                    </Text>
+                                </View>
                             ) : null}
                         </>
                     )}
@@ -151,5 +157,10 @@ const styles = StyleSheet.create((theme, runtime) => ({
     titleText: { flexShrink: 1 },
     // ChannelHeaderShared arrowIcon.
     arrow: { marginTop: 2, marginLeft: 2 },
-    subtitle: { marginTop: -2 },
+    subtitleRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.space.PX_4,
+        marginTop: -2,
+    },
 }))

@@ -20,6 +20,10 @@ import { DEFAULT_AUTO_ARCHIVE_DURATION } from '../../core/discord/threads'
 import { useSession } from '../../core/react'
 import { TextAreaField } from '../../design/components/inputs/TextAreaField'
 import { TextInput } from '../../design/components/inputs/TextInput'
+import {
+    HeaderSubmit,
+    SettingsScaffold,
+} from '../../design/components/layout/SettingsScaffold'
 import { TableSwitchRow } from '../../design/components/table/TableControlRows'
 import { TableRowGroup } from '../../design/components/table/TableRowGroup'
 import { t } from '../../i18n'
@@ -32,6 +36,7 @@ import { showToast } from '../toasts'
 import {
     AnnouncementSetting,
     DeleteChannelRow,
+    IntegrationsRow,
     InvitesRow,
     PermissionsRow,
 } from './ChannelSettings'
@@ -43,7 +48,6 @@ import {
     toTagPayloads,
 } from './ForumTagsSetting'
 import { threadAccess, useIsForumPost, useManagedChannel } from './permissions'
-import { ChannelSettingsScaffold, HeaderSubmit } from './Scaffold'
 import { SlowmodeSetting } from './SlowmodeSetting'
 import { sanitizeChannelName, sanitizeThreadName } from './sanitizeChannelName'
 import {
@@ -314,7 +318,12 @@ function ChannelRows({
         <>
             {(permissions & Permission.MANAGE_ROLES) ===
                 Permission.MANAGE_ROLES && <PermissionsRow channel={channel} />}
-            {channel.type !== ChannelType.GUILD_CATEGORY && <InvitesRow />}
+            {/* renderCommonSettingsSection: Manage Channels, not a category (threads never get here). */}
+            {(permissions & Permission.MANAGE_CHANNELS) ===
+                Permission.MANAGE_CHANNELS &&
+                channel.type !== ChannelType.GUILD_CATEGORY && (
+                    <InvitesRow channel={channel} />
+                )}
             {TOGGLE_ANNOUNCEMENT_CHANNEL_TYPES.has(channel.type) &&
                 canToggleAnnouncement && (
                     <AnnouncementSetting
@@ -348,7 +357,7 @@ function EditChannelForm({ channel }: { channel: Channel }) {
     const access = threadAccess(channel, permissions, session.userId, forumPost)
     const forumLike = THREADS_ONLY_CHANNEL_TYPES.has(channel.type)
     return (
-        <ChannelSettingsScaffold
+        <SettingsScaffold
             title={t(titleKey(channel, forumPost))}
             trailing={
                 <HeaderSubmit
@@ -444,8 +453,11 @@ function EditChannelForm({ channel }: { channel: Channel }) {
                     onChange={setForm}
                 />
             )}
+            {!thread && (
+                <IntegrationsRow channel={channel} permissions={permissions} />
+            )}
             {!thread && <DeleteChannelRow channel={channel} />}
-        </ChannelSettingsScaffold>
+        </SettingsScaffold>
     )
 }
 

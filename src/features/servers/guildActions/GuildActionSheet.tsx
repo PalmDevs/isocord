@@ -27,11 +27,9 @@ const FULL_HEIGHT = Number.POSITIVE_INFINITY
 export function GuildActionSheet({
     guildId,
     navigation,
-    onOpenSearch,
 }: {
     guildId: string
     navigation?: GuildActionNavigation
-    onOpenSearch?: () => void
 }) {
     const close = useCloseSheet()
     const guild = useSessionStore(guildsStore, state => state.guilds[guildId])
@@ -61,7 +59,7 @@ export function GuildActionSheet({
             </View>
 
             <View style={styles.actionsBody}>
-                <GuildQuickActions guild={guild} onOpenSearch={onOpenSearch} />
+                <GuildQuickActions guild={guild} />
                 <GuildReadActions guild={guild} navigation={navigation} />
                 <GuildProfileActions guild={guild} />
                 <GuildActionSheetEmojiSection guildId={guild.id} />

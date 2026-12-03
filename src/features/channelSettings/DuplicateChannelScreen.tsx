@@ -8,6 +8,10 @@ import {
 import { ChannelType } from '../../core/discord/channelType'
 import { useSession, useSessionStore } from '../../core/react'
 import { TextInput } from '../../design/components/inputs/TextInput'
+import {
+    HeaderSubmit,
+    SettingsScaffold,
+} from '../../design/components/layout/SettingsScaffold'
 import { t } from '../../i18n'
 import { createGuildChannel } from '../../stores/channels/channelActions'
 import { computeChannelName } from '../../stores/channels/channelName'
@@ -16,7 +20,6 @@ import { openChannel } from '../chat/links/openChannel'
 import { systemPlain } from '../chat/system/format'
 import { showToast } from '../toasts'
 import { useManagedChannel } from './permissions'
-import { ChannelSettingsScaffold, HeaderSubmit } from './Scaffold'
 import { sanitizeChannelName } from './sanitizeChannelName'
 import type { NewChannel } from '../../stores/channels/channelActions'
 import type { Channel } from '../../stores/channels/channels'
@@ -76,7 +79,7 @@ function DuplicateChannelForm({ channel }: { channel: Channel }) {
         }
     }
     return (
-        <ChannelSettingsScaffold
+        <SettingsScaffold
             title={t('channelActions.duplicateChannel')}
             trailing={
                 <HeaderSubmit
@@ -101,7 +104,7 @@ function DuplicateChannelForm({ channel }: { channel: Channel }) {
                     setName(sanitizeChannelName(text, channel.type))
                 }
             />
-        </ChannelSettingsScaffold>
+        </SettingsScaffold>
     )
 }
 

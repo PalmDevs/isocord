@@ -3,11 +3,11 @@ import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { RelationshipType } from '../../core/discord/relationships'
 import { IconButton } from '../../design/components/buttons/IconButton'
+import { SettingsScaffold } from '../../design/components/layout/SettingsScaffold'
 import { TableRow, TableRowIcon } from '../../design/components/table/TableRow'
 import { TableRowGroup } from '../../design/components/table/TableRowGroup'
 import { t } from '../../i18n'
 import { usePendingRequestIds } from '../../stores/relationships'
-import { ChannelSettingsScaffold } from '../channelSettings/Scaffold'
 import { RequestRow } from './RequestRow'
 import { useFriendInvite } from './useFriendInvite'
 
@@ -56,7 +56,7 @@ export function AddFriendsScreen() {
     const outgoing = usePendingRequestIds(RelationshipType.PENDING_OUTGOING)
     const openRequests = () => navigation.navigate('friendRequests')
     return (
-        <ChannelSettingsScaffold title={t('messages.addFriend')}>
+        <SettingsScaffold title={t('messages.addFriend')}>
             <InviteRow />
             <TableRowGroup hasIcons>
                 <TableRow
@@ -92,7 +92,7 @@ export function AddFriendsScreen() {
                     )}
                 </TableRowGroup>
             )}
-        </ChannelSettingsScaffold>
+        </SettingsScaffold>
     )
 }
 

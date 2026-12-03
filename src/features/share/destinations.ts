@@ -1,4 +1,7 @@
-import { ChannelType } from '../../core/discord/channelType'
+import {
+    ChannelType,
+    FOLLOW_DESTINATION_CHANNEL_TYPES,
+} from '../../core/discord/channelType'
 import { canSendMessages, Permission } from '../../core/discord/permissions'
 import { compareSnowflakes } from '../../core/discord/snowflake'
 import { t } from '../../i18n'
@@ -81,13 +84,13 @@ function unavailableReason(
 }
 
 /**
- * Returns every place the user can send to (canShareToChannel), but `excludeId`.
- * Read once per screen: working out each channel's permissions is too slow for every keystroke.
+ * Returns a destination for each channel `accept` takes, given its permission bits. `unavailable` says why one can't
+ * be picked. Read once per screen: working out each channel's permissions is too slow for every keystroke.
  */
-export function shareDestinations(
+function collectDestinations(
     session: Session,
-    payload: Payload,
-    excludeId?: string,
+    accept: (channel: Channel, permissions: bigint) => boolean,
+    unavailable?: (channel: Channel, permissions: bigint) => string | undefined,
 ): Destination[] {
     const { channels, privateIds, byGuild } = session
         .get(channelsStore)
@@ -98,11 +101,9 @@ export function shareDestinations(
     const ids = [...privateIds, ...Object.values(byGuild).flat()]
     return ids.flatMap(id => {
         const channel = channels[id]
-        if (!channel || id === excludeId) return []
-        if (!DESTINATION_TYPES.has(channel.type)) return []
+        if (!channel) return []
         const permissions = channelPermissions(session, id)
-        if (!isPrivate(channel) && !canSendMessages(channel, permissions))
-            return []
+        if (!accept(channel, permissions)) return []
         const destination: Destination = {
             channel,
             name: computeChannelName(channel, users),
@@ -113,13 +114,39 @@ export function shareDestinations(
                 channel.type === ChannelType.DM
                     ? users[channel.recipient_ids?.[0] ?? '']
                     : undefined,
-            unavailable: unavailableReason(channel, permissions, payload),
+            unavailable: unavailable?.(channel, permissions),
             recency: lastMessageIds[id] ?? channel.last_message_id ?? undefined,
             mentions: mentions[id] ?? 0,
         }
         return [destination]
     })
 }
+
+/** Returns every place the user can send to (canShareToChannel), but `excludeId`. */
+export const shareDestinations = (
+    session: Session,
+    payload: Payload,
+    excludeId?: string,
+): Destination[] =>
+    collectDestinations(
+        session,
+        (channel, permissions) =>
+            channel.id !== excludeId &&
+            DESTINATION_TYPES.has(channel.type) &&
+            (isPrivate(channel) || canSendMessages(channel, permissions)),
+        (channel, permissions) =>
+            unavailableReason(channel, permissions, payload),
+    )
+
+/** NewChannelFollower's canFollowIntoChannel: the text channels the user manages webhooks in. */
+export const followDestinations = (session: Session): Destination[] =>
+    collectDestinations(
+        session,
+        (channel, permissions) =>
+            FOLLOW_DESTINATION_CHANNEL_TYPES.has(channel.type) &&
+            (permissions & Permission.MANAGE_WEBHOOKS) ===
+                Permission.MANAGE_WEBHOOKS,
+    )
 
 /** Unread mentions first, then the newest message. */
 const byRecency = (a: Destination, b: Destination) =>

@@ -17,6 +17,7 @@ import { authorStyle } from '../../chat/author'
 import { hexColor } from '../../chat/color'
 import { openUserProfile } from '../../chat/headerActions'
 import { activityLine } from './activityLine'
+import type { ReactNode } from 'react'
 
 export const MEMBER_AVATAR_SIZE = 32
 export const MEMBER_PLACEHOLDER_ROW_HEIGHT = 56
@@ -32,9 +33,21 @@ export interface MemberRowProps {
     /** First and last of a group: the card's corners are rounded. */
     start?: boolean
     end?: boolean
+    /** In place of the activity line, such as how the member joined. */
+    subLabel?: ReactNode
+    /** After the name, such as a checkbox or a remove button. */
+    trailing?: ReactNode
+    /** In place of opening the profile. */
+    onPress?: () => void
+    onLongPress?: () => void
+    /** Set when the row is a checkbox. */
+    checked?: boolean
 }
 
-/** list/rows/GuildChannelMemberRow and UserRow: avatar with status, name in the role colour, owner crown, app tag, activity. */
+/**
+ * list/rows/GuildChannelMemberRow and UserRow: avatar with status, name in the role colour, owner crown, app tag,
+ * activity. Server settings' member lists swap the line, the trailing slot and the press.
+ */
 export const MemberRow = memo(function MemberRow({
     userId,
     guildId,
@@ -42,6 +55,11 @@ export const MemberRow = memo(function MemberRow({
     offline = false,
     start,
     end,
+    subLabel,
+    trailing,
+    onPress,
+    onLongPress,
+    checked,
 }: MemberRowProps) {
     const session = useSession()
     const user = useSessionStore(usersStore, state => state.users[userId])
@@ -73,8 +91,14 @@ export const MemberRow = memo(function MemberRow({
         <TableRow
             start={start}
             end={end}
-            onPress={() => openUserProfile(session, userId, guildId)}
+            onPress={
+                onPress ?? (() => openUserProfile(session, userId, guildId))
+            }
+            onLongPress={onLongPress}
             accessibilityLabel={name}
+            accessibilityRole={checked === undefined ? undefined : 'checkbox'}
+            accessibilityState={checked === undefined ? undefined : { checked }}
+            trailing={trailing}
             icon={
                 <StatusAvatar
                     user={user}
@@ -108,7 +132,7 @@ export const MemberRow = memo(function MemberRow({
                     {user.bot && <BotTag />}
                 </View>
             }
-            subLabel={line}
+            subLabel={subLabel ?? line}
             subLabelLineClamp={1}
         />
     )

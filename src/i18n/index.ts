@@ -23,3 +23,6 @@ export function t(
         name in values ? String(values[name]) : match,
     )
 }
+
+/** Whether `key` names a message, for keys built at runtime. */
+export const hasMessage = (key: string): key is MessageKey => key in enUS

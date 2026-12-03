@@ -205,7 +205,7 @@ export function TableRadioGroup({
 
 export interface TableRadioRowProps
     extends ControlRowProps,
-        Pick<TableRowProps, 'icon'> {
+        Pick<TableRowProps, 'icon' | 'start' | 'end'> {
     value: string
     /** Selection state and handler for use outside a TableRadioGroup. */
     legacyCompat_selected?: boolean
@@ -220,6 +220,8 @@ export function TableRadioRow({
     disabled = false,
     accessibilityHint,
     icon,
+    start,
+    end,
     legacyCompat_selected,
     legacyCompat_onPress,
 }: TableRadioRowProps) {
@@ -231,6 +233,8 @@ export function TableRadioRow({
             label={label}
             subLabel={subLabel}
             icon={icon}
+            start={start}
+            end={end}
             disabled={disabled}
             accessible
             accessibilityRole="radio"

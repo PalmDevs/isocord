@@ -98,3 +98,10 @@ export function useChannelPermissions(channelId: string): bigint {
     )
     return resolve(guild, channel, parent, session.userId)
 }
+
+/** Returns the user's server-wide permission bits (PermissionStore.getGuildPermissions), updated with the guild. */
+export function useGuildPermissions(guildId: string): bigint {
+    const session = useSession()
+    const guild = useSessionStore(guildsStore, state => state.guilds[guildId])
+    return guild ? computePermissions(guild, undefined, session.userId) : 0n
+}

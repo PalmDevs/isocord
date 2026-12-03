@@ -1,16 +1,13 @@
 import { useNavigation, useRoute } from '@react-navigation/native'
-import { useEffect, useState } from 'react'
-import { fieldErrors } from '../../core/api/auth'
+import { useState } from 'react'
 import { MAX_CHANNEL_NAME_LENGTH } from '../../core/discord/channelLimits'
 import { ChannelType } from '../../core/discord/channelType'
 import { GuildFeature } from '../../core/discord/guild'
-import {
-    computePermissions,
-    OverwriteType,
-    Permission,
-} from '../../core/discord/permissions'
-import { useSession, useSessionStore } from '../../core/react'
 import { TextInput } from '../../design/components/inputs/TextInput'
+import {
+    HeaderSubmit,
+    SettingsScaffold,
+} from '../../design/components/layout/SettingsScaffold'
 import {
     TableRadioGroup,
     TableRadioRow,
@@ -19,24 +16,13 @@ import {
 import { TableRowIcon } from '../../design/components/table/TableRow'
 import { TableRowGroup } from '../../design/components/table/TableRowGroup'
 import { t } from '../../i18n'
-import { createGuildChannel } from '../../stores/channels/channelActions'
-import { guildsStore } from '../../stores/guilds'
-import { openChannel } from '../chat/links/openChannel'
 import { channelIcon } from '../servers/channelIcon'
-import { showToast } from '../toasts'
-import { ChannelSettingsScaffold, HeaderSubmit } from './Scaffold'
+import { openCreateChannelMembers } from './routes'
 import { sanitizeChannelName } from './sanitizeChannelName'
-import type { PermissionOverwrite } from '../../core/discord/permissions'
+import { useCreateChannel, useManageableGuild } from './useCreateChannel'
 import type { MessageKey } from '../../i18n'
 import type { Guild } from '../../stores/guilds'
 import type { CreateChannelRouteParams } from './routes'
-
-const OPENABLE_TYPES: ReadonlySet<number> = new Set([
-    ChannelType.GUILD_TEXT,
-    ChannelType.GUILD_ANNOUNCEMENT,
-    ChannelType.GUILD_FORUM,
-    ChannelType.GUILD_MEDIA,
-])
 
 interface ChannelTypeOption {
     type: number
@@ -85,17 +71,6 @@ function availableTypes(guild: Guild): ChannelTypeOption[] {
     return list
 }
 
-function privateOverwrites(
-    guildId: string,
-    userId: string,
-): PermissionOverwrite[] {
-    const view = String(Permission.VIEW_CHANNEL)
-    return [
-        { id: guildId, type: OverwriteType.ROLE, allow: '0', deny: view },
-        { id: userId, type: OverwriteType.MEMBER, allow: view, deny: '0' },
-    ]
-}
-
 /** EasyChannelPermissionSettings: private toggle helper text by channel type. */
 function privateDescriptionKey(type: number): MessageKey {
     if (type === ChannelType.GUILD_CATEGORY)
@@ -114,47 +89,29 @@ function CreateChannelForm({
     initialType?: number
     parentId?: string
 }) {
-    const session = useSession()
     const navigation = useNavigation()
     const isCategory = initialType === ChannelType.GUILD_CATEGORY
     const [type, setType] = useState(initialType ?? ChannelType.GUILD_TEXT)
     const [name, setName] = useState('')
     const [isPrivateChannel, setIsPrivateChannel] = useState(false)
-    const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState<string>()
+    const { submitting, create } = useCreateChannel(guild.id)
 
     const types = availableTypes(guild)
-    const create = async () => {
+    // CreateChannel's header button: a private channel picks who gets in first (ADD_MEMBERS).
+    const submit = async () => {
         const trimmed = name.trim()
         if (!trimmed) return
-        setSubmitting(true)
-        try {
-            const created = await createGuildChannel(session, guild.id, {
-                type,
-                name: trimmed,
-                permission_overwrites: isPrivateChannel
-                    ? privateOverwrites(guild.id, session.userId)
-                    : [],
-                ...(parentId ? { parent_id: parentId } : {}),
-            })
-            navigation.goBack()
-            if (OPENABLE_TYPES.has(created.type)) openChannel(created.id)
-        } catch (failure) {
-            const errors = fieldErrors(failure)
+        const draft = { guildId: guild.id, type, name: trimmed, parentId }
+        if (isPrivateChannel) return openCreateChannelMembers(navigation, draft)
+        await create(draft, [], 1, errors => {
             setError(errors.name)
-            if (!errors.name)
-                showToast({
-                    key: 'channel-settings-error',
-                    variant: 'critical',
-                    content: errors._ ?? t('channelSettings.saveError'),
-                })
-        } finally {
-            setSubmitting(false)
-        }
+            return errors.name !== undefined
+        })
     }
 
     return (
-        <ChannelSettingsScaffold
+        <SettingsScaffold
             title={t(
                 isCategory
                     ? 'createChannel.createCategory'
@@ -162,10 +119,14 @@ function CreateChannelForm({
             )}
             trailing={
                 <HeaderSubmit
-                    label={t('channelActions.duplicateCreate')}
+                    label={t(
+                        isPrivateChannel
+                            ? 'createChannel.next'
+                            : 'channelActions.duplicateCreate',
+                    )}
                     enabled={name.trim() !== ''}
                     submitting={submitting}
-                    onPress={create}
+                    onPress={submit}
                 />
             }
         >
@@ -220,7 +181,7 @@ function CreateChannelForm({
                     onValueChange={setIsPrivateChannel}
                 />
             </TableRowGroup>
-        </ChannelSettingsScaffold>
+        </SettingsScaffold>
     )
 }
 
@@ -228,20 +189,10 @@ function CreateChannelForm({
  * CreateChannelModal: creates a channel or category in a server. Needs MANAGE_CHANNELS.
  */
 export function CreateChannelScreen() {
-    const navigation = useNavigation()
-    const session = useSession()
     const { guildId, initialType, parentId } = useRoute()
         .params as CreateChannelRouteParams
-    const guild = useSessionStore(guildsStore, state => state.guilds[guildId])
-    const allowed =
-        guild !== undefined &&
-        (computePermissions(guild, undefined, session.userId) &
-            Permission.MANAGE_CHANNELS) !==
-            0n
-    useEffect(() => {
-        if (!allowed) navigation.goBack()
-    }, [allowed, navigation])
-    if (!allowed) return null
+    const guild = useManageableGuild(guildId)
+    if (!guild) return null
     return (
         <CreateChannelForm
             guild={guild}

@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { PixelRatio, View } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 import { StyleSheet } from 'react-native-unistyles'
@@ -8,6 +7,7 @@ import { useSession } from '../../../../core/react'
 import { Text } from '../../../../design/components/Text'
 import { Icon } from '../../../../design/icons/Icon'
 import { fetchGuildPreview } from '../../../../stores/guildActions'
+import { useCachedRequest } from '../../../../stores/requestCache'
 import { GuildHeaderBanner, GuildHeaderIcon } from './GuildHeaderMedia'
 import { GuildHeaderMeta } from './GuildHeaderMeta'
 import type { GuildPreview } from '../../../../stores/guildActions'
@@ -15,21 +15,12 @@ import type { Guild } from '../../../../stores/guilds'
 
 const BANNER_CDN_WIDTH = 420
 
-/** Fetches the public preview, which fills in what the guild in the store lacks. */
-function useGuildPreview(guildId: string): GuildPreview | null {
+/** Returns the public preview, which fills in what the guild in the store lacks. Held while asked again. */
+function useGuildPreview(guildId: string): GuildPreview | undefined {
     const session = useSession()
-    const [preview, setPreview] = useState<GuildPreview | null>(null)
-    useEffect(() => {
-        let cancelled = false
-        setPreview(null)
-        fetchGuildPreview(session, guildId).then(data => {
-            if (!cancelled && data) setPreview(data)
-        })
-        return () => {
-            cancelled = true
-        }
-    }, [session, guildId])
-    return preview
+    return useCachedRequest(`guildPreview:${guildId}`, () =>
+        fetchGuildPreview(session, guildId),
+    )
 }
 
 /**

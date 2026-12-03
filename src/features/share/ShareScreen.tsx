@@ -163,6 +163,7 @@ export function ShareScreen() {
                         setQuery(next)
                     }}
                     onToggle={toggle}
+                    underComposer
                 />
                 <SharePreviewContext value={preview}>
                     <Composer />

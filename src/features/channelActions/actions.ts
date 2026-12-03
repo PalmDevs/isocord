@@ -2,6 +2,7 @@ import { ChannelType } from '../../core/discord/channelType'
 import { channelPermalink } from '../../core/discord/permalink'
 import { t } from '../../i18n'
 import { isPrivate, isThread } from '../../stores/channels/channels'
+import { openFollowChannel } from '../channelFollowing'
 import {
     canDuplicateChannel,
     canEditChannel,
@@ -22,6 +23,7 @@ import {
     readActions,
 } from './rows'
 import { threadActionGroups } from './threadActions'
+import type { Channel } from '../../stores/channels/channels'
 import type { ChannelAction, ChannelActionEnv } from './rows'
 
 export type {
@@ -57,7 +59,7 @@ function dmActions({ session, channel }: ChannelActionEnv): ChannelAction[] {
 
 /**
  * The "channel-actions" section: Pin Channel to Top, then Copy Link. A DM or group DM gets Pin or Unpin
- * (setMessagesFavorite). Invite and the opt-in rows are left out.
+ * (setMessagesFavorite). An announcement channel adds Follow. Invite and the opt-in rows are left out.
  */
 function linkActions({
     session,
@@ -95,6 +97,20 @@ function linkActions({
             onPress: () => setPinned(session, channel, !pinned),
         },
         copyLink,
+        ...followAction(channel),
+    ]
+}
+
+/** Ours: Follow on an announcement channel, as ChatInputGuardLurking offers it where one can't post. */
+function followAction(channel: Channel): ChannelAction[] {
+    if (channel.type !== ChannelType.GUILD_ANNOUNCEMENT) return []
+    return [
+        {
+            key: 'follow',
+            label: t('followChannel.follow'),
+            icon: 'ChannelsFollowedIcon',
+            onPress: () => openFollowChannel(channel.id),
+        },
     ]
 }
 

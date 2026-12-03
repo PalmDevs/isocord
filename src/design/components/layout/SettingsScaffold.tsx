@@ -1,23 +1,41 @@
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { ActivityIndicator } from '../../design/components/ActivityIndicator'
-import { RipplePressable } from '../../design/components/buttons/RipplePressable'
-import { NavigatorHeader } from '../../design/components/layout/NavigatorHeader'
-import { Text } from '../../design/components/Text'
+import { ActivityIndicator } from '../ActivityIndicator'
+import { RipplePressable } from '../buttons/RipplePressable'
+import { Text } from '../Text'
+import { NavigatorHeader } from './NavigatorHeader'
 import type { ReactNode } from 'react'
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 
-/** A back button and a title over a scrolling form. */
-export function ChannelSettingsScaffold({
+/** How close to the bottom, in dp, the content asks for more. */
+const END_REACHED_DISTANCE = 400
+
+/**
+ * A settings page: a back button and a title over its scrolling content, as Channel and Server Settings use.
+ * `onEndReached` asks for more near the bottom, for content that loads in pages.
+ */
+export function SettingsScaffold({
     title,
     trailing,
+    onEndReached,
     children,
 }: {
     title: string
     trailing?: ReactNode
+    onEndReached?: () => void
     children: ReactNode
 }) {
     const navigation = useNavigation()
+    const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+        const { contentOffset, contentSize, layoutMeasurement } =
+            event.nativeEvent
+        if (
+            contentOffset.y + layoutMeasurement.height >=
+            contentSize.height - END_REACHED_DISTANCE
+        )
+            onEndReached?.()
+    }
     return (
         <View style={styles.container}>
             <NavigatorHeader
@@ -30,6 +48,8 @@ export function ChannelSettingsScaffold({
                 contentContainerStyle={styles.content}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
+                onScroll={onEndReached && onScroll}
+                scrollEventThrottle={onEndReached && 100}
             >
                 {children}
             </ScrollView>

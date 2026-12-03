@@ -88,6 +88,16 @@ export const VIEW_GUILD_SETTINGS =
     Permission.VIEW_AUDIT_LOG |
     Permission.VIEW_GUILD_ANALYTICS
 
+/** MemberSafetyPagePermissions: any permission that makes the user a moderator of the members page. */
+export const MEMBERS_PAGE_PERMISSIONS =
+    Permission.ADMINISTRATOR |
+    Permission.MANAGE_GUILD |
+    Permission.BAN_MEMBERS |
+    Permission.KICK_MEMBERS |
+    Permission.MODERATE_MEMBERS |
+    Permission.MANAGE_ROLES |
+    Permission.MANAGE_NICKNAMES
+
 const ALL = ~0n
 
 /** Cache key for a call without a channel. */

@@ -59,10 +59,9 @@ function place(
             ? { top: Math.min(belowTop, furthest) }
             : { bottom: Math.min(aboveBottom, furthest) }
 
-    const maxOffset = Math.max(
-        EDGE_OFFSET,
-        screen.width - EDGE_OFFSET - minWidth,
-    )
+    // The measured width: a menu wider than `minWidth` would otherwise leave the screen.
+    const width = Math.max(size.width, minWidth)
+    const maxOffset = Math.max(EDGE_OFFSET, screen.width - EDGE_OFFSET - width)
     const fromRight = Math.max(
         screen.width - anchor.x - anchor.width,
         EDGE_OFFSET,
@@ -70,8 +69,9 @@ function place(
     const fitsLeft = anchor.x <= maxOffset
     const fitsRight = fromRight <= maxOffset
     const roomLeft = anchor.x - EDGE_OFFSET
-    const roomRight = screen.width - EDGE_OFFSET - (anchor.x + minWidth)
+    const roomRight = screen.width - EDGE_OFFSET - (anchor.x + width)
     const alignRight = fitsLeft !== fitsRight ? fitsRight : roomLeft > roomRight
+    // Aligned to the anchor's edge, moved in only as far as the screen needs.
     const side = alignRight
         ? { right: Math.min(fromRight, maxOffset) }
         : { left: Math.max(EDGE_OFFSET, Math.min(anchor.x, maxOffset)) }
@@ -83,7 +83,7 @@ function place(
 export interface AnchoredPopoverProps {
     anchor: AnchorRect
     align?: PopoverAlign
-    /** Narrowest the content can be; decides which side of the anchor it aligns to. */
+    /** Narrowest the content can be. With its measured width, decides which side of the anchor it aligns to. */
     minWidth?: number
     /** Dim the screen behind the popover (the context menu backdrop). */
     dim?: boolean
@@ -178,6 +178,7 @@ export function AnchoredPopover({
                 }}
                 style={[
                     styles.popover,
+                    { maxWidth: screen.width - 2 * EDGE_OFFSET },
                     placement?.style,
                     { transformOrigin: placement?.origin ?? 'top left' },
                     popoverStyle,

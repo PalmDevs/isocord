@@ -1,7 +1,10 @@
 import { cookieScopeHeader } from '../../native/IsocordConstants'
 import { API_BASE } from '../constants'
 import { logger } from '../log'
+import { MfaAbortCode } from '../mfa'
 import { encodeProperties, timezone } from './identity'
+import { Endpoint } from './paths'
+import type { FinishMfa, MfaRequired } from '../mfa'
 import type { ClientIdentity } from './identity'
 
 export interface CaptchaChallenge {
@@ -27,6 +30,8 @@ export interface RestClientOptions {
     getFingerprint?: () => string | null
     /** Presents a captcha to the user. Rejecting aborts the original request. */
     solveCaptcha: (challenge: CaptchaChallenge) => Promise<CaptchaSolution>
+    /** Asks the user for a two-factor code. Left out, an action that needs one fails. Rejecting aborts it. */
+    verifyMfa?: (challenge: MfaRequired, finish: FinishMfa) => Promise<string>
 }
 
 export interface RequestOptions {
@@ -298,6 +303,41 @@ export class RestClient {
                 {
                     ...options,
                     headers: { ...options.headers, ...captchaHeaders },
+                },
+                attempt,
+            )
+        }
+
+        // superagentPatch: an action that needs two-factor auth is sent again with the token for the user's code.
+        if (
+            data?.code === MfaAbortCode.MFA_REQUIRED &&
+            data.mfa?.ticket &&
+            this.options.verifyMfa
+        ) {
+            log.info(`${status}, two-factor auth required`)
+            const challenge: MfaRequired = data.mfa
+            const token = await this.options.verifyMfa(
+                challenge,
+                async (mfaType, code) =>
+                    (
+                        await this.post<{ token: string }>(Endpoint.mfaFinish, {
+                            body: {
+                                ticket: challenge.ticket,
+                                mfa_type: mfaType,
+                                data: code,
+                            },
+                        })
+                    ).token,
+            )
+            return this.send<T>(
+                method,
+                path,
+                {
+                    ...options,
+                    headers: {
+                        ...options.headers,
+                        'X-Discord-MFA-Authorization': token,
+                    },
                 },
                 attempt,
             )

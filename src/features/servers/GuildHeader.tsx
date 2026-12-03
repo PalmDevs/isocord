@@ -72,7 +72,7 @@ export function GuildBanner({
     // window every frame. Paused rather than swapped for the still image, so it plays on at once when a swipe
     // uncovers the list.
     const navigation = useNavigation()
-    const { listCovered, openGuildSearch } = useServersPanels()
+    const { listCovered } = useServersPanels()
     const image = useRef<Image>(null)
     const pressed = useSharedValue(0)
     const animate =
@@ -108,9 +108,7 @@ export function GuildBanner({
         <Animated.View style={bannerStyle}>
             <Pressable
                 accessibilityIgnoresInvertColors
-                onPress={() =>
-                    openGuildActionSheet(guild, navigation, openGuildSearch)
-                }
+                onPress={() => openGuildActionSheet(guild, navigation)}
                 onPressIn={() => pressed.set(withSpring(1, SPRING_STANDARD))}
                 onPressOut={() => pressed.set(withSpring(0, SPRING_STANDARD))}
                 style={styles.banner(height)}
@@ -228,7 +226,6 @@ export function GuildHeader({
     backdrop: ReactNode
 }) {
     const navigation = useNavigation()
-    const { openGuildSearch } = useServersPanels()
     // Measured before the frame is drawn, so the list's room follows a server switch in the same frame. onLayout
     // arrived a few frames later, and until then the first rows sat under the header. onLayout still covers
     // changes that don't come from rendering this header, like a new width.
@@ -257,9 +254,7 @@ export function GuildHeader({
             <RipplePressable
                 accessibilityRole="button"
                 accessibilityHint={t('servers.header.optionsHint')}
-                onPress={() =>
-                    openGuildActionSheet(guild, navigation, openGuildSearch)
-                }
+                onPress={() => openGuildActionSheet(guild, navigation)}
             >
                 <View style={styles.header}>
                     <Text

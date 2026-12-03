@@ -1,5 +1,10 @@
-import { ChannelType } from '../../core/discord/channelType'
+import { useNavigation } from '@react-navigation/native'
+import {
+    ChannelType,
+    WEBHOOK_CHANNEL_TYPES,
+} from '../../core/discord/channelType'
 import { HelpdeskArticle, helpArticleUrl } from '../../core/discord/helpdesk'
+import { Permission } from '../../core/discord/permissions'
 import { logger } from '../../core/log'
 import { openLink } from '../../core/openLink'
 import { useSession } from '../../core/react'
@@ -10,8 +15,10 @@ import { TableRow, TableRowIcon } from '../../design/components/table/TableRow'
 import { TableRowGroup } from '../../design/components/table/TableRowGroup'
 import { t } from '../../i18n'
 import { deleteChannel } from '../../stores/channels/channelActions'
+import { openIntegrations } from '../integrationSettings'
 import { showToast } from '../toasts'
 import { AlertBody } from './AlertBody'
+import { openChannelInvites, openChannelPermissions } from './routes'
 import type { Session } from '../../core/session'
 import type { Channel } from '../../stores/channels/channels'
 
@@ -59,6 +66,7 @@ export function AnnouncementSetting({
 
 /** ChannelSettingsOverview's renderPermissions: the row to the permissions of a channel or category. */
 export function PermissionsRow({ channel }: { channel: Channel }) {
+    const navigation = useNavigation()
     return (
         <TableRowGroup
             hasIcons
@@ -72,23 +80,59 @@ export function PermissionsRow({ channel }: { channel: Channel }) {
                         : 'channelSettings.channelPermissions',
                 )}
                 arrow
-                // Deferred: no permissions screen yet.
-                onPress={() => {}}
+                onPress={() => openChannelPermissions(navigation, channel.id)}
             />
         </TableRowGroup>
     )
 }
 
-/** renderCommonSettingsSection's Invites row. */
-export function InvitesRow() {
+/** renderCommonSettingsSection's Invites row: opens the channel's invites. */
+export function InvitesRow({ channel }: { channel: Channel }) {
+    const navigation = useNavigation()
     return (
         <TableRowGroup hasIcons>
             <TableRow
                 icon={<TableRowIcon name="LinkIcon" />}
                 label={t('channelSettings.invites')}
                 arrow
-                // Deferred: no invites screen yet.
-                onPress={() => {}}
+                onPress={() => openChannelInvites(navigation, channel.id)}
+            />
+        </TableRowGroup>
+    )
+}
+
+/**
+ * renderUncommonSettingsSection's Integrations row, for who manages webhooks in a channel that can hold them
+ * (canManageWebhooks). Ours: no linked lobbies.
+ */
+export function IntegrationsRow({
+    channel,
+    permissions,
+}: {
+    channel: Channel
+    permissions: bigint
+}) {
+    const navigation = useNavigation()
+    if (
+        !channel.guild_id ||
+        !WEBHOOK_CHANNEL_TYPES.has(channel.type) ||
+        (permissions & Permission.MANAGE_WEBHOOKS) !==
+            Permission.MANAGE_WEBHOOKS
+    )
+        return null
+    const guildId = channel.guild_id
+    return (
+        <TableRowGroup hasIcons>
+            <TableRow
+                icon={<TableRowIcon name="PuzzlePieceIcon" />}
+                label={t('integrations.title')}
+                arrow
+                onPress={() =>
+                    openIntegrations(navigation, {
+                        guildId,
+                        channelId: channel.id,
+                    })
+                }
             />
         </TableRowGroup>
     )

@@ -11,6 +11,7 @@ import {
 } from '../../design/components/inputs/SegmentedControl'
 import { useSegmentedControlState } from '../../design/components/inputs/useSegmentedControlState'
 import { NavigatorHeader } from '../../design/components/layout/NavigatorHeader'
+import { HeaderSubmit } from '../../design/components/layout/SettingsScaffold'
 import { showConfirmModal } from '../../design/components/modals/showAlert'
 import { Text } from '../../design/components/Text'
 import { t } from '../../i18n'
@@ -20,7 +21,6 @@ import {
     relationshipsStore,
     usePendingRequestIds,
 } from '../../stores/relationships'
-import { HeaderSubmit } from '../channelSettings/Scaffold'
 import { showToast } from '../toasts'
 import { RequestRow } from './RequestRow'
 import type { Session } from '../../core/session'

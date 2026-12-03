@@ -101,6 +101,19 @@ export const TOGGLE_ANNOUNCEMENT_CHANNEL_TYPES = types(
     ChannelType.GUILD_ANNOUNCEMENT,
 )
 
+/** GUILD_WEBHOOK_CHANNEL_TYPES (GUILD_APP aside): the channels that can hold webhooks. */
+export const WEBHOOK_CHANNEL_TYPES = types(
+    ChannelType.GUILD_TEXT,
+    ChannelType.GUILD_ANNOUNCEMENT,
+    ChannelType.GUILD_FORUM,
+    ChannelType.GUILD_MEDIA,
+    ChannelType.GUILD_VOICE,
+    ChannelType.GUILD_STAGE_VOICE,
+)
+
+/** GUILD_FOLLOW_DESTINATION_CHANNEL_TYPES: the channels an announcement channel can be followed into. */
+export const FOLLOW_DESTINATION_CHANNEL_TYPES = types(ChannelType.GUILD_TEXT)
+
 /** renderDefaultAutoArchiveDuration's channels: the ones that set how long their threads stay shown. */
 export const DEFAULT_AUTO_ARCHIVE_CHANNEL_TYPES = types(
     ChannelType.GUILD_TEXT,

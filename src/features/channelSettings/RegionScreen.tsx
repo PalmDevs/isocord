@@ -1,5 +1,6 @@
 import { useRoute } from '@react-navigation/native'
 import { useSession, useSessionStore } from '../../core/react'
+import { SettingsScaffold } from '../../design/components/layout/SettingsScaffold'
 import {
     TableRadioGroup,
     TableRadioRow,
@@ -9,7 +10,6 @@ import { updateChannel } from '../../stores/channels/channelActions'
 import { pickableRegions, voiceRegionsStore } from '../../stores/voiceRegions'
 import { showToast } from '../toasts'
 import { useManagedChannel } from './permissions'
-import { ChannelSettingsScaffold } from './Scaffold'
 import type { Channel } from '../../stores/channels/channels'
 import type { ChannelRouteParams } from './routes'
 
@@ -60,11 +60,9 @@ export function RegionScreen() {
     const channel = useManagedChannel(channelId)
     return (
         channel && (
-            <ChannelSettingsScaffold
-                title={t('channelSettings.regionOverride')}
-            >
+            <SettingsScaffold title={t('channelSettings.regionOverride')}>
                 <RegionList channel={channel} />
-            </ChannelSettingsScaffold>
+            </SettingsScaffold>
         )
     )
 }

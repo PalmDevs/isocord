@@ -12,6 +12,7 @@ export const TERMS_FIELD = 'TERMS'
 
 export interface VerificationField {
     field_type: string
+    label?: string
     required?: boolean
     /** The rules of a TERMS field. */
     values?: string[] | null
@@ -84,5 +85,43 @@ export async function acceptRules(
                   },
               }
             : state
+    })
+}
+
+/** fetchVerificationForm for the server's settings: the form as it is, without the store. */
+export const fetchRulesForm = (session: Session, guildId: string) =>
+    session.rest.get<VerificationForm>(
+        Endpoint.guildMemberVerification(guildId),
+        { query: { with_guild: false } },
+    )
+
+/**
+ * updateVerificationForm: sets the rules of the form, keeping its other fields. `label` is the TERMS field's
+ * text when the form has none yet. Ours: the form is on while it has any field.
+ */
+export async function updateRules(
+    session: Session,
+    guildId: string,
+    form: VerificationForm,
+    rules: string[],
+    label: string,
+): Promise<void> {
+    const terms = form.form_fields.find(
+        field => field.field_type === TERMS_FIELD,
+    )
+    const others = form.form_fields.filter(field => field !== terms)
+    const fields = rules.length
+        ? [
+              {
+                  field_type: TERMS_FIELD,
+                  label: terms?.label ?? label,
+                  required: true,
+                  values: rules,
+              },
+              ...others,
+          ]
+        : others
+    await session.rest.patch(Endpoint.guildMemberVerification(guildId), {
+        body: { form_fields: fields, enabled: fields.length > 0 },
     })
 }

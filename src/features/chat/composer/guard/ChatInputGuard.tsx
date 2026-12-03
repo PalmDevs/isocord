@@ -19,6 +19,7 @@ import { t } from '../../../../i18n'
 import { channelsStore } from '../../../../stores/channels/channels'
 import { guildsStore } from '../../../../stores/guilds'
 import { unblockUser } from '../../../../stores/relationships'
+import { openFollowChannel } from '../../../channelFollowing'
 import { hasPendingRules } from '../../../onboarding/steps'
 import {
     closePanels,
@@ -247,6 +248,15 @@ export function ChatInputGuard({
             return <PendingMemberGuard channelId={channelId} />
         case 'readonly':
             return <ReadonlyGuard channelId={channelId} />
+        case 'followAnnouncement':
+            // ChatInputGuardLurking for a member: no Join button.
+            return (
+                <ButtonGuard
+                    message={t('followChannel.guard')}
+                    button={t('followChannel.follow')}
+                    onPress={() => openFollowChannel(channelId)}
+                />
+            )
         default:
             return (
                 <ActionGuard

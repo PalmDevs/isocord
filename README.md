@@ -29,7 +29,6 @@ More screenshots and videos can be found in the [assets](assets) folder.
 
 ### Coming soon
 
-- Basic server settings
 - Create/edit posts in forums
 - Slash commands
 - Voice parity (Soundboard, Stage channels)

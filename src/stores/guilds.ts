@@ -29,6 +29,12 @@ export interface Role {
     unicode_emoji?: string | null
 }
 
+/** A server's paused invites and DMs (a guild's `incidents_data`). */
+export interface GuildIncidents {
+    invites_disabled_until?: string | null
+    dms_disabled_until?: string | null
+}
+
 export interface Guild {
     id: string
     name: string
@@ -65,6 +71,25 @@ export interface Guild {
     premiumSubscriberCount?: number
     /** Vanity invite code when the server has one. */
     vanityUrlCode?: string | null
+    /** Invite background (INVITE_SPLASH) and Discovery card image hashes. */
+    splash?: string | null
+    discoverySplash?: string | null
+    /** Where system messages go, and the `SystemChannelFlags` that turn kinds of them off. */
+    systemChannelId?: string | null
+    systemChannelFlags?: number
+    /** The voice channel idle members move to, after `afkTimeout` seconds. */
+    afkChannelId?: string | null
+    afkTimeout?: number
+    /** An `ExplicitContentFilter`, a `GuildNsfwLevel` and an `MfaLevel`. */
+    explicitContentFilter?: number
+    nsfwLevel?: number
+    mfaLevel?: number
+    /** The Community server's safety notifications channel. */
+    safetyAlertsChannelId?: string | null
+    preferredLocale?: string
+    /** GuildIncidentsStore: until when (ISO dates) invites and DMs are paused, null when they aren't. */
+    incidentsData?: GuildIncidents | null
+    premiumProgressBarEnabled?: boolean
     /** Server tag profile, when the server has GUILD_TAGS. */
     profile?: { tag?: string | null; badge?: string | null } | null
     /** Most users in a voice channel while someone has video on. */
@@ -119,6 +144,19 @@ interface RawGuildProperties {
     premium_tier?: number
     premium_subscription_count?: number
     vanity_url_code?: string | null
+    splash?: string | null
+    discovery_splash?: string | null
+    system_channel_id?: string | null
+    system_channel_flags?: number
+    afk_channel_id?: string | null
+    afk_timeout?: number
+    explicit_content_filter?: number
+    nsfw_level?: number
+    mfa_level?: number
+    safety_alerts_channel_id?: string | null
+    preferred_locale?: string
+    incidents_data?: GuildIncidents | null
+    premium_progress_bar_enabled?: boolean
     profile?: { tag?: string | null; badge?: string | null } | null
     max_video_channel_users?: number
     max_stage_video_channel_users?: number
@@ -306,6 +344,38 @@ export const guildsStore = defineStore(
                 vanityUrlCode: properties
                     ? (properties.vanity_url_code ?? null)
                     : previous?.vanityUrlCode,
+                splash: properties
+                    ? (properties.splash ?? null)
+                    : previous?.splash,
+                discoverySplash: properties
+                    ? (properties.discovery_splash ?? null)
+                    : previous?.discoverySplash,
+                systemChannelId: properties
+                    ? (properties.system_channel_id ?? null)
+                    : previous?.systemChannelId,
+                afkChannelId: properties
+                    ? (properties.afk_channel_id ?? null)
+                    : previous?.afkChannelId,
+                safetyAlertsChannelId: properties
+                    ? (properties.safety_alerts_channel_id ?? null)
+                    : previous?.safetyAlertsChannelId,
+                systemChannelFlags:
+                    properties?.system_channel_flags ??
+                    previous?.systemChannelFlags,
+                afkTimeout: properties?.afk_timeout ?? previous?.afkTimeout,
+                explicitContentFilter:
+                    properties?.explicit_content_filter ??
+                    previous?.explicitContentFilter,
+                nsfwLevel: properties?.nsfw_level ?? previous?.nsfwLevel,
+                mfaLevel: properties?.mfa_level ?? previous?.mfaLevel,
+                preferredLocale:
+                    properties?.preferred_locale ?? previous?.preferredLocale,
+                incidentsData: properties
+                    ? (properties.incidents_data ?? null)
+                    : previous?.incidentsData,
+                premiumProgressBarEnabled:
+                    properties?.premium_progress_bar_enabled ??
+                    previous?.premiumProgressBarEnabled,
                 profile: properties
                     ? (properties.profile ?? null)
                     : previous?.profile,
@@ -441,5 +511,5 @@ export const guildsStore = defineStore(
         return store
     },
     // 1: rules and public updates channel ids. 2: premium tier. 3: video channel limits. 4: verification level.
-    { cache: ['guilds'], cacheVersion: 4 },
+    { cache: ['guilds'], cacheVersion: 6 },
 )

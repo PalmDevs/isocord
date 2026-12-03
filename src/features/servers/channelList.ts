@@ -45,7 +45,8 @@ export type ChannelRow =
     /** A spacer row, between the guild header and the actions. */
     | { type: 'spacer'; id: 'actionsSpacer' }
 
-const byPosition = (a: Channel, b: Channel) =>
+/** Orders channels by position, then by id. */
+export const byPosition = (a: Channel, b: Channel) =>
     (a.position ?? 0) - (b.position ?? 0) || compareSnowflakes(a.id, b.id)
 
 /** Orders the channels of one category: text channels, then voice, each by position. */

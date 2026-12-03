@@ -1,7 +1,11 @@
+import { ChannelInvitesScreen } from './ChannelInvitesScreen'
+import { CreateChannelMembersScreen } from './CreateChannelMembersScreen'
 import { CreateChannelScreen } from './CreateChannelScreen'
 import { CustomizeGroupScreen } from './CustomizeGroupScreen'
 import { DuplicateChannelScreen } from './DuplicateChannelScreen'
 import { EditChannelScreen } from './EditChannelScreen'
+import { ChannelPermissionsScreen } from './permissions/ChannelPermissionsScreen'
+import { PermissionOverrideScreen } from './permissions/PermissionOverrideScreen'
 import { RegionScreen } from './RegionScreen'
 import { CHANNEL_SETTINGS_ROUTES } from './routes'
 import type { Feature } from '../../core/feature'
@@ -38,7 +42,12 @@ export const channelSettingsFeature: Feature = {
         [CHANNEL_SETTINGS_ROUTES.editChannel]: EditChannelScreen,
         [CHANNEL_SETTINGS_ROUTES.duplicateChannel]: DuplicateChannelScreen,
         [CHANNEL_SETTINGS_ROUTES.createChannel]: CreateChannelScreen,
+        [CHANNEL_SETTINGS_ROUTES.createChannelMembers]:
+            CreateChannelMembersScreen,
         [CHANNEL_SETTINGS_ROUTES.customizeGroup]: CustomizeGroupScreen,
         [CHANNEL_SETTINGS_ROUTES.channelRegion]: RegionScreen,
+        [CHANNEL_SETTINGS_ROUTES.channelInvites]: ChannelInvitesScreen,
+        [CHANNEL_SETTINGS_ROUTES.channelPermissions]: ChannelPermissionsScreen,
+        [CHANNEL_SETTINGS_ROUTES.permissionOverride]: PermissionOverrideScreen,
     },
 }

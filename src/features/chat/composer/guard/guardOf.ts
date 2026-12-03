@@ -13,7 +13,14 @@ import type { User } from '../../../../stores/users'
 
 /** Why the chat input gives way to a notice. */
 export type Guard =
-    | { kind: 'systemDm' | 'pendingMember' | 'threadsOnly' | 'readonly' }
+    | {
+          kind:
+              | 'systemDm'
+              | 'pendingMember'
+              | 'threadsOnly'
+              | 'readonly'
+              | 'followAnnouncement'
+      }
     | { kind: 'blocked'; userId: string }
     | { kind: 'timedOut'; deadline: number }
     /** `tag`: the server tag is at fault, not the per-server profile. */
@@ -68,6 +75,9 @@ function guildGuard(
     if (unverified) return unverified
     // A read-only thread keeps the input, which says so.
     if (canSend || thread) return undefined
+    // isReadonlyAnnouncementsChannel: ChatInputGuardLurking offers to follow it.
+    if (channel.type === ChannelType.GUILD_ANNOUNCEMENT)
+        return { kind: 'followAnnouncement' }
     // canStartThread: the reference asks for the permission alone, which voice channels can have too.
     return {
         kind: canStartThread(channel, permissions) ? 'threadsOnly' : 'readonly',
@@ -76,7 +86,7 @@ function guildGuard(
 
 /**
  * ChatInputGuardWrapper: what stands in for the chat input, in its order. Left out, as their features are missing:
- * message requests, lurking, following an announcement channel, lobbies, quarantined accounts, verification roles.
+ * message requests, lurking, lobbies, quarantined accounts, verification roles.
  */
 export function guardOf(input: GuardInput): Guard | undefined {
     const { channel, recipient, recipientBlocked, guild } = input

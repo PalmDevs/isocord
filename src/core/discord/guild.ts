@@ -16,6 +16,22 @@ export const GuildFeature = {
     MEMBER_VERIFICATION_GATE_ENABLED: 'MEMBER_VERIFICATION_GATE_ENABLED',
     /** Voice at the top boost tier's bitrate, whatever the tier. */
     VIP_REGIONS: 'VIP_REGIONS',
+    /** Boost perks: a banner, an invite background, a custom invite link. */
+    BANNER: 'BANNER',
+    INVITE_SPLASH: 'INVITE_SPLASH',
+    VANITY_URL: 'VANITY_URL',
+    ANIMATED_ICON: 'ANIMATED_ICON',
+    /** Invites are paused. */
+    INVITES_DISABLED: 'INVITES_DISABLED',
+    /** Raise the emoji and sticker slots past the boost tier's. */
+    MORE_EMOJI: 'MORE_EMOJI',
+    MORE_STICKERS: 'MORE_STICKERS',
+    /** A Community server's Activity Alerts are off. */
+    RAID_ALERTS_DISABLED: 'RAID_ALERTS_DISABLED',
+    /** Another server's Activity Alerts are on. */
+    NON_COMMUNITY_RAID_ALERTS: 'NON_COMMUNITY_RAID_ALERTS',
+    /** Only administrators may prune members (canPruneGuildMembers). */
+    PRUNE_REQUIRES_ADMIN: 'PRUNE_REQUIRES_ADMIN',
 } as const
 
 /** guild_member/GuildMemberConstants GuildMemberFlags. */
@@ -51,3 +67,40 @@ export const DEFAULT_GUILD_TEMPLATE = '2TffvPucqHkN'
 
 /** Constants MAX_NICKNAME_LENGTH: longest server nickname. */
 export const MAX_NICKNAME_LENGTH = 32
+
+/** Constants SystemChannelFlags: each bit turns a kind of system message off. */
+export const SystemChannelFlags = {
+    SUPPRESS_JOIN_NOTIFICATIONS: 1 << 0,
+    SUPPRESS_PREMIUM_SUBSCRIPTIONS: 1 << 1,
+    SUPPRESS_GUILD_REMINDER_NOTIFICATIONS: 1 << 2,
+    SUPPRESS_JOIN_NOTIFICATION_REPLIES: 1 << 3,
+    SUPPRESS_ROLE_SUBSCRIPTION_PURCHASE_NOTIFICATIONS: 1 << 4,
+    SUPPRESS_ROLE_SUBSCRIPTION_PURCHASE_NOTIFICATION_REPLIES: 1 << 5,
+} as const
+
+/** Constants UserNotificationSettings, the values of a server's `default_message_notifications`. */
+export const DefaultMessageNotifications = {
+    ALL_MESSAGES: 0,
+    ONLY_MENTIONS: 1,
+} as const
+
+/** Constants GuildExplicitContentFilterTypes. */
+export const ExplicitContentFilter = {
+    DISABLED: 0,
+    MEMBERS_WITHOUT_ROLES: 1,
+    ALL_MEMBERS: 2,
+} as const
+
+/** Constants GuildNSFWContentLevel. */
+export const GuildNsfwLevel = {
+    DEFAULT: 0,
+    EXPLICIT: 1,
+    SAFE: 2,
+    AGE_RESTRICTED: 3,
+} as const
+
+/** Constants MFALevels: whether moderators need two-factor auth. */
+export const MfaLevel = {
+    NONE: 0,
+    ELEVATED: 1,
+} as const

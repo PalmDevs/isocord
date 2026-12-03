@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list'
 import { useEffect, useMemo, useState } from 'react'
-import { ScrollView, useWindowDimensions } from 'react-native'
+import { ScrollView } from 'react-native'
 import { memberCanView } from '../../../core/discord/permissions'
 import { useSession, useSessionStore } from '../../../core/react'
 import { Text } from '../../../design/components/Text'
@@ -13,8 +13,8 @@ import {
     searchGuildMembers,
 } from '../../../stores/members'
 import { displayName, usersStore } from '../../../stores/users'
-import { MemberPlaceholderRows } from './MemberListLoading'
-import { MEMBER_PLACEHOLDER_ROW_HEIGHT, MemberRow } from './MemberRow'
+import { MemberPlaceholderRows, useScreenRowCount } from './MemberListLoading'
+import { MemberRow } from './MemberRow'
 import { matchRank } from './matchRank'
 import { styles } from './styles'
 import type { SearchTabPageProps } from '../types'
@@ -39,7 +39,7 @@ export function GuildMemberSearch({
     guildId: string
 }) {
     const session = useSession()
-    const { height } = useWindowDimensions()
+    const rows = useScreenRowCount()
     const channel = useSessionStore(
         channelsStore,
         state => state.channels[channelId],
@@ -104,9 +104,7 @@ export function GuildMemberSearch({
                 contentContainerStyle={styles.searchContent}
                 scrollEnabled={false}
             >
-                <MemberPlaceholderRows
-                    count={Math.ceil(height / MEMBER_PLACEHOLDER_ROW_HEIGHT)}
-                />
+                <MemberPlaceholderRows count={rows} />
             </ScrollView>
         )
 

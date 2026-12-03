@@ -22,3 +22,9 @@ export function snowflakeFromTimestamp(timestamp: number): string {
             22n,
     )
 }
+
+/** The digits of a snowflake: 17 to 20 of them. */
+const SNOWFLAKE_PATTERN = /^\d{17,20}$/
+
+/** ApplicationCommandUtils.isSnowflake: whether `text` reads as an id. */
+export const isSnowflake = (text: string) => SNOWFLAKE_PATTERN.test(text.trim())

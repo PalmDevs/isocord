@@ -109,6 +109,17 @@ describe('read-only channels', () => {
                 permissions: ~0n,
             }),
         ).toEqual({ kind: 'readonly' }))
+    test('a read-only announcement channel offers to follow it', () =>
+        expect(
+            guard({
+                channel: {
+                    id: 'a',
+                    type: ChannelType.GUILD_ANNOUNCEMENT,
+                    guild_id: 'g',
+                },
+                canSend: false,
+            }),
+        ).toEqual({ kind: 'followAnnouncement' }))
     test('a read-only thread keeps its input', () =>
         expect(guard({ canSend: false, thread: true })).toBeUndefined())
     test('a channel whose server is not loaded keeps its input', () =>

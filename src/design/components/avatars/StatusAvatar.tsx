@@ -1,9 +1,9 @@
 import { View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import CutoutView from '../../../native/CutoutViewNativeComponent'
-import { Icon } from '../../icons/Icon'
 import { rawColors } from '../../tokens/generated/rawColors'
 import { Avatar } from './Avatar'
+import { EDIT_BADGE_HOLE, EditBadge, editBadgeCentre } from './EditBadge'
 import type { Status } from '../../../core/discord/status'
 import type { AvatarUser } from './avatarUrl'
 
@@ -59,15 +59,6 @@ export interface StatusAvatarProps {
     editable?: boolean
 }
 
-/** The pencil badge and the gap round it. */
-const BADGE_SIZE = 24
-const BADGE_GAP = 3
-/** The badge sits on the avatar's edge at 45 degrees, top left. */
-const BADGE_INSET = 1 - Math.SQRT1_2
-
-/** Returns the badge's centre, from the avatar's top left. */
-const badgeCentre = (size: number) => (size / 2) * BADGE_INSET
-
 /** Avatar with the status icon in its bottom-right corner, cut out of the avatar like the reference. */
 export function StatusAvatar({
     user,
@@ -90,14 +81,14 @@ export function StatusAvatar({
                 ? 'offline'
                 : status
         : undefined
-    const centre = badgeCentre(size)
+    const centre = editBadgeCentre(size / 2)
     return (
         <View style={styles.container(size)}>
             <CutoutView
                 style={styles.container(size)}
                 badgeX={centre}
                 badgeY={centre}
-                badgeRadius={editable ? BADGE_SIZE / 2 + BADGE_GAP : 0}
+                badgeRadius={editable ? EDIT_BADGE_HOLE : 0}
                 status={kind}
                 statusSize={kind ? statusSize : 0}
                 mobile={phone}
@@ -106,30 +97,11 @@ export function StatusAvatar({
             >
                 <Avatar user={user} size={size} url={url} />
             </CutoutView>
-            {editable && (
-                <View pointerEvents="none" style={styles.badge(centre)}>
-                    <Icon
-                        name="PencilIcon"
-                        size="xxs"
-                        color="INTERACTIVE_TEXT_ACTIVE"
-                    />
-                </View>
-            )}
+            {editable && <EditBadge centre={centre} />}
         </View>
     )
 }
 
-const styles = StyleSheet.create(theme => ({
+const styles = StyleSheet.create({
     container: (size: number) => ({ width: size, height: size }),
-    badge: (centre: number) => ({
-        position: 'absolute',
-        left: centre - BADGE_SIZE / 2,
-        top: centre - BADGE_SIZE / 2,
-        width: BADGE_SIZE,
-        height: BADGE_SIZE,
-        borderRadius: theme.radii.round,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: theme.colors.BACKGROUND_SURFACE_HIGHEST,
-    }),
-}))
+})

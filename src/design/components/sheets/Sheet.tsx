@@ -600,6 +600,11 @@ export function ActionSheet({
     )
 }
 
+/** The `footer` of an ActionSheet, such as its button, inset as the body is. */
+export function ActionSheetFooter({ children }: { children: ReactNode }) {
+    return <View style={styles.actionFooter}>{children}</View>
+}
+
 /** Rows inside an ActionSheet are ordinary table rows. */
 export const ActionSheetRow = TableRow
 export const ActionSheetRowIcon = TableRowIcon
@@ -771,6 +776,10 @@ const styles = StyleSheet.create(theme => ({
     },
     actionContent: { paddingHorizontal: theme.space.PX_16 },
     actionBody: { gap: theme.space.PX_24 },
+    actionFooter: {
+        paddingHorizontal: theme.space.PX_16,
+        paddingTop: theme.space.PX_8,
+    },
     titleHeader: {
         flexDirection: 'row',
         position: 'relative',

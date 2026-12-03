@@ -8,6 +8,7 @@ import { useSession, useSessionStore } from '../../core/react'
 import { Button } from '../../design/components/buttons/Button'
 import { RipplePressable } from '../../design/components/buttons/RipplePressable'
 import { TextInput } from '../../design/components/inputs/TextInput'
+import { SettingsScaffold } from '../../design/components/layout/SettingsScaffold'
 import { Text } from '../../design/components/Text'
 import { t } from '../../i18n'
 import {
@@ -20,7 +21,6 @@ import { usersStore } from '../../stores/users'
 import { GroupAvatar } from '../messages/GroupAvatar'
 import { showToast } from '../toasts'
 import { pickGroupIcon } from './pickGroupIcon'
-import { ChannelSettingsScaffold } from './Scaffold'
 import type { Channel } from '../../stores/channels/channels'
 import type { PickedIcon } from './pickGroupIcon'
 import type { ChannelRouteParams } from './routes'
@@ -126,7 +126,7 @@ function CustomizeGroupForm({ channel }: { channel: Channel }) {
     const hasChanges = name !== (channel.name ?? '') || icon !== undefined
     const hasIcon = icon === undefined ? !!channel.icon : icon !== 'cleared'
     return (
-        <ChannelSettingsScaffold title={t('groupCustomize.title')}>
+        <SettingsScaffold title={t('groupCustomize.title')}>
             <IconPicker channel={channel} change={icon} onPick={setIcon} />
             {hasIcon && !isManagedChannel(channel) && (
                 <RipplePressable
@@ -160,7 +160,7 @@ function CustomizeGroupForm({ channel }: { channel: Channel }) {
                     {t('groupCustomize.rateLimited')}
                 </Text>
             )}
-        </ChannelSettingsScaffold>
+        </SettingsScaffold>
     )
 }
 
