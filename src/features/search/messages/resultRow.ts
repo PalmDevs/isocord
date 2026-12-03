@@ -4,7 +4,6 @@ import {
     PREVIEW_MESSAGE_TYPES,
 } from '../../../core/discord/messages'
 import { snowflakeTimestamp } from '../../../core/discord/snowflake'
-import { isThread } from '../../../stores/channels/channels'
 import { mentionIcon } from '../../chat/rows/buildRows'
 import { buildMessageRow, standaloneRow } from '../../chat/rows/rowEncoder'
 import { previewText } from '../../messages/preview'
@@ -73,13 +72,6 @@ export interface ResultContext {
     lineClamp: number
 }
 
-/** The icon a server channel is shown with, as the chat's beginning row picks it (ChatBeginningRowIcon). */
-export const channelIcon = (
-    channels: Record<string, Channel>,
-    channel: Channel,
-) =>
-    isThread(channel) ? (mentionIcon(channels, channel.id) ?? 'thread') : 'text'
-
 /** A result row for a message, with its chat `MessageRow` (undefined when the message builds no message row). */
 export function resultRow(
     session: Session,
@@ -102,7 +94,8 @@ export function resultRow(
         channelId: message.channel_id,
         messageId: message.id,
         channelName: guild ? channel.name : undefined,
-        channelIcon: guild ? channelIcon(channels, channel) : undefined,
+        // The channel's own icon for its type, as a channel mention and the channel list show it.
+        channelIcon: guild ? mentionIcon(channels, channel.id) : undefined,
         message: row && {
             ...standaloneRow(row),
             timestamp: shortTimestamp(snowflakeTimestamp(message.id)).text,

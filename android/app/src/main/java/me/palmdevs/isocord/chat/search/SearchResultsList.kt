@@ -73,7 +73,7 @@ import me.palmdevs.isocord.chat.rows.MessageAvatar
 import me.palmdevs.isocord.chat.rows.MessageText
 import me.palmdevs.isocord.chat.rows.RichParts
 import me.palmdevs.isocord.chat.rows.StickerView
-import me.palmdevs.isocord.chat.rows.welcomeIcon
+import me.palmdevs.isocord.chat.rows.mentionIcon
 import me.palmdevs.isocord.core.LinkKind
 import me.palmdevs.isocord.core.Links
 
@@ -238,7 +238,8 @@ private fun ResultContent(row: SearchRow.Result, lineClamp: Int, maxContentHeigh
           GuildIconSmall(row.guildIconUrl, row.guildAcronym.orEmpty())
           Spacer(Modifier.width(6.dp))
         }
-        welcomeIcon(row.channelIcon)?.let { icon ->
+        val icon = row.channelIcon?.let(::mentionIcon)
+        if (icon != null) {
           Image(
             painter = cachedPainter(icon),
             contentDescription = null,
