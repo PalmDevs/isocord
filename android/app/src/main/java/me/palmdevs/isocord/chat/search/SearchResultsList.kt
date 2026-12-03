@@ -2,6 +2,7 @@ package me.palmdevs.isocord.chat.search
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -22,9 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
@@ -47,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 import me.palmdevs.isocord.chat.ChatFonts
 import me.palmdevs.isocord.chat.ChatRipple
 import me.palmdevs.isocord.chat.chatPress
@@ -76,6 +80,7 @@ import me.palmdevs.isocord.chat.rows.StickerView
 import me.palmdevs.isocord.chat.rows.mentionIcon
 import me.palmdevs.isocord.core.LinkKind
 import me.palmdevs.isocord.core.Links
+import me.palmdevs.isocord.core.ScrollHaltTarget
 
 /*
  * The list of a search tab's messages. Each result is a standalone chat message (no grouping, replies or reactions),
@@ -115,8 +120,15 @@ fun SearchResultsList(
   onScrollDrag: () -> Unit,
   /** The list is at its very top, or no longer is. Gates the pull to refresh around the view. */
   onAtTopChange: (Boolean) -> Unit,
+  /** Set while the list is composed, to stop its fling on a tab switch. */
+  haltTarget: ScrollHaltTarget,
 ) {
   val state = rememberLazyListState()
+  val haltScope = rememberCoroutineScope()
+  DisposableEffect(state, haltTarget) {
+    haltTarget.halt = { haltScope.launch { state.scroll(MutatePriority.PreventUserInput) {} } }
+    onDispose { haltTarget.halt = null }
+  }
   val actions = remember(onLinkPress) { ChatActions(onLinkPress, {}) }
   val gifvPool = rememberGifvPool()
   val scrolling = rememberChatScrolling(state)

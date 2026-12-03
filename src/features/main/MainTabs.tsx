@@ -28,6 +28,7 @@ import { ThemedGradient } from '../../design/components/ThemedGradient'
 import { Icon } from '../../design/icons/Icon'
 import { t } from '../../i18n'
 import { dmGuild, linkScheme } from '../../native/IsocordConstants'
+import IsocordScroll from '../../native/IsocordScroll'
 import { channelsStore, isPrivate } from '../../stores/channels/channels'
 import { holdLinkedChannel } from '../../stores/channels/linkedChannels'
 import { guildsStore } from '../../stores/guilds'
@@ -216,6 +217,8 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
     const active = state.routes[state.index]?.name
     useEffect(() => {
         saveLastTab(session.storage, active)
+        // A fling in the tab left does not carry on behind the tab shown, whoever switched them.
+        IsocordScroll.halt()
     }, [active, session])
     // Overlays dock above the bar while its screen is the one shown (see overlayInsets).
     const [height, setHeight] = useState(0)
@@ -232,6 +235,8 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
                     route={route.name}
                     focused={state.index === index}
                     onPress={() => {
+                        // At the tap, not after the navigator's state commits.
+                        IsocordScroll.halt()
                         const focused = state.index === index
                         const event = navigation.emit({
                             type: 'tabPress',

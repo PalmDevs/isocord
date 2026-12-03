@@ -21,12 +21,21 @@ import me.palmdevs.isocord.chat.ChatFonts
 import me.palmdevs.isocord.chat.media.buildImageLoader
 import me.palmdevs.isocord.chat.rows.ChatTheme
 import me.palmdevs.isocord.core.DisposeAfterDetach
+import me.palmdevs.isocord.core.ScrollHaltTarget
+import me.palmdevs.isocord.core.ScrollHalter
 
 /**
  * The Android view behind `IsocordSearchResultsView`: a Compose list of search results fed by the `rows` and `theme`
  * props. The hosting (measure and layout under React Native) is the same as [ChatView]'s.
  */
-class SearchResultsView(context: Context) : FrameLayout(context) {
+class SearchResultsView(context: Context) : FrameLayout(context), ScrollHalter {
+  /** Stops the list's fling on a tab switch; set while the list is composed. */
+  private val haltTarget = ScrollHaltTarget()
+
+  override fun haltScrolls() {
+    haltTarget.halt?.invoke()
+  }
+
   var rows by mutableStateOf<List<SearchRow>>(emptyList())
     private set
   var theme by mutableStateOf(ChatTheme())
@@ -110,6 +119,7 @@ class SearchResultsView(context: Context) : FrameLayout(context) {
             onEndReached = { emit("topEndReached") },
             onScrollDrag = { emit("topScrollDrag") },
             onAtTopChange = { listAtTop = it },
+            haltTarget = haltTarget,
           )
         }
       },

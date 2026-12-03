@@ -36,9 +36,17 @@ import me.palmdevs.isocord.chat.rows.ChatTheme
 import me.palmdevs.isocord.chat.rows.parseRows
 import me.palmdevs.isocord.core.DisposeAfterDetach
 import me.palmdevs.isocord.core.Perf
+import me.palmdevs.isocord.core.ScrollHaltTarget
+import me.palmdevs.isocord.core.ScrollHalter
 
 /** The Android view behind `IsocordChatView`: a Compose message list fed by the `rows` and `theme` props. */
-class ChatView(context: Context) : FrameLayout(context) {
+class ChatView(context: Context) : FrameLayout(context), ScrollHalter {
+  /** Stops the list's fling on a tab switch; set while the list is composed. */
+  private val haltTarget = ScrollHaltTarget()
+
+  override fun haltScrolls() {
+    haltTarget.halt?.invoke()
+  }
   var theme by mutableStateOf(ChatTheme())
   var scrollKey = ""
   var rowsJson: String? = null
@@ -213,6 +221,7 @@ class ChatView(context: Context) : FrameLayout(context) {
                 putDouble("topInset", inset)
               }
             },
+            haltTarget = haltTarget,
           )
         }
       },

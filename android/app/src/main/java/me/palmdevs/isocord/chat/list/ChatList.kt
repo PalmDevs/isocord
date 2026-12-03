@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -25,6 +26,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -70,6 +72,7 @@ import me.palmdevs.isocord.chat.rows.PostActionsBar
 import me.palmdevs.isocord.chat.rows.PostActionsRow
 import me.palmdevs.isocord.chat.rows.SystemRow
 import me.palmdevs.isocord.chat.rows.WelcomeRow
+import me.palmdevs.isocord.core.ScrollHaltTarget
 import me.palmdevs.isocord.expressions.ExpressionFlightRegistry
 import me.palmdevs.isocord.expressions.LocalChatFlightKey
 
@@ -151,12 +154,15 @@ fun ChatList(
   onTopInsetChange: (String, Double) -> Unit = { _, _ -> },
   /** The height in px of the composer floating over the list, read while the list is measured; null without one. */
   composerHeight: () -> Int? = { null },
+  /** Set while the list is composed, to stop its fling on a tab switch. */
+  haltTarget: ScrollHaltTarget,
 ) {
   val typing by animateDpAsState(typingInset, TypingInsetSpring.spec, label = "typingInset")
   key(scrollKey) {
     ChatListContent(
       scrollKey, scrollTarget, jumpTarget, composerTarget, rows, theme, fonts, bottomInset + typing, maxOf(typing, typingInset), jumpInset, jumpHidden,
       onLoadOlder, onLoadNewer, onJumpToPresent, onLinkPress, onMessageLongPress, onMessageSwipe, onRowsDrawn, onAtBottomChange, onTopInsetChange, composerHeight,
+      haltTarget,
     )
   }
 }
@@ -184,9 +190,14 @@ private fun ChatListContent(
   onAtBottomChange: (String, Boolean) -> Unit,
   onTopInsetChange: (String, Double) -> Unit,
   composerHeight: () -> Int?,
+  haltTarget: ScrollHaltTarget,
 ) {
   val state = rememberLazyListState()
   val scope = rememberCoroutineScope()
+  DisposableEffect(state, haltTarget) {
+    haltTarget.halt = { scope.launch { state.scroll(MutatePriority.PreventUserInput) {} } }
+    onDispose { haltTarget.halt = null }
+  }
   val jump = remember { ChatJump(scope) }
   // The rows shown: JS's, plus rows deleted on screen until they have left. Every index below is into these.
   val changes = remember { ChatRowChanges() }
