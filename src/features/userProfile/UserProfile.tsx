@@ -174,7 +174,7 @@ function ProfileContent({
                 />
             )}
             <ProfileConnections accounts={profile?.connected_accounts ?? []} />
-            <ProfileNote userId={user.id} />
+            {isNonUserBot(user) && <ProfileNote userId={user.id} />}
         </View>
     )
 }
