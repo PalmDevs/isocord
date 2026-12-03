@@ -26,7 +26,6 @@ import {
     TIMING_STANDARD,
 } from '../../../../design/tokens/motion'
 import { t } from '../../../../i18n'
-import { isVoice } from '../../../../stores/channels/channels'
 import { presencesStore } from '../../../../stores/presences'
 import { settingsStore } from '../../../../stores/settings/settingsStore'
 import {
@@ -38,6 +37,7 @@ import {
     emojiImageUrl,
     stickerUrl,
 } from '../../../expressions/picker/emojiImage'
+import { channelIcon } from '../../../servers/channelIcon'
 import { hexColor } from '../../color'
 import { useComposer, useComposerState } from '../state/useComposer'
 import { toast } from '../toast'
@@ -113,7 +113,7 @@ function ItemContent({ item }: { item: Item }) {
                         {item.name}
                     </Text>
                     <Text
-                        variant="text-sm/normal"
+                        variant="text-sm/medium"
                         color="TEXT_MUTED"
                         lineClamp={1}
                     >
@@ -138,22 +138,36 @@ function ItemContent({ item }: { item: Item }) {
             return (
                 <>
                     <Text variant="text-md/medium">@{item.name}</Text>
-                    <Text variant="text-sm/normal" color="TEXT_MUTED">
+                    <Text variant="text-sm/medium" color="TEXT_MUTED">
                         {item.name === 'everyone'
-                            ? 'Notify everyone in this channel'
-                            : 'Notify online members in this channel'}
+                            ? t('composer.autocomplete.mention.everyone')
+                            : t('composer.autocomplete.mention.here')}
                     </Text>
                 </>
             )
         case 'channel':
             return (
                 <>
-                    <Text variant="text-md/semibold" color="TEXT_MUTED">
-                        {isVoice(item.channel) ? '\u{1F50A}' : '#'}
-                    </Text>
-                    <Text variant="text-md/medium" lineClamp={1}>
+                    <Icon
+                        name={channelIcon(item.channel.type)}
+                        color="TEXT_MUTED"
+                    />
+                    <Text
+                        variant="text-md/medium"
+                        lineClamp={1}
+                        style={styles.channelName}
+                    >
                         {item.channel.name}
                     </Text>
+                    {item.category != null && (
+                        <Text
+                            variant="text-sm/medium"
+                            color="TEXT_MUTED"
+                            lineClamp={1}
+                        >
+                            {item.category}
+                        </Text>
+                    )}
                 </>
             )
     }
@@ -576,6 +590,8 @@ const styles = StyleSheet.create(theme => {
             gap: theme.space.PX_10,
             paddingHorizontal: theme.space.PX_16,
         },
+        // Takes the room left by the category trailing, which sits at the row's end as FormRow's does.
+        channelName: { flex: 1 },
         // EmojiSuggestionBarSmall's containerSmall: on the right, PX_8 above the card.
         bar: {
             alignSelf: 'flex-end',

@@ -712,6 +712,8 @@
   "chat.threadBar.jumpToTop": "Jump To Top",
   "composer.autocomplete.stickers": "Stickers matching {prefix}",
   "composer.autocomplete.emoji": "Emoji matching {prefix}",
+  "composer.autocomplete.mention.everyone": "Notify everyone in this channel",
+  "composer.autocomplete.mention.here": "Notify online members in this channel",
   "chat.failed": "Message failed to send. Tap to retry.",
   "chat.failed.retry": "Retry",
   "chat.failed.delete": "Delete Message",

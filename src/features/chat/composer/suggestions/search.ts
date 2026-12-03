@@ -22,7 +22,13 @@ export type Item =
     | { key: string; kind: 'user'; user: User; name: string }
     | { key: string; kind: 'role'; name: string; color?: number }
     | { key: string; kind: 'special'; name: 'everyone' | 'here' }
-    | { key: string; kind: 'channel'; channel: Channel }
+    | {
+          key: string
+          kind: 'channel'
+          channel: Channel
+          /** The name of the category the channel sits in, shown after it (Autocomplete's `category`). */
+          category?: string
+      }
 
 export interface Suggestion {
     /** Text range replaced when an item is picked. */
@@ -275,9 +281,20 @@ function channelItems(scope: SearchScope, guild: Guild, query: string): Item[] {
     }
     // Stable sort keeps the server's channel order within a rank.
     ranked.sort((a, b) => a.rank - b.rank)
-    return ranked
-        .slice(0, MAX_RESULTS)
-        .map(({ channel }) => ({ key: channel.id, kind: 'channel', channel }))
+    return ranked.slice(0, MAX_RESULTS).map(({ channel }) => {
+        const parent = channel.parent_id
+            ? channels[channel.parent_id]
+            : undefined
+        return {
+            key: channel.id,
+            kind: 'channel',
+            channel,
+            category:
+                parent?.type === ChannelType.GUILD_CATEGORY
+                    ? parent.name
+                    : undefined,
+        }
+    })
 }
 
 /** The emoji bar for a plain word (when `wordEmojis`), or the `:name` autocomplete with its stickers. */
