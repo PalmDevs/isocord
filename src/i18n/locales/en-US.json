@@ -866,6 +866,8 @@
   "details.channelType.thread": "Thread",
   "details.channelType.privateThread": "Private Thread",
   "details.channelType.category": "Category",
+  "details.threadIn": "Thread in",
+  "details.postIn": "Post in",
   "details.tags.two": "{user1} and {user2}",
   "details.tags.many": "{user1}, {user2}, and {extras} others",
   "details.tags.one": "{user1}, {user2}, and {extras} other",

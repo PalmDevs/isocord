@@ -4,15 +4,22 @@ import { ChannelType } from '../../../core/discord/channelType'
 import { useSession, useSessionStore } from '../../../core/react'
 import { StatusAvatar } from '../../../design/components/avatars/StatusAvatar'
 import { RipplePressable } from '../../../design/components/buttons/RipplePressable'
+import { ChannelMention } from '../../../design/components/ChannelMention'
 import { Text } from '../../../design/components/Text'
 import { Icon } from '../../../design/icons/Icon'
 import { t } from '../../../i18n'
-import { channelsStore, isPrivate } from '../../../stores/channels/channels'
+import {
+    channelsStore,
+    isForumPost,
+    isPrivate,
+    isThread,
+} from '../../../stores/channels/channels'
 import { usersStore } from '../../../stores/users'
 import { GroupAvatar } from '../../messages/GroupAvatar'
 import { useDm } from '../../messages/useDm'
-import { useChannelIcon } from '../../servers/channelIcon'
+import { channelIcon, useChannelIcon } from '../../servers/channelIcon'
 import { openUserProfile } from '../headerActions'
+import { jumpFromDetails } from '../links/openChannel'
 import type { MessageKey } from '../../../i18n'
 
 const ICON_BOX = 40
@@ -35,7 +42,13 @@ const TYPE_KEYS: Record<number, MessageKey> = {
  * type under the name. A DM has the person's avatar with status and their username, and tapping it opens their
  * profile; a group DM has its icon and the names of its people.
  */
-export function ChannelNameHeader({ channelId }: { channelId: string }) {
+export function ChannelNameHeader({
+    channelId,
+    onBack,
+}: {
+    channelId: string
+    onBack: () => void
+}) {
     const session = useSession()
     const channel = useSessionStore(
         channelsStore,
@@ -43,6 +56,11 @@ export function ChannelNameHeader({ channelId }: { channelId: string }) {
     )
     const dm = useDm(channelId)
     const icon = useChannelIcon(channel)
+    const threadParent = useSessionStore(channelsStore, state =>
+        channel && isThread(channel) && channel.parent_id
+            ? state.channels[channel.parent_id]
+            : undefined,
+    )
     const { theme } = useUnistyles()
     // Joined inside the selector: a fresh array each read would never compare equal and re-render forever.
     const recipientNames = useSessionStore(usersStore, state =>
@@ -71,14 +89,41 @@ export function ChannelNameHeader({ channelId }: { channelId: string }) {
                     >
                         {channel.name ?? ''}
                     </Text>
-                    {typeKey && (
-                        <Text
-                            variant="text-sm/medium"
-                            color="TEXT_MUTED"
-                            lineClamp={1}
-                        >
-                            {t(typeKey)}
-                        </Text>
+                    {threadParent ? (
+                        <View style={styles.thread}>
+                            <Text
+                                variant="text-sm/medium"
+                                color="TEXT_MUTED"
+                                lineClamp={1}
+                            >
+                                {t(
+                                    isForumPost(channel, threadParent)
+                                        ? 'details.postIn'
+                                        : 'details.threadIn',
+                                )}
+                            </Text>
+                            <ChannelMention
+                                icon={channelIcon(threadParent.type)}
+                                name={threadParent.name ?? ''}
+                                onPress={() =>
+                                    jumpFromDetails(
+                                        threadParent.id,
+                                        undefined,
+                                        onBack,
+                                    )
+                                }
+                            />
+                        </View>
+                    ) : (
+                        typeKey && (
+                            <Text
+                                variant="text-sm/medium"
+                                color="TEXT_MUTED"
+                                lineClamp={1}
+                            >
+                                {t(typeKey)}
+                            </Text>
+                        )
                     )}
                 </View>
             </View>
@@ -183,4 +228,9 @@ const styles = StyleSheet.create(theme => ({
         backgroundColor: theme.colors.BACKGROUND_MOD_MUTED,
     },
     data: { flex: 1 },
+    thread: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.space.PX_4,
+    },
 }))

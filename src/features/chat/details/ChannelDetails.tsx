@@ -233,7 +233,10 @@ export function ChannelDetails({
                             setMeasured(true)
                         }}
                     >
-                        <ChannelNameHeader channelId={channelId} />
+                        <ChannelNameHeader
+                            channelId={channelId}
+                            onBack={onBack}
+                        />
                     </View>
                     {!isPrivate(channel) && channel.topic ? (
                         <ChannelTopic

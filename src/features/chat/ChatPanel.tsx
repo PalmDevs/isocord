@@ -13,9 +13,13 @@ import { useSessionStore } from '../../core/react'
 import { NavigatorHeader } from '../../design/components/layout/NavigatorHeader'
 import { Icon } from '../../design/icons/Icon'
 import { t } from '../../i18n'
-import { channelsStore, isPrivate } from '../../stores/channels/channels'
+import {
+    channelsStore,
+    isPrivate,
+    isThread,
+} from '../../stores/channels/channels'
 import { DMHeader } from '../messages/DMHeader'
-import { useChannelIcon } from '../servers/channelIcon'
+import { channelIcon, useChannelIcon } from '../servers/channelIcon'
 import { ChatList } from './ChatList'
 import { ChatListPlaceholder } from './ChatListPlaceholder'
 import { Composer, ComposerProvider } from './composer'
@@ -229,6 +233,11 @@ export function ChatHeader({
         state => state.channels[channelId],
     )
     const icon = useChannelIcon(channel)
+    const parent = useSessionStore(channelsStore, state =>
+        channel && isThread(channel) && channel.parent_id
+            ? state.channels[channel.parent_id]
+            : undefined,
+    )
     if (channel && isPrivate(channel))
         return (
             <DMHeader
@@ -241,6 +250,16 @@ export function ChatHeader({
         <NavigatorHeader
             title={channel?.name ?? ''}
             titleIcon={<Icon name={icon} size="sm" color="ICON_DEFAULT" />}
+            subtitle={parent?.name}
+            subtitleIcon={
+                parent && (
+                    <Icon
+                        name={channelIcon(parent.type)}
+                        size="xxs"
+                        color="TEXT_MUTED"
+                    />
+                )
+            }
             onBack={onBack}
             backLabel={t('common.back')}
             onTitlePress={onOpenDetails && (() => onOpenDetails())}
