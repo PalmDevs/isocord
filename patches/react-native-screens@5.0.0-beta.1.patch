@@ -38,7 +38,7 @@ diff --git a/android/src/main/java/com/swmansion/rnscreens/core/containers/stack
 new file mode 100644
 --- /dev/null
 +++ b/android/src/main/java/com/swmansion/rnscreens/core/containers/stack/animation/engine/PredictiveBackCard.kt
-@@ -0,0 +1,315 @@
+@@ -0,0 +1,321 @@
 +package com.swmansion.rnscreens.core.containers.stack.animation.engine
 +
 +import android.animation.Animator
@@ -71,8 +71,9 @@ new file mode 100644
 +private const val EDGE_MARGIN_DP = 8f
 +private const val INCOMING_PARALLAX_DP = 16f
 +private const val FALLBACK_RADIUS_DP = 24f
++private const val CARD_ELEVATION_DP = 8f
 +
-+/** Android predictive back design: rounded surface, swipe edge, and bounded Y drag. */
++/** Android predictive back design: rounded surface, a shadow under it, swipe edge, and bounded Y drag. */
 +internal class PredictiveBackCard {
 +    private val gestureCurve = PathInterpolator(0f, 0f, 0f, 1f)
 +    private val frames = mutableSetOf<() -> Unit>()
@@ -211,6 +212,7 @@ new file mode 100644
 +        return object : TrackBinding {
 +            private val originalOutline = view.outlineProvider
 +            private val originalClipping = view.clipToOutline
++            private val originalElevation = view.elevation
 +            private var changed = false
 +            private var fraction = 0f
 +            private var previewX = 0f
@@ -251,6 +253,8 @@ new file mode 100644
 +                if (!changed) {
 +                    view.outlineProvider = cardOutline(view)
 +                    view.clipToOutline = true
++                    // The shadow that separates the card from the screen it reveals.
++                    view.elevation = CARD_ELEVATION_DP * view.resources.displayMetrics.density
 +                }
 +                changed = true
 +            }
@@ -305,6 +309,7 @@ new file mode 100644
 +                view.scaleX = 1f
 +                view.scaleY = 1f
 +                view.alpha = 1f
++                view.elevation = originalElevation
 +                view.outlineProvider = originalOutline
 +                view.clipToOutline = originalClipping
 +                changed = false
@@ -337,6 +342,7 @@ new file mode 100644
 +        scaleY = view.scaleY
 +        outlineProvider = view.outlineProvider
 +        clipToOutline = view.clipToOutline
++        elevation = view.elevation
 +        host.overlay.add(this)
 +    }
 +}
