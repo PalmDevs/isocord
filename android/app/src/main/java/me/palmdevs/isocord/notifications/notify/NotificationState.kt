@@ -96,7 +96,10 @@ class NotificationState(selfId: String = "") {
   private val interestedEvents = HashSet<String>()
   private var synced = SyncedNotificationSettings()
   /** The custom status of each friend seen online, "" for none. One seen offline or not at all has no entry. */
-  private val statuses = HashMap<String, String>()
+  private val statuses = HashMap<String, SeenStatus>()
+
+  /** A friend's custom status, "" for none, and the presence's processed_at_timestamp when it has one. */
+  private class SeenStatus(val value: String, val timestamp: Long?)
 
   fun onReady(ready: Ready) {
     guilds.clear()
@@ -213,8 +216,25 @@ class NotificationState(selfId: String = "") {
     // A custom emoji has no text of its own here.
     val emoji = custom?.emoji?.let { if (it.id != null) ":${it.name}:" else it.name }
     val status = listOfNotNull(emoji, custom?.state?.takeIf { it.isNotBlank() }).joinToString(" ")
-    val previous = statuses.put(id, status)
-    return status.takeIf { previous != null && it.isNotEmpty() && it != previous }
+    val timestamp = presence.processed_at_timestamp?.takeIf { it > 0 }
+    val previous = statuses[id]
+    if (previous != null) {
+      val seen = previous.timestamp
+      if (timestamp != null && seen != null) {
+        // A presence older than the one known says nothing.
+        if (timestamp < seen) return null
+        // Discord sends one presence per server: the copies share the timestamp, and some leave the activities
+        // out. The same presence again is a state already seen, not news.
+        if (timestamp == seen) {
+          if (custom != null && status != previous.value) statuses[id] = SeenStatus(status, timestamp)
+          return null
+        }
+      }
+      // A copy without the activities, or a cleared status with no timestamp to order it by.
+      if (custom == null && timestamp == null) return null
+    }
+    statuses[id] = SeenStatus(status, timestamp)
+    return status.takeIf { previous != null && it.isNotEmpty() && it != previous.value }
   }
 
   /**

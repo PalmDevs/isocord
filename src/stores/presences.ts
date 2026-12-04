@@ -31,6 +31,8 @@ export interface PresenceUpdate {
     status: Status
     activities?: Activity[]
     client_status?: ClientStatus
+    /** Orders the per-server copies of a presence. */
+    processed_at_timestamp?: number
 }
 
 interface Session {

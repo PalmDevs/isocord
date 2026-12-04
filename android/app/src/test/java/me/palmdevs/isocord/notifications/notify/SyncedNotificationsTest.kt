@@ -33,8 +33,18 @@ class SyncedNotificationsTest {
 
   private fun ready(proto: String? = null) = Ready(session_id = "s", user = RawUser("me", "me"), user_settings_proto = proto)
 
-  private fun presence(text: String?, status: String = "online", id: String = "friend") =
-    RawPresence(user_id = id, status = status, activities = listOfNotNull(text?.let { RawActivity(type = 4, state = it) }))
+  private fun presence(
+    text: String?,
+    status: String = "online",
+    id: String = "friend",
+    timestamp: Long? = null,
+  ) =
+    RawPresence(
+      user_id = id,
+      status = status,
+      activities = listOfNotNull(text?.let { RawActivity(type = 4, state = it) }),
+      processed_at_timestamp = timestamp,
+    )
 
   private fun withFriend() =
     NotificationState("me").apply { onRelationships(listOf(RawRelationship("friend", RelationshipType.FRIEND))) }
@@ -136,6 +146,37 @@ class SyncedNotificationsTest {
     state.onPresence(presence("same"))
     assertNull(state.onPresence(presence("same")))
     assertNull(state.onPresence(presence(null)))
+  }
+
+  @Test
+  fun aRepeatedPresenceWithoutTheStatusKeepsIt() {
+    val state = withFriend()
+    state.onPresence(presence("same"))
+    // The same presence for another server, its activities left out.
+    assertNull(state.onPresence(RawPresence(user_id = "friend", status = "idle")))
+    assertNull(state.onPresence(presence("same", status = "online")))
+  }
+
+  @Test
+  fun aCopiesOrderDoesNotMakeComingBackAChange() {
+    val state = withFriend()
+    state.onPresence(presence("old", timestamp = 1))
+    state.onPresence(presence(null, status = "offline"))
+    // The copy without activities, then the same presence again, both at one timestamp.
+    assertNull(state.onPresence(presence(null, status = "idle", timestamp = 2)))
+    assertNull(state.onPresence(presence("away", status = "idle", timestamp = 2)))
+    state.onPresence(presence(null, status = "offline"))
+    // The same, the other way around.
+    assertNull(state.onPresence(presence("away", status = "dnd", timestamp = 3)))
+    assertNull(state.onPresence(presence(null, status = "dnd", timestamp = 3)))
+  }
+
+  @Test
+  fun aNewTimestampIsANewStatus() {
+    val state = withFriend()
+    state.onPresence(presence("old", timestamp = 1))
+    assertEquals("new", state.onPresence(presence("new", timestamp = 2)))
+    assertNull(state.onPresence(presence("old", timestamp = 1)))
   }
 
   @Test

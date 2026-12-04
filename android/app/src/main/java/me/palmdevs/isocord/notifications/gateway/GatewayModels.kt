@@ -177,6 +177,8 @@ class RawPresence(
   val user_id: String? = null,
   val status: String? = null,
   val activities: List<RawActivity> = emptyList(),
+  /** Orders the copies Discord sends, one per server. Absent on READY_SUPPLEMENTAL's friends. */
+  val processed_at_timestamp: Long? = null,
 ) {
   val id get() = user?.id ?: user_id
 }

@@ -17,6 +17,8 @@ const statusOf = (presence: PresenceUpdate) => ({
     activities: (presence.activities ?? []).filter(
         activity => activity.type === ActivityType.CUSTOM_STATUS,
     ),
+    /** Orders the per-server copies of a presence. */
+    processed_at_timestamp: presence.processed_at_timestamp,
 })
 
 /** The DM open with a user. */
