@@ -13,15 +13,20 @@ import android.provider.Settings
 import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
+import android.text.Spannable
+import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextPaint
 import android.text.TextUtils
 import android.text.TextWatcher
 import android.text.style.BackgroundColorSpan
+import android.text.style.CharacterStyle
 import android.text.style.ForegroundColorSpan
 import android.text.style.ReplacementSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.UnderlineSpan
+import android.text.style.UpdateAppearance
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
@@ -31,6 +36,7 @@ import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.OnReceiveContentListener
@@ -75,6 +81,12 @@ private const val INPUT_FONT_SIZE_SP = 16f
 
 /** Code text relative to the surrounding text, as in the message list's inline code (MessageText.kt). */
 private const val CODE_SCALE = 0.875f
+
+/**
+ * Above this many node span changes at once, a restyle lays the text out once instead of once per span.
+ * Each node span added to the field lays out the whole paragraph again.
+ */
+private const val REBUILD_SPAN_CHANGE_LIMIT = 8
 
 class ChatInputView(context: Context) : FrameLayout(context) {
   private val density = resources.displayMetrics.density
@@ -512,6 +524,21 @@ class ChatInputView(context: Context) : FrameLayout(context) {
     val text = editText.text ?: return
     blocks = next.filter { it.location >= 0 && it.end <= text.length }
     val (nodes, styles) = blocks.partition { it.isNode }
+    // Nodes are matched by where their spans are now. The text moved them with each edit.
+    val previous = HashMap<StyleBlock, AppliedBlock>()
+    val dropped = ArrayList<AppliedBlock>()
+    for (node in nodeSpans) {
+      val now = node.now(text)
+      if (now == null) dropped.add(node) else previous.put(now, node)?.let(dropped::add)
+    }
+    val kept = nodes.map { previous.remove(it) }
+    dropped.addAll(previous.values)
+    val changes = dropped.size + kept.count { it == null }
+    if (changes > REBUILD_SPAN_CHANGE_LIMIT && BaseInputConnection.getComposingSpanStart(text) < 0) {
+      rebuildSpans(text, nodes, styles)
+      syncAnimations()
+      return
+    }
     editText.beginBatchEdit()
     try {
       // Markdown is rebuilt whole when any of it changed, to keep its drawing order.
@@ -520,18 +547,33 @@ class ChatInputView(context: Context) : FrameLayout(context) {
         styleSpans.clear()
         styles.mapTo(styleSpans) { addSpans(text, it) }
       }
-      // Nodes are matched by where their spans are now. The text moved them with each edit.
-      val previous = HashMap<StyleBlock, AppliedBlock>()
-      for (node in nodeSpans) {
-        val now = node.now(text)
-        if (now == null) node.remove(text) else previous.put(now, node)?.remove(text)
-      }
-      val kept = nodes.map { previous.remove(it) }
-      previous.values.forEach { it.remove(text) }
+      dropped.forEach { it.remove(text) }
       nodeSpans.clear()
       nodes.forEachIndexed { index, block -> nodeSpans.add(kept[index] ?: addSpans(text, block)) }
     } finally {
       editText.endBatchEdit()
+    }
+    syncAnimations()
+  }
+
+  /**
+   * Lays the field out once for many node spans at once: they are added to a detached copy, which is set whole.
+   * A span set on the field lays out its paragraph, so a restored draft of emoji costs their count times its length.
+   */
+  private fun rebuildSpans(text: Editable, nodes: List<StyleBlock>, styles: List<StyleBlock>) {
+    val rebuilt = SpannableStringBuilder(text)
+    styleSpans.forEach { it.remove(rebuilt) }
+    nodeSpans.forEach { it.remove(rebuilt) }
+    styleSpans.clear()
+    nodeSpans.clear()
+    styles.mapTo(styleSpans) { addSpans(rebuilt, it) }
+    nodes.mapTo(nodeSpans) { addSpans(rebuilt, it) }
+    val length = editText.length()
+    val start = min(editText.selectionStart, editText.selectionEnd).coerceIn(0, length)
+    val end = max(editText.selectionStart, editText.selectionEnd).coerceIn(0, length)
+    edit {
+      editText.setText(rebuilt, TextView.BufferType.EDITABLE)
+      editText.setSelection(start, end)
     }
   }
 
@@ -543,7 +585,7 @@ class ChatInputView(context: Context) : FrameLayout(context) {
   private val StyleBlock.isNode: Boolean
     get() = imageUrl != null || (background != null && cornerRadius > 0f)
 
-  private fun addSpans(text: Editable, block: StyleBlock): AppliedBlock {
+  private fun addSpans(text: Spannable, block: StyleBlock): AppliedBlock {
     val spans = ArrayList<Any>()
     fun add(span: Any) {
       text.setSpan(span, block.location, block.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -581,7 +623,7 @@ class ChatInputView(context: Context) : FrameLayout(context) {
       return if (start < 0) null else block.copy(location = start, length = text.getSpanEnd(first) - start)
     }
 
-    fun remove(text: Editable) = spans.forEach(text::removeSpan)
+    fun remove(text: Spannable) = spans.forEach(text::removeSpan)
   }
 
   /** Returns a pill's icon, the message list's drawable (MessageText.kt `mentionIcon`), tinted by the pill. */
@@ -602,10 +644,8 @@ class ChatInputView(context: Context) : FrameLayout(context) {
           imageCache[url] = drawable
           forEachImageSpan { if (it.url == url) it.drawable = drawable }
           redrawImageSpans(drawable)
-          if (drawable is Animatable) {
-            drawable.callback = animationCallback
-            if (isAttachedToWindow) drawable.start()
-          }
+          if (drawable is Animatable) drawable.callback = animationCallback
+          syncAnimations()
         },
       )
       .build()
@@ -613,14 +653,45 @@ class ChatInputView(context: Context) : FrameLayout(context) {
   }
 
   /**
-   * Redraws the emoji spans that show [drawable].
-   * invalidate() alone redraws the text's cached display lists as they were; setting a span again marks its range dirty.
+   * Redraws the emoji spans that show [drawable] once it has loaded.
+   * invalidate() alone redraws the text's cached display lists as they were. A span change marks its range dirty.
+   * One appearance span over all of them, added and removed, marks the range without laying the text out again.
+   * Setting each image span again laid its paragraph out once per span.
    */
   private fun redrawImageSpans(drawable: Drawable) {
     val text = editText.text ?: return
+    var start = Int.MAX_VALUE
+    var end = -1
     forEachImageSpan { span ->
-      val start = text.getSpanStart(span)
-      if (span.drawable === drawable && start >= 0) text.setSpan(span, start, text.getSpanEnd(span), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+      val spanStart = text.getSpanStart(span)
+      if (span.drawable === drawable && spanStart >= 0) {
+        start = min(start, spanStart)
+        end = max(end, text.getSpanEnd(span))
+      }
+    }
+    if (end < 0) return
+    val marker = RedrawSpan()
+    text.setSpan(marker, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    text.removeSpan(marker)
+  }
+
+  /** Changes nothing drawn. Its add and removal only make the field redraw its range (TextView.spanChange). */
+  private class RedrawSpan : CharacterStyle(), UpdateAppearance {
+    override fun updateDrawState(paint: TextPaint) = Unit
+  }
+
+  /** Animates the loaded emoji the text shows and stops the others, since each frame redraws the whole field. */
+  private fun syncAnimations() {
+    val text = editText.text ?: return
+    val shown = HashSet<String>()
+    forEachImageSpan { if (text.getSpanStart(it) >= 0) shown.add(it.url) }
+    for ((url, drawable) in imageCache) {
+      if (drawable !is Animatable) continue
+      if (isAttachedToWindow && url in shown) {
+        if (!drawable.isRunning) drawable.start()
+      } else {
+        drawable.stop()
+      }
     }
   }
 
@@ -628,9 +699,12 @@ class ChatInputView(context: Context) : FrameLayout(context) {
     for (node in nodeSpans) (node.spans.firstOrNull() as? InlineImageSpan)?.let(action)
   }
 
-  /** Animated emoji: each new frame redraws its spans. Kept here because a drawable holds its callback weakly. */
+  /**
+   * Animated emoji: each new frame redraws the field, which draws every span's current frame again.
+   * Kept here because a drawable holds its callback weakly.
+   */
   private val animationCallback = object : Drawable.Callback {
-    override fun invalidateDrawable(who: Drawable) = redrawImageSpans(who)
+    override fun invalidateDrawable(who: Drawable) = editText.invalidate()
 
     override fun scheduleDrawable(who: Drawable, what: Runnable, `when`: Long) {
       editText.postDelayed(what, `when` - SystemClock.uptimeMillis())
@@ -643,7 +717,7 @@ class ChatInputView(context: Context) : FrameLayout(context) {
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
-    imageCache.values.forEach { (it as? Animatable)?.start() }
+    syncAnimations()
   }
 
   override fun onDetachedFromWindow() {

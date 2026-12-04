@@ -45,16 +45,18 @@ fun SpanText(
     )
     if (prefix == null) body else buildAnnotatedString { append(prefix); append(body) }
   }
-  val inline = remember(spans, style.fontSize, style.lineHeight, theme) {
-    spanInlineContent(spans, style.fontSize * INLINE_EMOJI_SCALE, theme, style.lineHeight)
-  }
+  val inline = spanInlineContent(spans, style.fontSize * INLINE_EMOJI_SCALE, theme, style.lineHeight)
+  val layout = remember { arrayOfNulls<TextLayoutResult>(1) }
   BasicText(
     text = text,
     inlineContent = inline,
     maxLines = maxLines,
     overflow = TextOverflow.Ellipsis,
     style = style,
-    modifier = modifier,
-    onTextLayout = onTextLayout,
+    modifier = if (onLink == null) modifier else modifier.emojiTaps(text, { layout[0] }) { if (it == SPOILER_TAG) spoilersRevealed = true else onLink(it) },
+    onTextLayout = {
+      layout[0] = it
+      onTextLayout(it)
+    },
   )
 }

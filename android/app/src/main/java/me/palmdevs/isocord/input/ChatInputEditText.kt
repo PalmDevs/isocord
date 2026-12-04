@@ -18,6 +18,12 @@ class ChatInputEditText(context: Context) : AppCompatEditText(context) {
   /** Called for a backspace at [cursor]; returns true when it deleted a whole node instead. */
   var backspaceNode: ((cursor: Int) -> Boolean)? = null
 
+  init {
+    setEditableFactory(ChatInputEditable.Factory)
+    // The text made during construction came from the previous factory.
+    setText("")
+  }
+
   override fun onSelectionChanged(selStart: Int, selEnd: Int) {
     super.onSelectionChanged(selStart, selEnd)
     selectionListener?.invoke(selStart, selEnd)

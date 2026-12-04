@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import me.palmdevs.isocord.R
 import me.palmdevs.isocord.chat.ChatFonts
 import me.palmdevs.isocord.chat.fadeCut
@@ -156,7 +155,7 @@ private val SUBTEXT_SIZE = 14.sp to 18.sp
 internal const val ROLE_MENTION_ALPHA = 25
 
 /** The link tag of a hidden spoiler, which a tap reveals. */
-private const val SPOILER_TAG = "spoiler"
+internal const val SPOILER_TAG = "spoiler"
 
 /** Text sits in the middle of its line box, so lines keep an even rhythm whatever they contain. */
 private val CENTERED = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
@@ -389,7 +388,7 @@ private fun StyledText(spans: List<Span>, base: TextStyle, jumbo: Boolean, edite
 
   // Slightly taller than the letters, but never taller than the line, which would push lines apart.
   val emojiSize = if (jumbo) 48.sp else base.fontSize * INLINE_EMOJI_SCALE
-  val inline = remember(spans, emojiSize, theme, base.lineHeight) { spanInlineContent(spans, emojiSize, theme, base.lineHeight) }
+  val inline = spanInlineContent(spans, emojiSize, theme, base.lineHeight)
   val layout = remember { arrayOfNulls<TextLayoutResult>(1) }
   BasicText(
     text = text,
@@ -398,9 +397,9 @@ private fun StyledText(spans: List<Span>, base: TextStyle, jumbo: Boolean, edite
     maxLines = maxLines,
     overflow = if (maxLines == Int.MAX_VALUE) TextOverflow.Clip else TextOverflow.Ellipsis,
     onTextLayout = { layout[0] = it },
-    modifier = Modifier.holdsLink { position ->
-      layout[0]?.let { heldLinkAt(text, it, position, with(density) { HELD_LINK_SLOP.toPx() }) }
-    },
+    modifier = Modifier
+      .holdsLink { position -> layout[0]?.let { heldLinkAt(text, it, position, with(density) { HELD_LINK_SLOP.toPx() }) } }
+      .emojiTaps(text, { layout[0] }) { if (it == SPOILER_TAG) spoilersRevealed = true else actions.onLinkPress(it) },
   )
 }
 
@@ -412,13 +411,18 @@ private fun inlineCodeLink(code: String) = "${Links.SCHEME}${LinkKind.INLINE_COD
  * leaves to the message.
  */
 private fun heldLinkAt(text: AnnotatedString, layout: TextLayoutResult, position: Offset, slop: Float): String? {
+  val tag = emojiLinkAt(text, layout, position) ?: textLinkAt(text, layout, position, slop)
+  return tag?.takeUnless { it == SPOILER_TAG || it.startsWith("${Links.SCHEME}${LinkKind.INLINE_CODE}/") }
+}
+
+/** Returns the tag of the text link under [position], within [slop] of its character. */
+private fun textLinkAt(text: AnnotatedString, layout: TextLayoutResult, position: Offset, slop: Float): String? {
   // getOffsetForPosition returns the text length past the last character, which getBoundingBox rejects.
   val length = layout.layoutInput.text.length
   if (length == 0) return null
   val offset = layout.getOffsetForPosition(position).coerceAtMost(length - 1)
   if (!layout.getBoundingBox(offset).inflate(slop).contains(position)) return null
-  val tag = text.getLinkAnnotations(offset, offset + 1).firstNotNullOfOrNull { (it.item as? LinkAnnotation.Clickable)?.tag }
-  return tag?.takeUnless { it == SPOILER_TAG || it.startsWith("${Links.SCHEME}${LinkKind.INLINE_CODE}/") }
+  return text.getLinkAnnotations(offset, offset + 1).firstNotNullOfOrNull { (it.item as? LinkAnnotation.Clickable)?.tag }
 }
 
 /** How far around a character a finger still holds it. */
@@ -428,6 +432,7 @@ private val HELD_LINK_SLOP = 8.dp
  * The spans of a message as styled text: mentions, spoilers, links, emoji placeholders, inline markup.
  * Shared by the message body and the reply preview.
  * Links and hidden spoilers are tappable via `onLink` and `onSpoiler`, unless null. Then the owner takes the taps.
+ * Emoji links and hidden spoiler emoji take their taps through [emojiTaps] on the text.
  */
 internal fun buildSpanText(
   spans: List<Span>,
@@ -447,14 +452,13 @@ internal fun buildSpanText(
       // A hidden spoiler covers emoji with a plain block; tapping it reveals the whole message part.
       if (hidden) {
         if (onSpoiler != null) {
-          withLink(LinkAnnotation.Clickable(SPOILER_TAG) { onSpoiler() }) { appendPlaceholder(SPOILER_EMOJI, span.text) }
+          appendEmojiLink(SPOILER_EMOJI, span.text, SPOILER_TAG)
         } else {
           appendPlaceholder(SPOILER_EMOJI, span.text)
         }
       } else if (span.link != null && onLink != null) {
         // A tapped emoji opens its info sheet (MessageEmojiActionSheet), or the link it is part of.
-        val url = span.link
-        withLink(LinkAnnotation.Clickable(url) { onLink(url) }) { appendPlaceholder(span.emoji, span.text) }
+        appendEmojiLink(span.emoji, span.text, span.link)
       } else {
         appendPlaceholder(span.emoji, span.text)
       }
