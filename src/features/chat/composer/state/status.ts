@@ -79,10 +79,14 @@ export function useSlowmode(channelId: string): number {
     const bypass = useCanBypassSlowmode(channelId)
     const lastSent = useLastSent(channelId)
     const [now, setNow] = useState(Date.now())
+    // `now` is stale until the first tick after a send: capped at the rate, never more than a full cooldown.
     const remaining =
         !rate || bypass || lastSent === undefined
             ? 0
-            : Math.max(0, Math.ceil((lastSent + rate * 1000 - now) / 1000))
+            : Math.min(
+                  rate,
+                  Math.max(0, Math.ceil((lastSent + rate * 1000 - now) / 1000)),
+              )
     useEffect(() => {
         if (remaining === 0) return
         const timer = setInterval(() => setNow(Date.now()), 1000)
