@@ -134,8 +134,8 @@ export interface ChannelMessages {
      * `jumpToPresent` needs no request. Absent when they were never loaded.
      */
     present?: { messages: Message[]; hasMore: boolean }
-    /** The blocked or ignored messages group shown open, by its oldest message (revealedMessageId). One at a time. */
-    revealedId?: string
+    /** The blocked or ignored messages groups shown open, each by a message in it (revealedMessageId). */
+    revealedIds?: string[]
 }
 
 export interface MessagesState {
@@ -161,8 +161,8 @@ export interface MessagePreview {
     /** Older and newer history may exist on the server: the preview pages through it like the chat does. */
     hasMore: boolean
     hasMoreAfter: boolean
-    /** The blocked or ignored messages group shown open, by its oldest message (revealedMessageId). One at a time. */
-    revealedId?: string
+    /** The blocked or ignored messages groups shown open, each by a message in it (revealedMessageId). */
+    revealedIds?: string[]
     /** 'missing': the message is gone or cannot be read. */
     error?: 'missing' | 'failed'
 }

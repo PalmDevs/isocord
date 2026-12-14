@@ -398,27 +398,37 @@ export const messagesStore = defineStore(
                 .reverse()
                 .find(message => !ids.has(message.id))?.id
         }
+        const nextRevealsAfterDelete = (
+            messages: Message[],
+            revealed: string[] | undefined,
+            ids: Set<string>,
+        ): string[] | undefined =>
+            revealed?.some(id => ids.has(id))
+                ? revealed.flatMap(
+                      id => nextRevealAfterDelete(messages, id, ids) ?? [],
+                  )
+                : revealed
         const passReveal = (channelId: string, ids: Set<string>) =>
             store.setState(state => {
                 const channel = state.channels[channelId]
-                const nextChannelReveal = nextRevealAfterDelete(
+                const nextChannelReveal = nextRevealsAfterDelete(
                     channel?.messages ?? [],
-                    channel?.revealedId,
+                    channel?.revealedIds,
                     ids,
                 )
                 const shown =
                     state.preview?.channelId === channelId
                         ? state.preview
                         : undefined
-                const nextPreviewReveal = nextRevealAfterDelete(
+                const nextPreviewReveal = nextRevealsAfterDelete(
                     shown?.messages ?? [],
-                    shown?.revealedId,
+                    shown?.revealedIds,
                     ids,
                 )
                 const channelChanged =
-                    channel && nextChannelReveal !== channel.revealedId
+                    channel && nextChannelReveal !== channel.revealedIds
                 const previewChanged =
-                    shown && nextPreviewReveal !== shown.revealedId
+                    shown && nextPreviewReveal !== shown.revealedIds
                 if (!channelChanged && !previewChanged) return state
                 return {
                     ...(channelChanged
@@ -427,7 +437,7 @@ export const messagesStore = defineStore(
                                   ...state.channels,
                                   [channelId]: {
                                       ...channel,
-                                      revealedId: nextChannelReveal,
+                                      revealedIds: nextChannelReveal,
                                   },
                               },
                           }
@@ -436,7 +446,7 @@ export const messagesStore = defineStore(
                         ? {
                               preview: {
                                   ...shown,
-                                  revealedId: nextPreviewReveal,
+                                  revealedIds: nextPreviewReveal,
                               },
                           }
                         : {}),
@@ -566,15 +576,16 @@ function editChannel(
     })
 }
 
-/** MessageActionCreators.revealMessage: opens a blocked or ignored messages group, or closes it when open. */
+/**
+ * MessageActionCreators.revealMessage: opens a blocked or ignored messages group, or closes it when open. Several
+ * groups can be open at once. `groupIds` are the ids that opened the group, or its oldest message when closed.
+ */
 export function toggleRevealed(
     session: Session,
     channelId: string,
-    groupId: string,
+    groupIds: string[],
 ): void {
-    setRevealed(session, channelId, id =>
-        id === groupId ? undefined : groupId,
-    )
+    setRevealed(session, channelId, ids => toggleReveal(ids, groupIds))
 }
 
 /** MessageStore MESSAGE_REVEAL: opens the blocked or ignored messages group that holds a message, for a jump. */
@@ -583,31 +594,54 @@ export function revealMessage(
     channelId: string,
     messageId: string,
 ): void {
-    setRevealed(session, channelId, () => messageId)
+    setRevealed(session, channelId, ids => addReveal(ids, messageId))
+}
+
+/** Closes a group opened by any of `groupIds`, or opens it by the first. */
+function toggleReveal(
+    revealed: string[] | undefined,
+    groupIds: string[],
+): string[] | undefined {
+    const kept = revealed?.filter(id => !groupIds.includes(id))
+    if (kept && kept.length < (revealed?.length ?? 0)) return kept
+    const [opener] = groupIds
+    return opener ? addReveal(revealed, opener) : revealed
+}
+
+function addReveal(
+    revealed: string[] | undefined,
+    messageId: string,
+): string[] {
+    return revealed?.includes(messageId)
+        ? revealed
+        : [...(revealed ?? []), messageId]
 }
 
 function setRevealed(
     session: Session,
     channelId: string,
-    next: (revealedId: string | undefined) => string | undefined,
+    next: (revealedIds: string[] | undefined) => string[] | undefined,
 ): void {
     session.get(messagesStore).setState(state => {
         const channel = state.channels[channelId]
         if (!channel) return state
-        const revealedId = next(channel.revealedId)
-        if (revealedId === channel.revealedId) return state
+        const revealedIds = next(channel.revealedIds)
+        if (revealedIds === channel.revealedIds) return state
         return {
             channels: {
                 ...state.channels,
-                [channelId]: { ...channel, revealedId },
+                [channelId]: { ...channel, revealedIds },
             },
         }
     })
 }
 
 /** MessageActionCreators.revealMessage: opens a blocked or ignored messages group in the preview, or closes it. */
-export function togglePreviewRevealed(session: Session, groupId: string): void {
-    setPreviewRevealed(session, id => (id === groupId ? undefined : groupId))
+export function togglePreviewRevealed(
+    session: Session,
+    groupIds: string[],
+): void {
+    setPreviewRevealed(session, ids => toggleReveal(ids, groupIds))
 }
 
 /** MessageStore MESSAGE_REVEAL: opens the blocked or ignored messages group that holds a message in the preview. */
@@ -615,19 +649,19 @@ export function revealPreviewMessage(
     session: Session,
     messageId: string,
 ): void {
-    setPreviewRevealed(session, () => messageId)
+    setPreviewRevealed(session, ids => addReveal(ids, messageId))
 }
 
 function setPreviewRevealed(
     session: Session,
-    next: (revealedId: string | undefined) => string | undefined,
+    next: (revealedIds: string[] | undefined) => string[] | undefined,
 ): void {
     session.get(messagesStore).setState(state => {
         const preview = state.preview
         if (!preview) return state
-        const revealedId = next(preview.revealedId)
-        if (revealedId === preview.revealedId) return state
-        return { preview: { ...preview, revealedId } }
+        const revealedIds = next(preview.revealedIds)
+        if (revealedIds === preview.revealedIds) return state
+        return { preview: { ...preview, revealedIds } }
     })
 }
 

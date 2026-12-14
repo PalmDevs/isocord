@@ -118,7 +118,7 @@ export type ChatLink =
       }
     /** "Dismiss message" under an ephemeral message (bindDismissMessage). */
     | { kind: 'dismiss'; messageId: string }
-    | { kind: 'reveal'; groupId: string }
+    | { kind: 'reveal'; groupIds: string[] }
     /** An invite card or its Join button (handleTapInviteEmbed, handleTapInviteEmbedAccept). */
     | { kind: 'inviteEmbed'; code: string }
     /** A button or select of a message, by its component id (handleTapButtonActionComponent, handleTapSelectActionComponent). */
@@ -244,8 +244,9 @@ export const chatLink = {
         `${linkScheme}${jsKind.poll}/${messageId}/${action}${answerId === undefined ? '' : `/${answerId}`}`,
     dismiss: (messageId: string) =>
         `${linkScheme}${jsKind.dismiss}/${messageId}`,
-    /** A blocked or ignored messages group, by its oldest message. */
-    reveal: (groupId: string) => `${linkScheme}${jsKind.reveal}/${groupId}`,
+    /** A blocked or ignored messages group, by the ids that opened it or its oldest message. */
+    reveal: (groupIds: string[]) =>
+        `${linkScheme}${jsKind.reveal}/${groupIds.join('/')}`,
     /** An invite card, by its invite code. */
     inviteEmbed: (code: string) => `${linkScheme}${jsKind.inviteEmbed}/${code}`,
     /** A message's button or select, by its component id (`childPath`). */
@@ -495,7 +496,8 @@ export function parseChatLink(url: string): ChatLink | undefined {
         case jsKind.dismiss:
             return first ? { kind: 'dismiss', messageId: first } : undefined
         case jsKind.reveal:
-            return first ? { kind: 'reveal', groupId: first } : undefined
+            // <messageId>[/<messageId>...]
+            return first ? { kind: 'reveal', groupIds: parts } : undefined
         case jsKind.inviteEmbed:
             return first ? { kind: 'inviteEmbed', code: first } : undefined
         case jsKind.component:

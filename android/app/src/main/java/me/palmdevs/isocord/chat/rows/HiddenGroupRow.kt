@@ -8,12 +8,17 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -23,16 +28,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.palmdevs.isocord.R
 import me.palmdevs.isocord.chat.chatPress
 import me.palmdevs.isocord.chat.list.ChatRowChanges
 import me.palmdevs.isocord.chat.list.RowMotion
 import me.palmdevs.isocord.chat.list.LocalChatActions
 import me.palmdevs.isocord.chat.list.LocalChatFonts
 import me.palmdevs.isocord.chat.list.LocalChatTheme
+import me.palmdevs.isocord.chat.media.cachedPainter
 
 // BlockedGroupDelegateKt.setupLayout's side margins, and the open group's corner radius.
 private val GROUP_MARGIN = 8.dp
@@ -43,6 +52,10 @@ private val LABEL_START = 14.dp
 private val LABEL_PADDING = 8.dp
 private val LABEL_HEIGHT = 34.dp
 
+// The label's text size, which the eye-slash icon before it matches.
+private val LABEL_SIZE = 14.sp
+private val ICON_GAP = 8.dp
+
 // BlockedMessageGroupView's VerticalSpacingItemDecoration under the messages.
 private val MESSAGES_BOTTOM = 16.dp
 
@@ -52,7 +65,7 @@ private const val REVEAL_MS = REACTIONS_RESIZE_MS
 private val HIDDEN_BACKGROUND_OPACITY = 0.25f
 
 /**
- * BlockedMessageGroupView: "N blocked messages" in a muted label. A tap opens the messages under it on a filled,
+ * BlockedMessageGroupView: "N blocked messages" in a muted label, after an eye-slash icon. A tap opens the messages under it on a filled,
  * rounded background. Opening and closing animate the height, the fill and the messages' fade.
  */
 @Composable
@@ -83,16 +96,25 @@ fun HiddenGroupRow(row: ChatRow.HiddenGroup) {
         .padding(start = LABEL_PADDING, end = LABEL_PADDING),
       contentAlignment = Alignment.Center,
     ) {
-      BasicText(
-        row.text,
-        style = TextStyle(
-          color = theme.hiddenGroupText,
-          fontFamily = fonts.sans,
-          fontWeight = FontWeight.SemiBold,
-          fontSize = 14.sp,
-          lineHeight = 18.sp,
-        ),
-      )
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Image(
+          painter = cachedPainter(R.drawable.ic_eye_slash),
+          contentDescription = null,
+          colorFilter = ColorFilter.tint(theme.hiddenGroupText),
+          modifier = Modifier.size(with(LocalDensity.current) { LABEL_SIZE.toDp() }),
+        )
+        Spacer(Modifier.width(ICON_GAP))
+        BasicText(
+          row.text,
+          style = TextStyle(
+            color = theme.hiddenGroupText,
+            fontFamily = fonts.sans,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = LABEL_SIZE,
+            lineHeight = 18.sp,
+          ),
+        )
+      }
     }
     AnimatedVisibility(
       visible = row.revealed,

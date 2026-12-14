@@ -80,7 +80,7 @@ interface LinkContext {
     /** Search lists: a tapped result or author line opens the result's preview. */
     openResult?: (channelId: string, messageId: string) => void
     /** Overrides `toggleRevealed` for a message preview, whose state is separate from the channel's. */
-    toggleRevealed?: (groupId: string) => void
+    toggleRevealed?: (groupIds: string[]) => void
     /** Whether links to other channels stack over the chat on screen. True by default. */
     stack?: boolean
 }
@@ -147,8 +147,9 @@ export function handleChatLink(url: string, context: LinkContext): void {
                 })
             return
         case 'reveal':
-            if (context.toggleRevealed) context.toggleRevealed(link.groupId)
-            else if (channelId) toggleRevealed(session, channelId, link.groupId)
+            if (context.toggleRevealed) context.toggleRevealed(link.groupIds)
+            else if (channelId)
+                toggleRevealed(session, channelId, link.groupIds)
             return
         case 'inviteEmbed':
             void tapInviteEmbed(session, link.code).then(target => {

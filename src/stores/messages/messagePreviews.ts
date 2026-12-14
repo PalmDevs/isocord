@@ -76,7 +76,7 @@ export async function loadPreview(
                     ? aroundEdges(messages, index)
                     : { hasMore: false, hasMoreAfter: false }),
                 ...(isBlockedOrIgnored(relationship)
-                    ? { revealedId: messageId }
+                    ? { revealedIds: [messageId] }
                     : {}),
                 error: target ? undefined : 'missing',
             },

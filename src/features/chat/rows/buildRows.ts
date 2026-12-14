@@ -938,6 +938,8 @@ const HIDDEN_REPLY_TEXT = {
 interface HiddenRun {
     row: HiddenGroupRow
     reason: HiddenReason
+    /** The revealed ids that open the group. */
+    openedBy: string[]
 }
 
 /**
@@ -949,7 +951,7 @@ function addHidden(
     run: HiddenRun | undefined,
     built: MessageRow | SystemRow,
     reason: HiddenReason,
-    revealedId: string | undefined,
+    revealedIds: string[] | undefined,
 ): HiddenRun {
     const current =
         run && run.reason === reason && rows.at(-1) === run.row
@@ -967,16 +969,16 @@ function addHidden(
     row.messages.push(built)
     row.key = `hidden-${built.id}`
     // Stays open when older history adds to the group and moves its key.
-    row.revealed ||= built.id === revealedId
-    // An open group toggles by the id it was opened with, so the tap closes it.
-    row.url = chatLink.reveal(
-        row.revealed && revealedId ? revealedId : built.id,
-    )
+    const openedBy = current?.openedBy ?? []
+    if (revealedIds?.includes(built.id)) openedBy.push(built.id)
+    row.revealed = openedBy.length > 0
+    // An open group toggles by the ids it was opened with, so the tap closes it.
+    row.url = chatLink.reveal(row.revealed ? openedBy : [built.id])
     const count = row.messages.length
     row.text = t(HIDDEN_TEXT[reason][count === 1 ? 'one' : 'other'], {
         count,
     })
-    return { row, reason }
+    return { row, reason, openedBy }
 }
 
 /** Turns a channel's loaded messages into renderer rows, newest first. */
@@ -1042,7 +1044,7 @@ export function* buildRowsIncrementally(
         )
         const reason = context.hiddenReason?.(message.author.id)
         if (reason)
-            hidden = addHidden(rows, hidden, built, reason, state.revealedId)
+            hidden = addHidden(rows, hidden, built, reason, state.revealedIds)
         else rows.push(built)
         addDividers(message, date, older, olderDate)
         yield
