@@ -322,8 +322,14 @@ export function Suggestions({
         length: suggestion.end - suggestion.start,
     }
 
+    // The text the rows were made from. A second fast tap lands after the first replacement is reported but before
+    // the rows re-render, and would replace the same range of the new text. The native input drops an earlier one
+    // by its stale editId.
+    const text = useComposerState(state => state.text)
+    const stale = () => composer.getText() !== text
+
     const pickSticker = (sticker: Sticker) => {
-        if (!range) return
+        if (!range || stale()) return
         composer.replaceRange(range, '')
         void composer.sendSticker(sticker).then(ok => {
             if (ok) recordStickerUsage(session, sticker)
@@ -332,7 +338,7 @@ export function Suggestions({
     }
 
     const pick = (item: Item) => {
-        if (!range) return
+        if (!range || stale()) return
         switch (item.kind) {
             case 'emoji':
                 recordEmojiUsage(session, item.emoji)
