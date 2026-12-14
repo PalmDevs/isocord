@@ -107,6 +107,8 @@ export interface RowContext {
     swipeActions?: (message: Message) => MessageRow['swipe']
     /** Called with each mentioned or linked channel the client does not hold, so it can be fetched. */
     onUnknownChannel?: (channelId: string) => void
+    /** Called with each mentioned user the client does not hold, so it can be fetched. */
+    onUnknownUser?: (userId: string) => void
     /** The active threads, by id (ActiveThreadsStore), for thread cards. */
     threads?: Record<string, Channel>
     /** The newest message of each active thread, by thread id (ThreadMessageStore). */
@@ -364,16 +366,18 @@ export interface MentionSource {
     users: Record<string, User>
     channels: Record<string, Channel>
     onUnknownChannel?: (id: string) => void
+    onUnknownUser?: (id: string) => void
 }
 
 /** Returns the names, colours and icons mentions are drawn with, in the message list and in the composer. */
 export function mentionResolver(source: MentionSource): MentionResolver {
     const { guild, members, users } = source
     return {
-        user: id =>
-            users[id]
-                ? (members?.[id]?.nick ?? displayName(users[id]))
-                : undefined,
+        user: id => {
+            const user = users[id]
+            if (!user) source.onUnknownUser?.(id)
+            return user ? (members?.[id]?.nick ?? displayName(user)) : undefined
+        },
         role: id => {
             const role = guild?.roles[id]
             return guild && role?.name

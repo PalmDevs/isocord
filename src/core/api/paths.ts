@@ -148,6 +148,8 @@ export const Endpoint = {
         `/guilds/${guildId}/member-verification`,
     /** GUILD_MEMBER_REQUEST_TO_JOIN: PUT sends the form's answers. */
     guildJoinRequest: (guildId: string) => `/guilds/${guildId}/requests/@me`,
+    /** USER: a user by id. */
+    user: (userId: string) => `/users/${userId}`,
     /** USER_PROFILE. */
     userProfile: (userId: string) => `/users/${userId}/profile`,
     /** APPLICATIONS_PUBLIC: public details of applications, by `application_ids`. */

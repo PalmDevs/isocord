@@ -10,6 +10,7 @@ import { channelsStore } from '../../stores/channels/channels'
 import { loadLinkedChannels } from '../../stores/channels/linkedChannels'
 import { guildsStore } from '../../stores/guilds'
 import { membersStore, requestMembers } from '../../stores/members'
+import { loadMentionedUsers } from '../../stores/mentionedUsers'
 import {
     clearPreview,
     loadPreview,
@@ -125,8 +126,9 @@ export function ChatPreview({
     }, [session, guildId, loaded])
 
     // useMemo: the compiler skips this component (the module-level scrollNonce), as it does ChatPanelContent.
-    const { rowsJson, unknownChannels } = useMemo(() => {
+    const { rowsJson, unknownChannels, unknownUsers } = useMemo(() => {
         const unknownChannels = new Set<string>()
+        const unknownUsers = new Set<string>()
         const rowsJson = encodeRows(
             buildRows(
                 // A window that pages both ways, like a jumped-to chat: loading rows at the ends that have more.
@@ -135,7 +137,7 @@ export function ChatPreview({
                           messages: loaded,
                           hasMore: preview.hasMore,
                           hasMoreAfter: preview.hasMoreAfter,
-                          revealedId: preview.revealedId,
+                          revealedIds: preview.revealedIds,
                           loading: false,
                           error: false,
                       }
@@ -149,12 +151,13 @@ export function ChatPreview({
                     channel,
                     canReact: message => canReact(session, message),
                     onUnknownChannel: id => unknownChannels.add(id),
+                    onUnknownUser: id => unknownUsers.add(id),
                     hiddenReason: userId =>
                         hiddenReasonOf(relationships[userId]),
                 },
             ),
         )
-        return { rowsJson, unknownChannels }
+        return { rowsJson, unknownChannels, unknownUsers }
     }, [
         preview,
         loaded,
@@ -166,11 +169,11 @@ export function ChatPreview({
         channel,
         relationships,
     ])
-    // A fetched channel lands in the channels store, which rebuilds the rows.
-    useEffect(
-        () => loadLinkedChannels(session, unknownChannels),
-        [session, unknownChannels],
-    )
+    // A fetched channel or user lands in its store, which rebuilds the rows.
+    useEffect(() => {
+        loadLinkedChannels(session, unknownChannels)
+        loadMentionedUsers(session, unknownUsers)
+    }, [session, unknownChannels, unknownUsers])
     const themeJson = useChatTheme()
 
     const openLink = (url: string) =>
@@ -179,7 +182,8 @@ export function ChatPreview({
             channelId,
             openChannel: onJump,
             scrollToMessage: scrollTo,
-            toggleRevealed: groupId => togglePreviewRevealed(session, groupId),
+            toggleRevealed: groupIds =>
+                togglePreviewRevealed(session, groupIds),
             stack: false,
         })
     return (

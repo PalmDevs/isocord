@@ -65,10 +65,18 @@ const IDLE_ROW_MARGIN_MS = 3
 export const dmRecipientId = (channel: Channel | undefined) =>
     channel?.type === ChannelType.DM ? channel.recipient_ids?.[0] : undefined
 
-function rowContext(
-    inputs: ChatRowInputs,
-    unknownChannels: Set<string>,
-): RowContext {
+/** The ids the rows mention that the client does not hold, to fetch after the build. */
+interface UnknownIds {
+    channels: Set<string>
+    users: Set<string>
+}
+
+const noUnknownIds = (): UnknownIds => ({
+    channels: new Set(),
+    users: new Set(),
+})
+
+function rowContext(inputs: ChatRowInputs, unknown: UnknownIds): RowContext {
     const { session, channel, swipeOpensDetails, relationships, call } = inputs
     return {
         ...inputs,
@@ -78,7 +86,8 @@ function rowContext(
         swipeActions: swipeOpensDetails
             ? undefined
             : messageSwipeActions(session, channel),
-        onUnknownChannel: id => unknownChannels.add(id),
+        onUnknownChannel: id => unknown.channels.add(id),
+        onUnknownUser: id => unknown.users.add(id),
         // The store changes after the build, not while React renders it.
         resolveInvite: code =>
             queueMicrotask(() => void resolveInvite(session, code)),
@@ -89,9 +98,9 @@ function rowContext(
 /** Encodes the chat's rows. Message rows built before, by the chat or `prepareChatRows`, are reused. */
 export function chatRowsFor(inputs: ChatRowInputs) {
     return traced('js:chat:build-rows', () => {
-        const unknownChannels = new Set<string>()
+        const unknown = noUnknownIds()
         const json = encodeRows(
-            buildRows(inputs.messages, rowContext(inputs, unknownChannels)),
+            buildRows(inputs.messages, rowContext(inputs, unknown)),
         )
         // The soonest time a shown poll's label changes or it ends.
         const pollChange = Math.min(
@@ -101,7 +110,7 @@ export function chatRowsFor(inputs: ChatRowInputs) {
                     : Infinity,
             ),
         )
-        return { json, unknownChannels, pollChange }
+        return { json, unknown, pollChange }
     })
 }
 
@@ -190,7 +199,7 @@ export function prepareChatRows(
             built = inputs.messages
             work = buildRowsIncrementally(
                 inputs.messages,
-                rowContext(inputs, new Set()),
+                rowContext(inputs, noUnknownIds()),
             )
         }
         const generator = work

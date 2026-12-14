@@ -48,6 +48,7 @@ interface Entry {
     scalars: unknown[]
     reads: Read[]
     unknownChannels: string[]
+    unknownUsers: string[]
     row: ChatRow
 }
 
@@ -101,11 +102,16 @@ export function rowMemo(context: RowContext) {
     const scalars = scalarsOf(context)
     let reads: Read[] = []
     let unknownChannels: string[] = []
+    let unknownUsers: string[] = []
     const tracked: RowContext = {
         ...context,
         onUnknownChannel: id => {
             unknownChannels.push(id)
             context.onUnknownChannel?.(id)
+        },
+        onUnknownUser: id => {
+            unknownUsers.push(id)
+            context.onUnknownUser?.(id)
         },
     }
     const record = (source: Source, key: unknown, value: unknown) => {
@@ -155,10 +161,12 @@ export function rowMemo(context: RowContext) {
         ) {
             for (const id of entry.unknownChannels)
                 context.onUnknownChannel?.(id)
+            for (const id of entry.unknownUsers) context.onUnknownUser?.(id)
             return entry.row as T
         }
         reads = []
         unknownChannels = []
+        unknownUsers = []
         const built = build()
         const line = JSON.stringify(built)
         lines.set(built, line)
@@ -170,6 +178,7 @@ export function rowMemo(context: RowContext) {
                 scalars,
                 reads,
                 unknownChannels,
+                unknownUsers,
                 row: built,
             })
         return built

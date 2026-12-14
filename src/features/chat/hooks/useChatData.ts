@@ -11,6 +11,7 @@ import { guildsStore } from '../../../stores/guilds'
 import { invitesStore } from '../../../stores/invites'
 import { subscribeToGuild } from '../../../stores/memberList'
 import { membersStore, requestMembers } from '../../../stores/members'
+import { loadMentionedUsers } from '../../../stores/mentionedUsers'
 import { messagesStore } from '../../../stores/messages/messages'
 import {
     loadMessages,
@@ -158,7 +159,7 @@ export function useChatRows({
     )
     // Keeps its identity: a JSON string prop of the native view.
     // A change elsewhere in these maps rebuilds cheaply: unchanged message rows are reused (rowMemo).
-    const { json, unknownChannels, pollChange } = useMemo(
+    const { json, unknown, pollChange } = useMemo(
         () =>
             chatRowsFor({
                 messages,
@@ -209,10 +210,10 @@ export function useChatRows({
     useEffect(() => {
         if (Number.isFinite(pollChange)) refreshPollsAt(session, pollChange)
     }, [session, pollChange])
-    // A fetched channel lands in the channels store, which rebuilds the rows.
-    useEffect(
-        () => loadLinkedChannels(session, unknownChannels),
-        [session, unknownChannels],
-    )
+    // A fetched channel or user lands in its store, which rebuilds the rows.
+    useEffect(() => {
+        loadLinkedChannels(session, unknown.channels)
+        loadMentionedUsers(session, unknown.users)
+    }, [session, unknown])
     return json
 }

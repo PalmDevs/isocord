@@ -1,4 +1,4 @@
-import { showAlert } from '../../design/components/modals/showAlert'
+import { logger } from '../../core/log'
 import { showToast } from '../../design/components/overlays/toastStore'
 import { openActionSheet } from '../../design/components/sheets/sheetStore'
 import { t } from '../../i18n'
@@ -6,7 +6,7 @@ import { channelsStore } from '../../stores/channels/channels'
 import { guildsStore } from '../../stores/guilds'
 import { membersStore } from '../../stores/members'
 import { findMessage, messagesStore } from '../../stores/messages/messages'
-import { displayName, usersStore } from '../../stores/users'
+import { displayName, fetchUser, usersStore } from '../../stores/users'
 import { openProfileSheet } from '../userProfile/openProfileSheet'
 import { authorStyle } from './author'
 import { TempGuildInfoSheet } from './TempGuildInfoSheet'
@@ -14,6 +14,8 @@ import type { Session } from '../../core/session'
 import type { User } from '../../stores/users'
 import type { ComposerApi } from './composer'
 import type { HeaderPart } from './headerParts'
+
+const log = logger('HeaderActions')
 
 interface HeaderContext {
     session: Session
@@ -84,25 +86,22 @@ export function handleHeaderPress(
 }
 
 /**
- * Opens the profile sheet of a mentioned user. Like the reference, a user we have no record of gets an
- * "unknown user" alert instead.
+ * Opens the profile sheet of a mentioned user. A user we have no record of is fetched first (UserActionCreators.getUser),
+ * then the sheet opens. The reference shows an "unknown user" alert instead.
  */
 export function openUserProfile(
     session: Session,
     userId: string,
     guildId?: string,
 ): void {
-    const user = session.get(usersStore).getState().users[userId]
-    if (!user) {
-        showAlert({
-            key: 'unknown-user',
-            title: t('chat.mention.unknownUser.title'),
-            content: t('chat.mention.unknownUser.body'),
-            confirmText: t('chat.mention.unknownUser.confirm'),
-        })
+    if (session.get(usersStore).getState().users[userId]) {
+        openProfileSheet(session, userId, guildId)
         return
     }
-    openProfileSheet(session, userId, guildId)
+    fetchUser(session, userId).then(
+        () => openProfileSheet(session, userId, guildId),
+        error => log.warn(`Could not load user: ${error}`),
+    )
 }
 
 /** Opens the server of a user's server tag (GuildTag press). Nothing for a user without one. */

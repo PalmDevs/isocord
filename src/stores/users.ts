@@ -1,6 +1,8 @@
 import { createStore } from 'zustand/vanilla'
 import { updateAccount } from '../core/accounts'
+import { Endpoint } from '../core/api/paths'
 import { defineStore } from '../core/session'
+import type { Session } from '../core/session'
 
 export interface User {
     id: string
@@ -151,3 +153,13 @@ export const usersStore = defineStore(
         }),
     },
 )
+
+/** UserActionCreators.getUser: fetches a user by id and adds it to the store. */
+export async function fetchUser(
+    session: Session,
+    userId: string,
+): Promise<User> {
+    const user = await session.rest.get<User>(Endpoint.user(userId))
+    session.get(usersStore).getState().upsert([user])
+    return user
+}
