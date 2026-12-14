@@ -43,6 +43,7 @@ import { useComposer, useComposerState } from '../state/useComposer'
 import { toast } from '../toast'
 import { useSteadyRows } from './useSteadyRows'
 import type { ReactNode } from 'react'
+import type { SharedValue } from 'react-native-reanimated'
 import type { User } from '../../../../stores/users'
 import type { SearchEmoji, Sticker } from '../../../expressions'
 import type { Item, Suggestion } from './search'
@@ -285,16 +286,19 @@ function AutocompleteBox({
 /**
  * Renders the autocomplete for `:emoji`, `@` mentions and `#` channels, and the emoji bar for the plain word typed.
  * Both float over the chat, down to `listAnchor` and `barAnchor`: the tops of the accessories and of the card.
- * `suggestion` comes from useSuggestion, which the composer also reads to hide typing.
+ * The bar sits `barLift` higher, above the typing row.
+ * `suggestion` comes from useSuggestion.
  */
 export function Suggestions({
     suggestion,
     listAnchor,
     barAnchor,
+    lift,
 }: {
     suggestion: Suggestion | null
     listAnchor: number
     barAnchor: number
+    lift: SharedValue<number>
 }) {
     const session = useSession()
     const composer = useComposer()
@@ -403,12 +407,18 @@ export function Suggestions({
             mobile.CHAT_INPUT_FLOATING_ACCESSORY_BORDER_WIDTH
     // getEmojiEntranceKey: a new set of emojis springs in again.
     const barKey = bar?.map(item => item.key).join(',')
+    const listLayer = useAnimatedStyle(() => ({
+        height: listAnchor - lift.get(),
+    }))
+    const barLayer = useAnimatedStyle(() => ({
+        height: barAnchor - lift.get(),
+    }))
 
     return (
         <>
-            <View
+            <Animated.View
                 pointerEvents="box-none"
-                style={[styles.layer, { height: listAnchor }]}
+                style={[styles.layer, listLayer]}
             >
                 <AutocompleteBox height={listHeight}>
                     {list && query === undefined && (
@@ -505,10 +515,10 @@ export function Suggestions({
                         </>
                     )}
                 </AutocompleteBox>
-            </View>
-            <View
+            </Animated.View>
+            <Animated.View
                 pointerEvents="box-none"
-                style={[styles.layer, { height: barAnchor }]}
+                style={[styles.layer, barLayer]}
             >
                 {/* EmojiSuggestionBarSmallAnimated: its opacity follows the room it takes (useSuggestionBarHeight,
                     SUGGESTION_BAR_HEIGHT_TIMING: 250 ms with the standard easing), so it fades in and out over it. */}
@@ -546,7 +556,7 @@ export function Suggestions({
                         )}
                     </Animated.View>
                 )}
-            </View>
+            </Animated.View>
         </>
     )
 }

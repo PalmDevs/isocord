@@ -1,10 +1,6 @@
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
-import Animated, {
-    useAnimatedStyle,
-    useSharedValue,
-    withSpring,
-} from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import { scheduleOnRN } from 'react-native-worklets'
 import { Ellipsis } from '../../../design/components/Ellipsis'
@@ -32,6 +28,7 @@ const TYPING_SPRING = { ...typingInsetSpring, overshootClamping: true } as const
  * The names stay until it is gone.
  *
  * `progress` (0 hidden, 1 shown) is shared with the composer, which fades its scrim out as this one fades in.
+ * `height` is the row's measured height, 0 until the first layout. The composer lifts the emoji bar by it.
  * The height goes to the composer state while shown, so the chat list makes room.
  */
 export function TypingIndicator({
@@ -39,11 +36,13 @@ export function TypingIndicator({
     userIds,
     visible,
     progress,
+    height,
 }: {
     channelId: string
     userIds: readonly string[]
     visible: boolean
     progress: SharedValue<number>
+    height: SharedValue<number>
 }) {
     const { theme } = useUnistyles()
     const { store } = useComposerInternals()
@@ -51,8 +50,6 @@ export function TypingIndicator({
     const [shownIds, setShownIds] = useState(userIds)
     if (visible && !mounted) setMounted(true)
     if (visible && shownIds !== userIds) setShownIds(userIds)
-    // 0 until the first layout; hidden until then, as the reference is before it has measured itself.
-    const height = useSharedValue(0)
 
     useEffect(() => {
         if (!mounted) return
@@ -75,8 +72,9 @@ export function TypingIndicator({
         () => () => {
             store.setState({ typingInset: 0 })
             progress.set(0)
+            height.set(0)
         },
-        [store, progress],
+        [store, progress, height],
     )
 
     const slide = useAnimatedStyle(() => ({

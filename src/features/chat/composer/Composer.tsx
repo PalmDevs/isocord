@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
-import { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
+import {
+    useAnimatedStyle,
+    useDerivedValue,
+    useSharedValue,
+} from 'react-native-reanimated'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import { useTypingUserIds } from '../useTypingUserIds'
 import './builtins'
@@ -78,7 +82,8 @@ export function Composer({ inputReady }: { inputReady?: boolean }) {
     // useTypingUserIdsForDisplay(channel.id, 4): four names already read as "Several people".
     const typingUserIds = useTypingUserIds(channelId, 4)
     const slowmodeRate = useSlowmodeRate(channelId)
-    // hasTypingIndicatorContent: someone types or the channel has slowmode, and the autocomplete is not up.
+    // hasTypingIndicatorContent: someone types or the channel has slowmode.
+    // Differs from the reference, which hides it under the autocomplete. Suggestions rise above it instead.
     // Nobody types in a thread that does not exist yet; those typing, and the slowmode, are the channel's.
     // A forward's or a share's text is not the channel's either.
     const apart = useComposerState(
@@ -88,11 +93,14 @@ export function Composer({ inputReady }: { inputReady?: boolean }) {
     const channelGuard = useChatInputGuard(channelId)
     const guard = apart ? undefined : channelGuard
     const typing =
-        (typingUserIds.length > 0 || slowmodeRate > 0) &&
-        !suggestion &&
-        !apart &&
-        !guard
+        (typingUserIds.length > 0 || slowmodeRate > 0) && !apart && !guard
     const typingProgress = useSharedValue(0)
+    // 0 until the row's first layout. Hidden until then, as the reference is before it has measured itself.
+    const typingHeight = useSharedValue(0)
+    // The room the row takes as it springs, which the suggestions float above.
+    const typingLift = useDerivedValue(
+        () => typingHeight.get() * typingProgress.get(),
+    )
     const mobile = theme.modules.mobile
     const scrimGradient = mobile.CHAT_INPUT_FLOATING_SCRIM_GRADIENT_HEIGHT
     // The rows above the card (the media row, attachments) as they spring open. Deliberately differs from the
@@ -147,6 +155,7 @@ export function Composer({ inputReady }: { inputReady?: boolean }) {
                     userIds={typingUserIds}
                     visible={typing}
                     progress={typingProgress}
+                    height={typingHeight}
                 />
                 <View
                     collapsable={false}
@@ -207,6 +216,7 @@ export function Composer({ inputReady }: { inputReady?: boolean }) {
                     suggestion={suggestion}
                     listAnchor={containerTop + accessoriesTop}
                     barAnchor={containerTop + cardTop}
+                    lift={typingLift}
                 />
             )}
             <KeyboardArea channelId={channelId} />
