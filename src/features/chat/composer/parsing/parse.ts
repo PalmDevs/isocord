@@ -138,9 +138,10 @@ function scanTokens(text: string, context: ParseContext): Token[] {
             imageUrl: emojiUrl(m[3] ?? '', m[1] === 'a', 48),
         })
     }
-    // `:name:` of an emoji the user can use; `:name~N:` for one whose name is taken (EmojiDisambiguations).
+    // `:name:` of an emoji the user can use, also right after a word; `:name~N:` for one whose name is taken
+    // (EmojiDisambiguations).
     if (context.resolveEmoji && text.includes(':')) {
-        const short = /(?<![<\w]):(\w{2,32}(?:~\d+)?):/g
+        const short = /(?<!<\w?):(\w{2,32}(?:~\d+)?):/g
         for (let m = short.exec(text); m; m = short.exec(text)) {
             if (taken(m.index)) continue
             const found = context.resolveEmoji(m[1] ?? '')

@@ -536,7 +536,10 @@ function groupEmojis(
     return [...current, ...other, ...unicode]
 }
 
-/** The `:name` being typed at the end of the text, as the reference's autocomplete sees it. */
+/**
+ * The `:name` being typed at the end of the text, as the reference's autocomplete sees it. Not right after a word
+ * (`r:name`, `1:30`), as on desktop: a finished `:name:` there is still resolved on send.
+ */
 export function colonQueryAt(
     textBeforeCursor: string,
 ): { query: string; start: number } | null {

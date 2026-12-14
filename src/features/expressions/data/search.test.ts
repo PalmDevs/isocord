@@ -145,6 +145,12 @@ test('the colon autocomplete uses the same ranking', () => {
     ).toEqual(['cat_cry'])
 })
 
+test('the colon autocomplete stays closed right after a word, as on desktop', () => {
+    const ctx = context(['cat_cry', '1234'])
+    expect(emojiSuggestionsFor('r:cat', ctx)?.kind).not.toBe('colon')
+    expect(emojiSuggestionsFor('1:123', ctx)?.kind).not.toBe('colon')
+})
+
 test('the word bar finds a name by a run of its digits, from 2 digits on', () => {
     const ctx = context(['Mika67', 'Mika6', 'cat_67', 'six7'])
     const bar = emojiSuggestionsFor('67', ctx)

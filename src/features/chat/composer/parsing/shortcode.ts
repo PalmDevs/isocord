@@ -28,16 +28,21 @@ export const inRanges = (ranges: Array<[number, number]>, position: number) =>
 const NAME = '[^\\s:]+(?:::skin-tone-\\d)?'
 
 /**
+ * Not right after a digit or `<` (with one character): not a time like `12:30:` or the `:name:` of a written-out
+ * `<a:name:id>`. Right after a letter, as on desktop (`r:sob:`).
+ */
+const BOUNDARY = '(?<!\\d|<\\w?)'
+
+/**
  * The `:name:` that ends at `cursor`, just closed by typing its second colon, when `lookup` knows the name (our own
- * addition, not found in the reference's native ChatInput). Not inside code or a link, and not the `:name:`
- * of a written-out custom emoji or a time like `12:30:`.
+ * addition, not found in the reference's native ChatInput). Not inside code or a link.
  */
 export function typedShortcode(
     text: string,
     cursor: number,
     lookup: (name: string) => string | undefined,
 ): { location: number; length: number; text: string } | undefined {
-    const match = new RegExp(`(?<![<\\w:]):(${NAME}):$`).exec(
+    const match = new RegExp(`${BOUNDARY}(?<!:):(${NAME}):$`).exec(
         text.slice(0, cursor),
     )
     if (!match) return undefined
@@ -60,7 +65,7 @@ export function unicodeShortcodes(
     const found: Array<{ start: number; end: number; text: string }> = []
     if (!text.includes(':')) return found
     const literal = [...codeRanges(text), ...linkRanges(text)]
-    const pattern = new RegExp(`(?<![<\\w]):(${NAME}):`, 'g')
+    const pattern = new RegExp(`${BOUNDARY}:(${NAME}):`, 'g')
     for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
         const emoji = lookup(m[1] ?? '')
         if (!emoji || inRanges(literal, m.index)) continue

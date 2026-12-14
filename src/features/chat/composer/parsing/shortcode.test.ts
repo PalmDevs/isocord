@@ -30,6 +30,13 @@ test('a one character name converts when its closing colon is typed', () => {
     expect(typed('ok :x:')).toBe('ok ❌')
 })
 
+test('a name right after a letter converts, as on desktop', () => {
+    expect(typed('r:x:')).toBe('r❌')
+    expect(
+        unicodeShortcodes('r:x::o:', lookup).map(found => found.text),
+    ).toEqual(['❌', '⭕'])
+})
+
 test('names with a sign or digits convert', () => {
     expect(typed(':+1:')).toBe('👍')
     expect(typed(':-1:')).toBe('👎')
