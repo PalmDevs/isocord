@@ -12,7 +12,11 @@ import { attachmentRows } from '../media'
 import { componentRows } from '../messageComponents/componentRow'
 import { pollRow } from '../polls/pollRow'
 import { formatShortDate, formatTime, formatWeekday } from '../timestamp'
-import { ephemeralIndication, executedCommand } from './interaction'
+import {
+    ephemeralIndication,
+    executedCommand,
+    interactionStatus,
+} from './interaction'
 import type { Channel } from '../../../stores/channels/channels'
 import type { Guild } from '../../../stores/guilds'
 import type { MessagePoll } from '../../../stores/messages/messageTypes'
@@ -129,6 +133,7 @@ export function richParts(
     | 'forward'
     | 'executedCommand'
     | 'ephemeralIndication'
+    | 'interactionStatus'
 > {
     const m = message as RichMessage
     const parts: ReturnType<typeof richParts> = {}
@@ -203,6 +208,7 @@ export function richParts(
     }
 
     parts.executedCommand = executedCommand(m, helpers.author)
+    parts.interactionStatus = interactionStatus(m)
     if ((m.flags ?? 0) & MessageFlag.EPHEMERAL)
         parts.ephemeralIndication = ephemeralIndication(message.id)
     return parts

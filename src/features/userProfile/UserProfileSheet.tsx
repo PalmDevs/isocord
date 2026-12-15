@@ -29,10 +29,12 @@ const FULL_HEIGHT = Number.POSITIVE_INFINITY
 export function UserProfileSheet({
     userId,
     guildId: contextGuildId,
+    channelId,
     transform,
 }: {
     userId: string
     guildId?: string
+    channelId?: string
     /** Previews unsaved edits: the view drawn changes, and there is no more menu. */
     transform?: (view: ProfileView) => ProfileView
 }) {
@@ -85,6 +87,7 @@ export function UserProfileSheet({
                             <ProfileMoreButton
                                 view={view}
                                 contextGuildId={contextGuildId}
+                                channelId={channelId}
                                 onToggleServer={() =>
                                     setGuildId(
                                         guildId ? undefined : contextGuildId,
@@ -108,13 +111,15 @@ export function UserProfileSheet({
 function ProfileMoreButton({
     view,
     contextGuildId,
+    channelId,
     onToggleServer,
 }: {
     view: ProfileView
     contextGuildId: string | undefined
+    channelId: string | undefined
     onToggleServer: () => void
 }) {
-    const menu = useProfileMenu(view, onToggleServer, contextGuildId)
+    const menu = useProfileMenu(view, onToggleServer, contextGuildId, channelId)
     return (
         <ContextMenu items={menu} triggerOnLongPress={false}>
             {({ open }) => (

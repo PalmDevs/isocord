@@ -104,11 +104,15 @@ private fun MessageRowContent(row: ChatRow.Message, sendingAlpha: Modifier) {
   Column(
     modifier = Modifier
       .fillMaxWidth()
-      // Messages that mention the user are tinted and carry a bar down their leading edge.
+      // Messages that mention the user, or only the user sees, are tinted and carry a bar down their leading edge
+      // (RowGeneratorUtils.createBackgroundHighlight: the mention wins).
       .drawBehind {
         if (row.mentioned) {
           drawRect(theme.mentionedBackground)
           drawRect(theme.mentionedBar, size = Size(2.dp.toPx(), size.height))
+        } else if (row.ephemeralAppearance) {
+          drawRect(theme.ephemeralBackground)
+          drawRect(theme.ephemeralBar, size = Size(2.dp.toPx(), size.height))
         }
         // The message the composer replies to or edits (createChannelStream: isEditing for replyingMessageId and editing). Read here, so
         // only the rows it moves between redraw.
@@ -145,6 +149,7 @@ private fun MessageRowContent(row: ChatRow.Message, sendingAlpha: Modifier) {
       MessageReactions(row)
       // ThreadEmbedMessageAccessory: after the reactions.
       row.thread?.let { ThreadEmbedCard(it, Modifier.padding(top = 4.dp, bottom = 4.dp)) }
+      row.interactionStatus?.let { InteractionStatusLine(it) }
       row.ephemeralIndication?.let { EphemeralIndicationLine(it) }
       row.statusLabel?.let { label ->
         BasicText(

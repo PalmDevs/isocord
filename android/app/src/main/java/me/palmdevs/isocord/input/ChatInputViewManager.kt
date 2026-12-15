@@ -56,6 +56,9 @@ class ChatInputViewManager : SimpleViewManager<ChatInputView>(), IsocordChatInpu
   @ReactProp(name = "verticalInset", defaultFloat = 8f)
   override fun setVerticalInset(view: ChatInputView, value: Float) = view.setVerticalInsetDp(value)
 
+  @ReactProp(name = "submitKeyType")
+  override fun setSubmitKeyType(view: ChatInputView, value: String?) = view.setSubmitKeyTypeValue(value.orEmpty())
+
   @ReactProp(name = "showFormatMenu")
   override fun setShowFormatMenu(view: ChatInputView, value: Boolean) = view.setShowFormatMenu(value)
 
@@ -92,7 +95,7 @@ class ChatInputViewManager : SimpleViewManager<ChatInputView>(), IsocordChatInpu
   override fun getExportedCustomDirectEventTypeConstants(): Map<String, Any> =
     listOf(
       "ChangeContentSize", "EndBlur", "BeginFocus", "SelectionOrTextChange", "TextFlushed",
-      "PasteImage", "PasteCommand", "RequestSend", "SystemKeyboardUnavailable",
+      "PasteImage", "PasteCommand", "RequestSend", "SystemKeyboardUnavailable", "BackspaceEmpty",
     ).associate { "top$it" to mapOf("registrationName" to "on$it") }
 
   companion object {

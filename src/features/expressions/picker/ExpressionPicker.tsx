@@ -1,5 +1,5 @@
-import { memo, useDeferredValue, useState } from 'react'
-import { View } from 'react-native'
+import { memo, useDeferredValue, useRef, useState } from 'react'
+import { TextInput, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { useSession } from '../../../core/react'
 import { SearchField } from '../../../design/components/inputs/SearchField'
@@ -23,6 +23,7 @@ import { GifHeader, GifPicker } from './GifPicker'
 import { openGifActions } from './gifActionsSheet'
 import { StickerGrid } from './StickerGrid'
 import type { ReactNode } from 'react'
+import type { FocusEvent } from 'react-native'
 import type { ComposerSlotProps } from '../../chat/composer'
 import type { Gif } from '../gifs/providers'
 import type { SearchEmoji, Sticker } from '../index'
@@ -30,6 +31,9 @@ import type { GifView } from './GifPicker'
 
 const TAB_IDS = ['emoji', 'gifs', 'stickers'] as const
 type TabId = (typeof TAB_IDS)[number]
+
+/** How soon a focus given back may come again before it is let be (see onSearchFocus). */
+const REFOCUS_WINDOW_MS = 500
 
 /**
  * The `expression` panel of the composer's keyboard area (reference: `expression_picker/native/ExpressionPicker`).
@@ -45,7 +49,7 @@ export const ExpressionPicker = memo(function ExpressionPicker({
 }: ComposerSlotProps) {
     const session = useSession()
     const composer = useComposer()
-    const { active } = useComposerInternals()
+    const { active, store } = useComposerInternals()
     const open =
         useComposerState(state => state.panel === 'expression') && active
     const sheet = usePanelSheet()
@@ -80,8 +84,28 @@ export const ExpressionPicker = memo(function ExpressionPicker({
     } = composer
     const setQuery = (text: string) =>
         setQueries(current => ({ ...current, [tab]: text }))
+    // A touch on a search field arms its focus. Android also hands a field the focus of an input that goes away
+    // (a command's field as it is sent), closed panel or open: that focus is given back.
+    const touched = useRef(false)
+    const refusedAt = useRef(0)
+    const arm = () => {
+        touched.current = true
+    }
     // The keyboard that comes up for a search field must not close the panel it is in.
-    const onSearchFocus = () => {
+    const onSearchFocus = (event: FocusEvent) => {
+        const armed = touched.current
+        touched.current = false
+        if (!armed || store.getState().panel !== 'expression') {
+            // Out of touch mode (a hardware keyboard), a cleared focus goes back to the first field, maybe this one:
+            // refused once, it is left there rather than bounced between the two forever.
+            const now = Date.now()
+            if (now - refusedAt.current < REFOCUS_WINDOW_MS) return
+            refusedAt.current = now
+            const field = event.currentTarget
+            // New Architecture events carry the element. A bare tag only came from the old renderer.
+            if (typeof field !== 'number') TextInput.State.blurTextInput(field)
+            return
+        }
         setPanelTyping(true)
         sheet?.expand()
     }
@@ -137,6 +161,8 @@ export const ExpressionPicker = memo(function ExpressionPicker({
                         }}
                         onFocus={onSearchFocus}
                         onBlur={onSearchBlur}
+                        onArm={arm}
+                        editable={open}
                     />
                 ) : (
                     <View style={styles.search}>
@@ -145,8 +171,12 @@ export const ExpressionPicker = memo(function ExpressionPicker({
                                 size="md"
                                 value={queries[tab]}
                                 onChangeText={setQuery}
+                                onPressIn={arm}
                                 onFocus={onSearchFocus}
                                 onBlur={onSearchBlur}
+                                // Closed, the panel stays mounted: a field Android could hand the focus to when
+                                // the focused input goes away (a command's pills replacing it).
+                                editable={open}
                                 placeholder={t(
                                     tab === 'emoji'
                                         ? 'expressions.searchEmoji'

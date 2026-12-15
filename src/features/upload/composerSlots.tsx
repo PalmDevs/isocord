@@ -30,6 +30,7 @@ import { guildsStore } from '../../stores/guilds'
 import { usersStore } from '../../stores/users'
 import { ActionSlot } from '../chat/composer/ActionButton'
 import { actionButtonStyles } from '../chat/composer/actionButtonStyles'
+import { useCommandActive } from '../chat/composer/commands/useCommandDraft'
 import { Reveal } from '../chat/composer/floating'
 import { registerComposerSlots } from '../chat/composer/parsing/slots'
 import {
@@ -78,9 +79,11 @@ function add(target: AttachmentTarget, inputs: AttachmentInput[]) {
 }
 
 /** No files are picked for a forward or a share: a share brings its own (ForwardMessageFooter, ShareChatInput). */
-function PlusSlot() {
+function PlusSlot({ channelId }: ComposerSlotProps) {
     const attached = useComposerState(state => state.attached)
-    return attached ? null : <PlusButton />
+    // A slash command takes its files through its own options.
+    const command = useCommandActive(channelId)
+    return attached || command ? null : <PlusButton />
 }
 
 /** MediaKeyboardButtonIcon: the plus button left of the input, turned into an x while the media row is open. */
@@ -112,7 +115,8 @@ function PlusButton() {
 
 /** The row above the input while the plus button is toggled: where files can come from. */
 function MediaRow({ channelId }: ComposerSlotProps) {
-    const open = useComposerState(state => state.mediaRowOpen)
+    const command = useCommandActive(channelId)
+    const open = useComposerState(state => state.mediaRowOpen) && !command
     return (
         <Reveal open={open}>
             <MediaSources channelId={channelId} />
@@ -200,7 +204,8 @@ function DescriptionAlert({ item }: { item: PendingAttachment }) {
     )
 }
 
-function Preview({ item }: { item: PendingAttachment }) {
+/** A pending file's image, or its icon and name. Fills its parent. */
+export function AttachmentPreview({ item }: { item: PendingAttachment }) {
     const visual =
         item.mimeType.startsWith('image/') || item.mimeType.startsWith('video/')
     return (
@@ -261,7 +266,7 @@ function AttachmentItem({ item }: { item: PendingAttachment }) {
     const busy = item.state === 'preparing' || item.state === 'uploading'
     return (
         <View style={styles.item}>
-            <Preview item={item} />
+            <AttachmentPreview item={item} />
             {(busy || failed) && (
                 <View style={styles.overlay}>
                     {failed ? (

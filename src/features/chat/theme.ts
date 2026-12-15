@@ -40,6 +40,9 @@ export function chatTheme({
         separator: argb(colors.BORDER_SUBTLE),
         mentionedBackground: argb(colors.MESSAGE_MENTIONED_BACKGROUND_DEFAULT),
         mentionedBar: argb(colors.STATUS_WARNING),
+        // RowGeneratorUtils' ephemeralBackgroundColor and ephemeralGutterColor.
+        ephemeralBackground: argb(colors.INTERACTIVE_BACKGROUND_ACTIVE),
+        ephemeralBar: argb(colors.BACKGROUND_BRAND),
         // The flash on a message jumped to (the reference's highlightColor).
         highlight: argb(colors.MESSAGE_HIGHLIGHT_BACKGROUND_DEFAULT),
         reactionBackground: argb(colors.REACTION_BACKGROUND_DEFAULT),

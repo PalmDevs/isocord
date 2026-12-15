@@ -1,4 +1,5 @@
 import { ChannelType } from '../../../core/discord/channelType'
+import { CommandType } from '../../../core/discord/commands'
 import {
     MESSAGE_REFERENCE_FORWARD,
     MessageFlag,
@@ -20,10 +21,12 @@ import {
     saveMedia,
 } from '../../mediaViewer/actions'
 import { canForwardMessage } from '../../share/canForward'
+import { openContextCommands } from '../composer/commands/AppsSheet'
 import { timeoutEnd } from '../composer/guard/guardOf'
 import { isUploading } from '../composer/outbox/outbox'
 import { allTextDisplayContent } from '../messageComponents/apiComponent'
 import { canEndPollEarly, endPollAction } from '../polls/pollActions'
+import { isPendingCommand } from '../rows/interaction'
 import {
     composerActions,
     copyId,
@@ -48,6 +51,7 @@ export interface MessageAction {
     key: string
     label: string
     icon: IconName
+    arrow?: boolean
     isDestructive?: boolean
     onPress: () => void
 }
@@ -207,6 +211,8 @@ function unsentGroups(
     const copy = copyText(text)
     if (message.state === 'failed') {
         const { retry, discard } = failedActions(env)
+        // A command's message has no body to post again: its draft is gone.
+        if (isPendingCommand(message)) return [[discard]]
         return [[retry, ...(hasText ? [copy] : []), discard]]
     }
     // A message that is being posted cannot be taken back, one whose files still upload can.
@@ -285,10 +291,24 @@ function messagePermissions(env: ActionEnv, flags: number) {
     }
 }
 
+/** Apps: the message commands the channel offers (navigateToContextMenuCommands with a MESSAGE command type). */
+const appsAction = (message: Message): MessageAction => ({
+    key: 'apps',
+    label: t('commands.apps'),
+    icon: 'RobotIcon',
+    arrow: true,
+    onPress: () =>
+        openContextCommands(
+            message.channel_id,
+            CommandType.MESSAGE,
+            message.id,
+        ),
+})
+
 /**
  * Returns the long press sheet's rows in groups, with the reference's conditions and order
  * (LongPressMessageActionSheet).
- * Left out, as the feature is missing: view reactions, report, apps, bookmarks, reminders and the
+ * Left out, as the feature is missing: view reactions, report, bookmarks, reminders and the
  * attachment rows.
  * A held media tile's rows are `mediaActions`.
  */
@@ -340,6 +360,10 @@ export function messageActionGroups(
             active && markUnread,
             active && allowed.canPublish && publish,
             active && allowed.canPin && pin,
+            // Apps: the message commands, run on this message. Not on an ephemeral one.
+            active &&
+                (flags & MessageFlag.EPHEMERAL) === 0 &&
+                appsAction(message),
             active && allowed.canMessageAuthor && messageAuthor,
             active && allowed.canMention && hasComposer && mention,
             copyLink(channel, message),

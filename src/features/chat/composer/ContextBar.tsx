@@ -20,16 +20,21 @@ import { displayName, usersStore } from '../../../stores/users'
 import { authorStyle } from '../author'
 import { hexColor } from '../color'
 import { openUserProfile } from '../headerActions'
+import { CommandBarContent, useCommandInfo } from './commands/CommandBar'
+import { endCommand } from './commands/commandStore'
 import { PressableOpacity } from './floating'
 import { composerStore } from './state/composerStore'
 import { useComposer, useComposerState } from './state/useComposer'
 
 /** The cap the reference animates the bar's maxHeight to: more than the bar needs, so no measuring. */
 const MAX_HEIGHT = 60
+/** The cap for a command's bar, whose description runs over several lines. */
+const COMMAND_MAX_HEIGHT = 200
 
 /**
  * ChatInputContextBar (floating variant): the top of the input card. Who is being replied to, with the ping
- * toggle, a divider and the close button on the right, or that a message is being edited.
+ * toggle, a divider and the close button on the right, or that a message is being edited. While a slash command
+ * is filled in, the command or its focused option instead (CommandBarContent).
  */
 export function ContextBar() {
     const composer = useComposer()
@@ -60,15 +65,16 @@ export function ContextBar() {
     const apart = useComposerState(
         state => state.creatingThread || state.attached,
     )
-    const visible = !apart && Boolean(reply || editing)
+    const command = useCommandInfo(channelId)
+    const visible = !apart && Boolean(reply || editing || command)
     const reducedMotion = useReducedMotion()
     // Its maxHeight grows and shrinks (never on the first mount); the content stays through the exit.
     const progress = useSharedValue(visible ? 1 : 0)
     const [mounted, setMounted] = useState(visible)
     const name = member?.nick ?? displayName(author)
     const color = authorStyle(guild, member).color
-    const last = useRef({ reply, editing, name, color })
-    if (visible) last.current = { reply, editing, name, color }
+    const last = useRef({ reply, editing, name, color, command })
+    if (visible) last.current = { reply, editing, name, color, command }
     const shown = last.current
     const shownReply = shown.reply
     if (visible && !mounted) setMounted(true)
@@ -90,103 +96,116 @@ export function ContextBar() {
             }),
         )
     }, [visible, reducedMotion, progress])
+    const cap = shown.command ? COMMAND_MAX_HEIGHT : MAX_HEIGHT
     const wrap = useAnimatedStyle(() => ({
-        maxHeight: MAX_HEIGHT * progress.get(),
+        maxHeight: cap * progress.get(),
     }))
     if (!mounted) return null
 
     return (
         <Animated.View style={[styles.wrap, wrap]}>
-            <View style={styles.bar}>
-                {shown.editing ? (
-                    <Text
-                        variant="text-sm/medium"
-                        color="TEXT_MUTED"
-                        lineClamp={1}
-                        style={styles.label}
-                    >
-                        {t('composer.editing')}
-                    </Text>
-                ) : (
-                    <ReplyLabel
-                        name={shown.name}
-                        color={shown.color}
-                        onPressName={() =>
-                            shownReply &&
-                            openUserProfile(
-                                session,
-                                shownReply.authorId,
-                                guildId,
-                            )
-                        }
+            {shown.command ? (
+                <View style={styles.bar}>
+                    <CommandBarContent
+                        info={shown.command}
+                        onClose={() => {
+                            endCommand(session, channelId)
+                            composer.focus()
+                        }}
                     />
-                )}
-                <View style={styles.actions}>
-                    {shown.reply && (
-                        <>
-                            <PressableOpacity
-                                accessibilityRole="switch"
-                                accessibilityState={{
-                                    checked: shown.reply.shouldMention,
-                                }}
-                                accessibilityLabel={t(
-                                    shown.reply.shouldMention
-                                        ? 'composer.mentionOn'
-                                        : 'composer.mentionOff',
-                                )}
-                                hitSlop={8}
-                                onPress={() =>
-                                    composer.setReplyMention(
-                                        !shownReply?.shouldMention,
-                                    )
-                                }
-                                style={styles.mention}
-                            >
-                                <Icon
-                                    name="AtIcon"
-                                    size="xs"
-                                    color={
-                                        shown.reply.shouldMention
-                                            ? 'CONTROL_BRAND_FOREGROUND'
-                                            : 'TEXT_MUTED'
-                                    }
-                                />
-                                <Text
-                                    variant="text-sm/semibold"
-                                    color={
-                                        shown.reply.shouldMention
-                                            ? 'CONTROL_BRAND_FOREGROUND'
-                                            : 'TEXT_MUTED'
-                                    }
-                                >
-                                    {t(
-                                        shown.reply.shouldMention
-                                            ? 'composer.on'
-                                            : 'composer.off',
-                                    )}
-                                </Text>
-                            </PressableOpacity>
-                            <View style={styles.divider} />
-                        </>
-                    )}
-                    <PressableOpacity
-                        accessibilityRole="button"
-                        accessibilityLabel={t('composer.cancel')}
-                        hitSlop={14}
-                        onPress={() =>
-                            shown.editing
-                                ? composer.setEditing(null)
-                                : composer.setReplyTo(null)
-                        }
-                    >
-                        <Icon
-                            name="XSmallIcon"
-                            size="xs"
-                            color="INTERACTIVE_ICON_DEFAULT"
-                        />
-                    </PressableOpacity>
                 </View>
-            </View>
+            ) : (
+                <View style={styles.bar}>
+                    {shown.editing ? (
+                        <Text
+                            variant="text-sm/medium"
+                            color="TEXT_MUTED"
+                            lineClamp={1}
+                            style={styles.label}
+                        >
+                            {t('composer.editing')}
+                        </Text>
+                    ) : (
+                        <ReplyLabel
+                            name={shown.name}
+                            color={shown.color}
+                            onPressName={() =>
+                                shownReply &&
+                                openUserProfile(
+                                    session,
+                                    shownReply.authorId,
+                                    guildId,
+                                )
+                            }
+                        />
+                    )}
+                    <View style={styles.actions}>
+                        {shown.reply && (
+                            <>
+                                <PressableOpacity
+                                    accessibilityRole="switch"
+                                    accessibilityState={{
+                                        checked: shown.reply.shouldMention,
+                                    }}
+                                    accessibilityLabel={t(
+                                        shown.reply.shouldMention
+                                            ? 'composer.mentionOn'
+                                            : 'composer.mentionOff',
+                                    )}
+                                    hitSlop={8}
+                                    onPress={() =>
+                                        composer.setReplyMention(
+                                            !shownReply?.shouldMention,
+                                        )
+                                    }
+                                    style={styles.mention}
+                                >
+                                    <Icon
+                                        name="AtIcon"
+                                        size="xs"
+                                        color={
+                                            shown.reply.shouldMention
+                                                ? 'CONTROL_BRAND_FOREGROUND'
+                                                : 'TEXT_MUTED'
+                                        }
+                                    />
+                                    <Text
+                                        variant="text-sm/semibold"
+                                        color={
+                                            shown.reply.shouldMention
+                                                ? 'CONTROL_BRAND_FOREGROUND'
+                                                : 'TEXT_MUTED'
+                                        }
+                                    >
+                                        {t(
+                                            shown.reply.shouldMention
+                                                ? 'composer.on'
+                                                : 'composer.off',
+                                        )}
+                                    </Text>
+                                </PressableOpacity>
+                                <View style={styles.divider} />
+                            </>
+                        )}
+                        <PressableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel={t('composer.cancel')}
+                            hitSlop={14}
+                            onPress={() =>
+                                shown.editing
+                                    ? composer.setEditing(null)
+                                    : composer.setReplyTo(null)
+                            }
+                        >
+                            <Icon
+                                name="XSmallIcon"
+                                size="xs"
+                                color="INTERACTIVE_ICON_DEFAULT"
+                            />
+                        </PressableOpacity>
+                    </View>
+                </View>
+            )}
         </Animated.View>
     )
 }

@@ -1,4 +1,5 @@
 import { createStore } from 'zustand/vanilla'
+import { MessageFlag } from '../../core/discord/messages'
 import { compareSnowflakes } from '../../core/discord/snowflake'
 import { defineStore } from '../../core/session'
 import { SECOND } from '../../core/time'
@@ -697,6 +698,45 @@ export function setPendingState(
         messages.map(message =>
             message.state && String(message.nonce) === nonce
                 ? { ...message, state }
+                : message,
+        ),
+    )
+}
+
+/**
+ * MESSAGE_SEND_FAILED for a command's pending message: failed with `reason`, and only the user's to see
+ * (MessageStore adds EPHEMERAL to a command's).
+ */
+export function failPendingMessage(
+    session: Session,
+    channelId: string,
+    nonce: string,
+    reason: string,
+): void {
+    editChannel(session, channelId, messages =>
+        messages.map(message =>
+            message.state && String(message.nonce) === nonce
+                ? {
+                      ...message,
+                      state: 'failed',
+                      interactionError: reason,
+                      flags: (message.flags ?? 0) | MessageFlag.EPHEMERAL,
+                  }
+                : message,
+        ),
+    )
+}
+
+/** Marks a deferred response timed out, so its row is built again with the timeout's text. */
+export function timeOutInteraction(
+    session: Session,
+    channelId: string,
+    messageId: string,
+): void {
+    editChannel(session, channelId, messages =>
+        messages.map(message =>
+            message.id === messageId
+                ? { ...message, interactionTimedOut: true }
                 : message,
         ),
     )

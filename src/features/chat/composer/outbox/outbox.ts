@@ -67,6 +67,8 @@ interface Outgoing {
     previewEmbeds?: Embed[]
     /** Staged picker flight id bound to the pending message's nonce. */
     flightId?: string
+    /** Read out with text-to-speech (the /tts command). */
+    tts?: boolean
 }
 
 interface SendBody {
@@ -230,9 +232,9 @@ function sendBody(
     session: Session,
     channelId: string,
     nonce: string,
-    { content, silent, reply }: Outgoing,
+    { content, silent, reply, tts = false }: Outgoing,
 ): SendBody {
-    const body: SendBody = { content, nonce, tts: false }
+    const body: SendBody = { content, nonce, tts }
     if (silent) body.flags = MessageFlag.SUPPRESS_NOTIFICATIONS
     if (!reply) return body
     body.message_reference = {

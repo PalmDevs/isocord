@@ -84,6 +84,9 @@ const SIZES: Record<
     },
 }
 
+/** The height of a button of `size`, for a parent that works out its own height. */
+export const buttonHeight = (size: ButtonSize) => SIZES[size].height
+
 /** How far the button shrinks while pressed, in pixels of width. */
 const PRESS_SCALE_PX = 8
 

@@ -13,6 +13,8 @@ import type { Restriction } from './safety/SafetyParts'
 interface ProfileSheetProps {
     userId: string
     guildId?: string
+    /** The chat the profile was opened from: its user commands are the menu's Apps. */
+    channelId?: string
 }
 
 /** getUserProfileIgnoredSpeedBumpActionSheetKey, for blocked users too as in showUserProfileActionSheet. */
@@ -52,13 +54,14 @@ export function openProfileSheet(
     session: Session,
     userId: string,
     guildId?: string,
+    channelId?: string,
 ): void {
     if (!ProfileSheet) throw new Error('The profile sheet is not registered')
     const Sheet = ProfileSheet
     const open = () =>
         openActionSheet(
             PROFILE_SHEET_KEY,
-            <Sheet userId={userId} guildId={guildId} />,
+            <Sheet userId={userId} guildId={guildId} channelId={channelId} />,
             { theme: null, buttonTheme: null },
         )
     const user = session.get(usersStore).getState().users[userId]

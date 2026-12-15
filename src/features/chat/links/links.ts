@@ -21,6 +21,7 @@ import { chatGesturesStore } from '../../../stores/settings/chatGestures'
 import { handleTapCall } from '../../calls/tapCall'
 import { openMediaViewer } from '../../mediaViewer/store'
 import { tapVoiceChannel } from '../../voice/prejoin/preJoinActions'
+import { insertCommandMention } from '../composer/commands/mention'
 import { cancelUpload, retryMessage } from '../composer/outbox/outbox'
 import { toast } from '../composer/toast'
 import { handleHeaderPress, openUserProfile } from '../headerActions'
@@ -30,6 +31,7 @@ import { handleComponentLink } from '../messageComponents/componentActions'
 import { handlePollLink } from '../polls/pollActions'
 import { toggleReactionByKey } from '../reactions'
 import { openEmojiInfo } from '../sheets/emojiInfoSheet'
+import { openExecutedCommand } from '../sheets/executedCommandSheet'
 import { openReactionPicker } from '../sheets/openReactionPicker'
 import { showReactionsSheet } from '../sheets/reactionsSheet'
 import { openRoleMembers } from '../sheets/roleMembersSheet'
@@ -209,7 +211,7 @@ export function handleChatLink(url: string, context: LinkContext): void {
             openMaskedLink(link.url)
             return
         case 'user':
-            openUserProfile(session, link.userId, guildId())
+            openUserProfile(session, link.userId, guildId(), channelId)
             return
         case 'role': {
             // The role members sheet (@everyone's id is the guild's); an unknown role does nothing.
@@ -222,12 +224,13 @@ export function handleChatLink(url: string, context: LinkContext): void {
                 })
             return
         }
+        case 'executedCommand':
+            if (channelId)
+                openExecutedCommand(channelId, link.messageId, !!composer)
+            return
         case 'command':
-            // The reference opens the app launcher on the command; here `/name` goes into the composer.
-            if (composer) {
-                composer.insertText(`/${link.name}`, { space: true })
-                composer.focus()
-            }
+            if (channelId)
+                void insertCommandMention(session, channelId, link, composer)
             return
         case 'nav':
             // openStaticChannelRoute: Channels & Roles on the tab the link names.

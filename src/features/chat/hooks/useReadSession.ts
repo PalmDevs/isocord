@@ -16,6 +16,8 @@ import { mentionsUser } from '../rows/buildRows'
 import type { Dispatch, SetStateAction } from 'react'
 import type { Session } from '../../../core/session'
 import type { ChannelMessages } from '../../../stores/messages/messageTypes'
+import type { Message } from '../../../stores/readStates'
+import type { InteractionMeta } from '../rows/interaction'
 
 // What the user has read in an open chat: the ack, the NEW divider and the jump to the first unread mention.
 
@@ -55,6 +57,22 @@ interface Opening {
  * ReadStateStore `_shouldAck`: channel focused, app active, scrolled to the bottom. Also keeps
  * the chat's in-app notifications away while it is on screen.
  */
+
+/**
+ * Whether the newest message is the user's doing, which moves the divider past it: their own, one they are sending
+ * (a command's comes from its application), or the response to their command.
+ */
+function isOwn(message: Message | undefined, userId: string): boolean {
+    if (!message) return false
+    const meta = (message as { interaction_metadata?: InteractionMeta })
+        .interaction_metadata
+    return (
+        message.author.id === userId ||
+        message.state !== undefined ||
+        meta?.user?.id === userId
+    )
+}
+
 export function useReadSession({
     channelId,
     visible,
@@ -166,7 +184,7 @@ function useDivider(
         const read = readAck()
         const hadUnread =
             read !== undefined && compareSnowflakes(read, previousId) < 0
-        if (messages?.messages[0]?.author.id === session.userId) {
+        if (isOwn(messages?.messages[0], session.userId)) {
             ackedId = newestId
             setManualUnread(undefined)
         } else if (arrived && reading) {

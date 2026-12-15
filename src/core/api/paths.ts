@@ -97,6 +97,9 @@ export const Endpoint = {
         `/channels/${channelId}/threads/search`,
     messageThreads: (channelId: string, messageId: string) =>
         `/channels/${channelId}/messages/${messageId}/threads`,
+    /** MESSAGE_INTERACTION_DATA: the command and options an interaction's response answered. */
+    messageInteractionData: (channelId: string, messageId: string) =>
+        `/channels/${channelId}/messages/${messageId}/interaction-data`,
     messageAck: (channelId: string, messageId: string) =>
         `/channels/${channelId}/messages/${messageId}/ack`,
     bulkAck: '/read-states/ack-bulk',

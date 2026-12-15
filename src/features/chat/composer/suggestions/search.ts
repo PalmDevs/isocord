@@ -20,7 +20,7 @@ const BAR_MAX_EMOJIS = 3
 export type Item =
     | { key: string; kind: 'emoji'; emoji: SearchEmoji }
     | { key: string; kind: 'user'; user: User; name: string }
-    | { key: string; kind: 'role'; name: string; color?: number }
+    | { key: string; kind: 'role'; id: string; name: string; color?: number }
     | { key: string; kind: 'special'; name: 'everyone' | 'here' }
     | {
           key: string
@@ -44,7 +44,7 @@ export interface Suggestion {
 }
 
 /** What the suggestions are searched in: the session's state for the channel typed in. */
-interface SearchScope {
+export interface SearchScope {
     session: Session
     channelId: string
     channel: Channel
@@ -194,8 +194,16 @@ const userItem = (user: User, nick: string | null | undefined): Item => ({
     name: displayName(user, nick),
 })
 
-/** queryChannelUsers: the users who may be mentioned in the channel (`parent` for a thread). */
-function userItems(scope: SearchScope, parent: Channel, query: string): Item[] {
+/**
+ * queryChannelUsers: the users who may be mentioned in the channel (`parent` for a thread). With `anyMember`,
+ * queryGuildUsers: any member of the server, as a command's user option takes (canMentionAnyGuildUser).
+ */
+export function userItems(
+    scope: SearchScope,
+    parent: Channel,
+    query: string,
+    anyMember = false,
+): Item[] {
     const { session, guild, members, users, messages } = scope
     if (isPrivate(parent)) {
         // queryChannelUsers in a DM: its recipients and the current user.
@@ -221,12 +229,17 @@ function userItems(scope: SearchScope, parent: Channel, query: string): Item[] {
         }
     }
     if (recent.length > 0) return recent
-    // The members held for the server who may see the channel (its VIEW_CHANNEL filter).
+    // The members held for the server, unless `anyMember` only those who may see the channel (its VIEW_CHANNEL filter).
     const candidates: Array<{ user: User; nick: string | null | undefined }> =
         []
     for (const [id, member] of Object.entries(members ?? {})) {
         const user = users[id]
-        if (user && (!guild || memberCanView(guild, parent, id, member.roles)))
+        if (
+            user &&
+            (!guild ||
+                anyMember ||
+                memberCanView(guild, parent, id, member.roles))
+        )
             candidates.push({ user, nick: member.nick })
     }
     return queryMemberList(query, candidates, MAX_RESULTS).map(
@@ -238,7 +251,11 @@ function userItems(scope: SearchScope, parent: Channel, query: string): Item[] {
  * Roles that are mentionable, or all of them for those who may mention everyone, highest first, whose names hold
  * the query's characters in order. The closest matches first (matchSorter).
  */
-function roleItems(guild: Guild, query: string, mentionAll: boolean): Item[] {
+export function roleItems(
+    guild: Guild,
+    query: string,
+    mentionAll: boolean,
+): Item[] {
     const ranked: Array<{ rank: number; item: Item }> = []
     const sorted = Object.values(guild.roles).sort(
         (a, b) => (b.position ?? 0) - (a.position ?? 0),
@@ -254,6 +271,7 @@ function roleItems(guild: Guild, query: string, mentionAll: boolean): Item[] {
             item: {
                 key: `r${role.id}`,
                 kind: 'role',
+                id: role.id,
                 name: role.name,
                 color: role.color,
             },
@@ -264,15 +282,25 @@ function roleItems(guild: Guild, query: string, mentionAll: boolean): Item[] {
     return ranked.map(({ item }) => item)
 }
 
-/** The server's channels the user can see whose names match, in the server's order within a rank. */
-function channelItems(scope: SearchScope, guild: Guild, query: string): Item[] {
+/**
+ * The server's channels the user can see whose names match, in the server's order within a rank. With `types`, only
+ * channels of those types, categories included when listed (an application command's `channel_types`).
+ */
+export function channelItems(
+    scope: SearchScope,
+    guild: Guild,
+    query: string,
+    types?: number[],
+): Item[] {
     const { session, channels, byGuild } = scope
     const ranked: Array<{ rank: number; channel: Channel }> = []
     for (const id of byGuild[guild.id] ?? []) {
         const other = channels[id]
         if (
             !other?.name ||
-            other.type === ChannelType.GUILD_CATEGORY ||
+            (types
+                ? !types.includes(other.type)
+                : other.type === ChannelType.GUILD_CATEGORY) ||
             !can(session, id, Permission.VIEW_CHANNEL)
         )
             continue
@@ -298,7 +326,7 @@ function channelItems(scope: SearchScope, guild: Guild, query: string): Item[] {
 }
 
 /** The emoji bar for a plain word (when `wordEmojis`), or the `:name` autocomplete with its stickers. */
-function emojiSuggestion(
+export function emojiSuggestion(
     { session, channelId }: SearchScope,
     text: string,
     cursor: number,

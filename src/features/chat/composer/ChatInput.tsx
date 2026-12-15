@@ -32,7 +32,7 @@ import {
 const VERTICAL_INSET = 8
 const MIN_HEIGHT = chatInputLineHeight + 2 * VERTICAL_INSET
 /** MAX_HEIGHT of the reference's useChatInputMaxHeight, and the room kept for the chat above the input. */
-const MAX_INPUT_HEIGHT = 200
+export const MAX_INPUT_HEIGHT = 200
 const MIN_INPUT_HEIGHT = 72
 
 function useChannelPlaceholder(channelId: string): string {

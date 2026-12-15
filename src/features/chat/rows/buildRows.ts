@@ -1,4 +1,4 @@
-import { emojiUrl } from '../../../core/discord/cdn'
+import { applicationIconUrl, emojiUrl } from '../../../core/discord/cdn'
 import { ChannelType } from '../../../core/discord/channelType'
 import {
     INTERACTION_MESSAGE_TYPES,
@@ -43,6 +43,7 @@ import { keyOf } from '../reactions'
 import { systemRow } from '../system'
 import { calendarTimestamp, formatLongDate, sameDay } from '../timestamp'
 import { dmWelcomeRow } from './dmWelcome'
+import { isPendingCommand } from './interaction'
 import { inviteEmbedRows } from './inviteEmbed'
 import {
     isJumbo,
@@ -657,12 +658,13 @@ function messageRow(
         authorName: env.nameOf(message.author),
         authorColor: style.color,
         authorColors: style.colors,
-        avatarUrl: authorAvatarUrl(
-            author,
-            member,
-            guild?.id,
-            cdnSize(avatarSize),
-        ),
+        avatarUrl: message.applicationIcon
+            ? applicationIconUrl(
+                  message.applicationIcon.id,
+                  message.applicationIcon.icon,
+                  cdnSize(avatarSize),
+              )
+            : authorAvatarUrl(author, member, guild?.id, cdnSize(avatarSize)),
         avatarDecorationUrl: decorationUrl(author, member),
         clanTag: clanTag(author),
         roleIcon: style.roleIcon,
@@ -680,6 +682,8 @@ function messageRow(
             context.session.userId,
             guild?.myRoles ?? [],
         ),
+        ephemeralAppearance:
+            ((message.flags ?? 0) & MessageFlag.EPHEMERAL) !== 0,
         reply: replyRow(message, env),
         swipe: context.swipeActions?.(message),
         attachments: attachmentRows(
@@ -710,7 +714,8 @@ function messageRow(
             interactions: context.interactions,
         }),
     }
-    if (message.state) {
+    // A command being sent shows it in its interaction status, neither dimmed nor offered for a retry.
+    if (message.state && !isPendingCommand(message)) {
         row.status = message.state
         if (message.state === 'failed') row.statusLabel = t('chat.failed')
     }

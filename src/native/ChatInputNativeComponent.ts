@@ -31,11 +31,20 @@ export interface NativeProps extends ViewProps {
     verticalInset?: CodegenTypes.Float
     /** Adds the spoiler item to the selection menu. */
     showFormatMenu?: boolean
+    /**
+     * Empty: the composer's multi-line field. Otherwise one line, with this action key ('next', 'send' or 'done'),
+     * which sends `onRequestSend`.
+     */
+    submitKeyType?: string
 
-    /** Content height in dp, clamped to `maxHeight`. */
+    /** Content height in dp, clamped to `maxHeight`, and the widest line's width with the cursor. */
     onChangeContentSize?: CodegenTypes.DirectEventHandler<{
         height: CodegenTypes.Double
+        width: CodegenTypes.Double
     }>
+    /** Backspace with nothing to delete. */
+    // biome-ignore lint/complexity/noBannedTypes: codegen needs an object type for an event without data
+    onBackspaceEmpty?: CodegenTypes.DirectEventHandler<{}>
     // biome-ignore lint/complexity/noBannedTypes: codegen needs an object type for an event without data
     onEndBlur?: CodegenTypes.DirectEventHandler<{}>
     onBeginFocus?: CodegenTypes.DirectEventHandler<{

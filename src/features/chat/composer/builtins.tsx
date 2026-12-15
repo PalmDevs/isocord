@@ -1,4 +1,4 @@
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { maxMessageLength } from '../../../core/discord/messages'
 import { useSession, useSessionStore } from '../../../core/react'
@@ -10,6 +10,8 @@ import { usersStore } from '../../../stores/users'
 import { useAttachments } from '../../upload'
 import { ActionSlot } from './ActionButton'
 import { ContextBar } from './ContextBar'
+import { useCommandDraft } from './commands/useCommandDraft'
+import { useCommandReady } from './commands/useCommandReady'
 import { PressableOpacity } from './floating'
 import { serializeMessage } from './parsing/parse'
 import { parseContext } from './parsing/parseContext'
@@ -31,6 +33,9 @@ import type { ComposerSlotProps } from './parsing/slots'
  *
  * A forward's text may be empty: the button is live once a destination is picked. A share also needs text or files.
  * The reference has its own "Send" button beside the input there (ShareFooterLayout).
+ *
+ * While a slash command is filled in, it is disabled until every option is. A target over it takes the press and
+ * shows the options' problems instead. Slowmode holds only a built-in that writes a message.
  */
 function SendButton({ channelId }: ComposerSlotProps) {
     const composer = useComposer()
@@ -54,11 +59,15 @@ function SendButton({ channelId }: ComposerSlotProps) {
     )
     const waiting = useComposerState(state => state.slowmode > 0) && !editing
     const hasFiles = useAttachments(composer.attachmentsKey).length > 0
-    const enabled = attached
-        ? attachedReady && (allowsEmpty || hasText || hasFiles)
-        : (hasText || hasFiles || creatingThread) && !waiting && !unchanged
+    const command = useCommandDraft(channelId)?.command
+    const commandReady = useCommandReady(channelId)
+    const enabled = command
+        ? commandReady && !(command.builtin?.text && waiting)
+        : attached
+          ? attachedReady && (allowsEmpty || hasText || hasFiles)
+          : (hasText || hasFiles || creatingThread) && !waiting && !unchanged
     const sending = useComposerState(state => state.sending.includes(channelId))
-    const createOnly = creatingThread && !hasText
+    const createOnly = creatingThread && !hasText && !command
     return (
         <ActionSlot>
             {/* The reference draws ChatInputActionButton here; Button is used instead so the composer shares the
@@ -75,6 +84,15 @@ function SendButton({ channelId }: ComposerSlotProps) {
                 buttonStyle={styles.send}
                 iconStyle={styles.sendIcon(enabled)}
             />
+            {/* A command's press shows what keeps it from being sent. No press feedback: the button stays disabled. */}
+            {command && !commandReady && !sending && (
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('composer.send')}
+                    onPress={composer.send}
+                    style={styles.sendOverlay}
+                />
+            )}
         </ActionSlot>
     )
 }
@@ -145,6 +163,7 @@ const styles = StyleSheet.create(theme => {
             backgroundColor:
                 theme.colors.CHAT_INPUT_SEND_BUTTON_ACTIVE_BACKGROUND,
         },
+        sendOverlay: StyleSheet.absoluteFillObject,
         // ChatInputSendButton's iconActive tint; muted while there is nothing to send.
         sendIcon: (enabled: boolean) => ({
             width: mobile.CHAT_INPUT_ACTION_ICON_PIXEL_SIZE,

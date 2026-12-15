@@ -1,13 +1,18 @@
 import * as Clipboard from 'expo-clipboard'
+import { TEXTUAL_CHANNEL_TYPES } from '../../core/discord/channelType'
+import { CommandType } from '../../core/discord/commands'
 import { RelationshipType } from '../../core/discord/relationships'
-import { useSession } from '../../core/react'
+import { useSession, useSessionStore } from '../../core/react'
 import { showToast } from '../../design/components/overlays/toastStore'
+import { hideAllActionSheets } from '../../design/components/sheets/sheetStore'
 import { t } from '../../i18n'
+import { channelsStore } from '../../stores/channels/channels'
 import {
     unignoreUser,
     useIsIgnored,
     useRelationshipType,
 } from '../../stores/relationships'
+import { openContextCommands } from '../chat/composer/commands/AppsSheet'
 import { confirmRemoveFriend, unblockWithToast } from './relationshipActions'
 import { openRestrictionConfirmation } from './safety/RestrictionConfirmationSheet'
 import type { ContextMenuItemDef } from '../../design/components/overlays/ContextMenu'
@@ -15,16 +20,21 @@ import type { ProfileView } from './useProfileView'
 
 /**
  * UserProfileOverflowMenu: the server profile switch, copy actions, Remove Friend for a friend, then ignore and block.
- * Remove Friend confirms in an alert, Ignore and Block in a sheet over the profile. Invite to Server and Apps do
- * nothing yet.
+ * Remove Friend confirms in an alert, Ignore and Block in a sheet over the profile. Apps only from a chat.
+ * Invite to Server does nothing yet.
  */
 export function useProfileMenu(
     view: ProfileView,
     toggleServerProfile: () => void,
     /** The server the sheet was opened in, which the switch toggles to. */
     contextGuildId: string | undefined,
+    /** The chat the sheet was opened from, whose user commands Apps lists. */
+    channelId: string | undefined,
 ): ContextMenuItemDef[] {
     const session = useSession()
+    const channelType = useSessionStore(channelsStore, state =>
+        channelId ? state.channels[channelId]?.type : undefined,
+    )
     const relationship = useRelationshipType(view.user.id)
     const ignored = useIsIgnored(view.user.id)
     const { id, username } = view.user
@@ -63,8 +73,22 @@ export function useProfileMenu(
             icon: 'IdIcon',
             onPress: () => copy(id),
         },
-        { label: t('userProfile.apps'), icon: 'AppsIcon', divider: true },
     )
+    if (
+        channelId &&
+        channelType !== undefined &&
+        TEXTUAL_CHANNEL_TYPES.has(channelType)
+    )
+        items.push({
+            label: t('userProfile.apps'),
+            icon: 'AppsIcon',
+            onPress: () => {
+                hideAllActionSheets()
+                openContextCommands(channelId, CommandType.USER, id)
+            },
+        })
+    const last = items.at(-1)
+    if (last) last.divider = true
     if (relationship === RelationshipType.FRIEND)
         items.push({
             label: t('userProfile.removeFriend'),

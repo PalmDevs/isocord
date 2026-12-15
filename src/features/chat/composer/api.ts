@@ -1,6 +1,12 @@
 import { ChannelType } from '../../../core/discord/channelType'
 import { logger } from '../../../core/log'
 import { channelsStore } from '../../../stores/channels/channels'
+import {
+    commandDraftStore,
+    insertIntoField,
+    refocusField,
+} from './commands/commandStore'
+import { runCommand } from './commands/execute'
 import { unparseMessage } from './parsing/parse'
 import { parseContext } from './parsing/parseContext'
 import { useComposerSlots } from './parsing/slots'
@@ -72,6 +78,9 @@ function textApi(store: LocalStore, input: ComposerInput, drafts: DraftSync) {
         setText: (text: string) => {
             if (editable()) input.setText(text)
         },
+        clearText: () => {
+            if (editable()) drafts.clear(input.channelId)
+        },
         setSelection: (start: number, end = start) =>
             input.setSelection(start, Math.max(0, end - start)),
         focus: () => {
@@ -82,12 +91,14 @@ function textApi(store: LocalStore, input: ComposerInput, drafts: DraftSync) {
 }
 
 /** Returns the panel half of the API: the custom keyboard and the media row. */
-function panelApi(store: LocalStore, input: ComposerInput) {
+function panelApi(parts: ApiParts) {
+    const { session, store, input, channelId } = parts
     return {
         openCustomKeyboard: (panel: string) => {
             if (!canSend(store)) return
             store.setState({ panel, awaitingKeyboard: false })
-            input.focus('openCustomKeyboard')
+            // A command's field gives up the system keyboard itself (CommandInput), and stays the panel's target.
+            if (!activeCommand(parts)) input.focus('openCustomKeyboard')
         },
         closeCustomKeyboard: () =>
             store.setState({
@@ -103,7 +114,8 @@ function panelApi(store: LocalStore, input: ComposerInput) {
                 panelTyping: false,
                 awaitingKeyboard: state.panel !== null && !state.keyboardOpen,
             }))
-            input.focus('openSystemKeyboard')
+            if (activeCommand(parts)) refocusField(session, channelId)
+            else input.focus('openSystemKeyboard')
         },
         setPanelTyping: (typing: boolean) =>
             store.setState({ panelTyping: typing }),
@@ -157,16 +169,77 @@ function messageApi({ session, store, input, drafts, channelId }: ApiParts) {
     }
 }
 
+/** The slash command in the text field's place (useTakesCommands), which takes the keyboards and inserted text. */
+function activeCommand({ session, store, drafts, channelId }: ApiParts) {
+    const state = store.getState()
+    const draft = session.get(commandDraftStore).getState().drafts[channelId]
+    return draft &&
+        !state.creatingThread &&
+        !state.attached &&
+        !drafts.editing(channelId)
+        ? draft
+        : undefined
+}
+
+/**
+ * Runs the chat's slash command in place of the text, with the send button loading while it goes (its files
+ * upload first). Returns false when there is none, or this composer takes no commands (useTakesCommands).
+ * Slowmode holds a built-in that writes a message, as it holds the send button.
+ */
+function sendCommand(parts: ApiParts): boolean {
+    const { session, store, input, channelId } = parts
+    const state = store.getState()
+    const draft = activeCommand(parts)
+    if (!draft) return false
+    if (
+        state.sending.includes(channelId) ||
+        (draft.command.builtin?.text && state.slowmode > 0)
+    )
+        return true
+    const mark = (sending: boolean) =>
+        store.setState(current => ({
+            sending: sending
+                ? [...current.sending, channelId]
+                : current.sending.filter(id => id !== channelId),
+        }))
+    mark(true)
+    void runCommand(session, channelId).finally(() => {
+        mark(false)
+        // The text field comes back once the command went, and takes the keyboard as it attaches. A command that
+        // stays (its problems shown, an upload failed) keeps its own field.
+        // With the emoji panel open, it stays: the field takes focus without the system keyboard, as after a message.
+        if (!session.get(commandDraftStore).getState().drafts[channelId])
+            input.focus(
+                store.getState().panel !== null
+                    ? 'openCustomKeyboard'
+                    : 'focus',
+            )
+    })
+    return true
+}
+
 /** Returns the API the composer's parts and the chat use. */
 export function createComposerApi(parts: ApiParts): ComposerApi {
     const { session, store, input, drafts, sender, channelId } = parts
     const attachmentsKey = drafts.draftId(channelId)
+    const text = textApi(store, input, drafts)
     return {
         channelId,
         nativeId: parts.nativeId,
         attachmentsKey,
-        ...textApi(store, input, drafts),
-        ...panelApi(store, input),
+        ...text,
+        // While a command is filled in, the emoji keyboard's text goes to its focused field.
+        insertText: (inserted, options) => {
+            if (!canSend(store)) return
+            if (activeCommand(parts))
+                insertIntoField(
+                    session,
+                    channelId,
+                    options?.space ? `${inserted} ` : inserted,
+                )
+            else text.insertText(inserted, options)
+        },
+        ...panelApi(parts),
         ...messageApi(parts),
         addAttachments: attachments => {
             if (!canSend(store)) return
@@ -182,7 +255,9 @@ export function createComposerApi(parts: ApiParts): ComposerApi {
                 attachments,
             )
         },
-        send: () => void sender.send(),
+        send: () => {
+            if (!sendCommand(parts)) void sender.send()
+        },
         sendSticker: (sticker, flightId) =>
             canSend(store)
                 ? sender.sendSticker(sticker, flightId)

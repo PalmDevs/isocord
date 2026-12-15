@@ -1,8 +1,11 @@
-import { MessageType } from '../../../core/discord/messages'
+import { MessageFlag, MessageType } from '../../../core/discord/messages'
+import { snowflakeTimestamp } from '../../../core/discord/snowflake'
+import { MINUTE } from '../../../core/time'
+import { t } from '../../../i18n'
 import { chatLink } from '../links/chatLink'
 import { systemSpans } from '../system/format'
 import type { Message } from '../../../stores/readStates'
-import type { EphemeralRow, InteractionRow } from './rows'
+import type { EphemeralRow, InteractionRow, InteractionStatusRow } from './rows'
 
 /** `interaction_metadata` (or the older `interaction`) on an interaction response. */
 export interface InteractionMeta {
@@ -21,7 +24,7 @@ export type InteractionAuthor = Pick<
     'avatarUrl' | 'authorColor' | 'authorColors'
 > & { name: string }
 
-/** The command's link hook: the command is not tappable here, the hook only marks its part. */
+/** The command's link hook: it only marks the command's part. The whole line but the name takes `commandUrl`. */
 const COMMAND_HOOK = 'command'
 
 /**
@@ -48,6 +51,10 @@ export function executedCommand(
         authorColor: user.authorColor,
         authorColors: user.authorColors,
         userUrl,
+        // A command still being sent has no interaction data to show yet.
+        commandUrl: message.state
+            ? undefined
+            : chatLink.executedCommand(message.id),
         parts: systemSpans({
             key: 'chat.interaction',
             values: {
@@ -65,6 +72,44 @@ export function executedCommand(
                       ? 'command'
                       : undefined,
         })),
+    }
+}
+
+/** getInteractionTimeoutTimestamp: a deferred response not edited within 15 minutes has timed out. */
+export const INTERACTION_TIMEOUT = 15 * MINUTE
+
+const isCommand = (message: Message) =>
+    message.type === MessageType.CHAT_INPUT_COMMAND ||
+    message.type === MessageType.CONTEXT_MENU_COMMAND
+
+/** A command's message the user is sending: its interaction status stands in for the sending state. */
+export const isPendingCommand = (message: Message) =>
+    message.state !== undefined && isCommand(message)
+
+/**
+ * createInteractionStatus: SENDING for a command still being sent, FAILED with its reason, and for a deferred
+ * response (LOADING) CREATED, "{app} is thinking...", until it times out.
+ */
+export function interactionStatus(
+    message: Message,
+): InteractionStatusRow | undefined {
+    if (isPendingCommand(message))
+        return message.state === 'sending'
+            ? { text: t('commands.sending') }
+            : {
+                  text: message.interactionError ?? t('chat.components.failed'),
+                  failed: true,
+              }
+    if (((message.flags ?? 0) & MessageFlag.LOADING) === 0) return undefined
+    if (
+        message.interactionTimedOut ||
+        snowflakeTimestamp(message.id) + INTERACTION_TIMEOUT < Date.now()
+    )
+        return { text: t('commands.noResponse'), failed: true }
+    return {
+        text: t('commands.thinking', {
+            applicationName: message.author.username,
+        }),
     }
 }
 

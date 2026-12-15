@@ -2,48 +2,51 @@ import { Children, Fragment } from 'react'
 import { View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import { Text } from '../Text'
+import { TableRowDivider } from './TableRowDivider'
 import { TableRowGroupContext } from './tableRowGroupContext'
 import type { ReactElement, ReactNode } from 'react'
 import type { StyleProp, TextStyle } from 'react-native'
 import type { TextVariant } from '../../tokens'
 
-/** Hairline between two rows, inset to line up with the label (past the icon when the rows have one). */
-export function TableRowDivider({
-    adjustSpacingForIcon = false,
-}: {
-    adjustSpacingForIcon?: boolean
-}) {
-    return (
-        <View style={styles.divider(adjustSpacingForIcon)}>
-            <View style={styles.line} />
-        </View>
-    )
-}
-
+/**
+ * TableRowGroupTitle: the group's heading. Ours takes a leading `icon` too, such as an application's, which the
+ * reference's lacks.
+ */
 export function TableRowGroupTitle({
     title,
+    icon,
     lineClamp,
     style,
 }: {
     title: ReactNode
+    icon?: ReactNode
     lineClamp?: number
     style?: StyleProp<TextStyle>
 }) {
-    return (
+    const text = (
         <Text
             accessibilityRole="header"
             variant="text-md/medium"
             color="TEXT_SUBTLE"
             lineClamp={lineClamp}
-            style={[styles.title, style]}
+            style={[styles.title, icon != null && styles.iconTitle, style]}
         >
             {title}
         </Text>
+    )
+    if (icon == null) return text
+    return (
+        <View style={styles.titleRow}>
+            {icon}
+            {text}
+        </View>
     )
 }
 
 export interface TableRowGroupProps {
     title?: ReactNode
+    /** Drawn before the title, such as an application's icon. */
+    titleIcon?: ReactNode
     description?: ReactNode
     helperText?: ReactNode
     /** Inset the dividers past the leading icon slot. */
@@ -55,9 +58,10 @@ export interface TableRowGroupProps {
     children?: ReactNode
 }
 
-/** Rounded container that stacks TableRows with dividers, with an optional title above and helper text below. */
+/** TableRowGroup: a rounded container that stacks TableRows with dividers, with an optional title above and helper text below. */
 export function TableRowGroup({
     title,
+    titleIcon,
     description,
     helperText,
     hasIcons = false,
@@ -79,7 +83,9 @@ export function TableRowGroup({
     return (
         <TableRowGroupContext.Provider value>
             <View style={styles.container}>
-                {title != null && <TableRowGroupTitle title={title} />}
+                {title != null && (
+                    <TableRowGroupTitle title={title} icon={titleIcon} />
+                )}
                 {description != null && (
                     <Text
                         variant="text-sm/normal"
@@ -130,14 +136,14 @@ const styles = StyleSheet.create(theme => ({
         borderBottomRightRadius: theme.radii.none,
     },
     title: { marginBottom: theme.space.PX_8 },
+    // In a row with its icon, which then takes the margin.
+    iconTitle: { marginBottom: 0, flexShrink: 1 },
+    titleRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.space.PX_8,
+        marginBottom: theme.space.PX_8,
+    },
     description: { marginBottom: theme.space.PX_8 },
     helperText: { marginTop: theme.space.PX_8 },
-    divider: (adjustSpacingForIcon: boolean) => ({
-        height: 1,
-        marginTop: -1,
-        paddingStart: adjustSpacingForIcon
-            ? theme.modules.mobile.TABLE_ROW_DIVIDER_PADDING
-            : theme.space.PX_12,
-    }),
-    line: { height: 1, backgroundColor: theme.colors.BORDER_SUBTLE },
 }))

@@ -53,6 +53,7 @@ export const SelectDefaultValueType = {
 export const InteractionType = {
     APPLICATION_COMMAND: 2,
     MESSAGE_COMPONENT: 3,
+    APPLICATION_COMMAND_AUTOCOMPLETE: 4,
 } as const
 
 /** InteractionCallbackError.ReasonCodes: INTERACTION_FAILURE's `reason_code`. */

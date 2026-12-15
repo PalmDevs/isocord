@@ -36,6 +36,8 @@ data class ChatTheme(
   val separator: Color = Color.Gray,
   val mentionedBackground: Color = Color.Transparent,
   val mentionedBar: Color = Color.Yellow,
+  val ephemeralBackground: Color = Color.Transparent,
+  val ephemeralBar: Color = Color.Blue,
   val highlight: Color = Color(0x295865F2),
   val reactionBackground: Color = Color.Transparent,
   val reactionBorder: Color = Color.Transparent,

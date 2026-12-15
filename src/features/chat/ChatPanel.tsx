@@ -26,6 +26,7 @@ import { Composer, ComposerProvider } from './composer'
 import { HeaderSearchButton } from './details/HeaderSearchButton'
 import { useChatHistory, useChatRows } from './hooks/useChatData'
 import { useChatScroll } from './hooks/useChatScroll'
+import { useInteractionTimeouts } from './hooks/useInteractionTimeouts'
 import { useReadSession } from './hooks/useReadSession'
 import { ThreadBars } from './threadBars/ThreadBars'
 import type { HostInstance } from 'react-native'
@@ -188,6 +189,7 @@ function ChatPanelMessages({
         return () => cancelAnimationFrame(frame)
     }, [channelId, waitForDraw, settledEmpty])
     const scroll = useChatScroll(channelId, jump)
+    useInteractionTimeouts(channelId)
     const read = useReadSession({
         channelId,
         visible,

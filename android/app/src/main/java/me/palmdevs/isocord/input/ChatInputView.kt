@@ -77,6 +77,8 @@ private const val SHOW_IME_WITH_HARD_KEYBOARD = "show_ime_with_hard_keyboard"
 
 /** The input text's base line height, text-md/medium. JS reserves the first line from it. */
 const val INPUT_LINE_HEIGHT_DP = 20
+/** The cursor's width (cursorDrawable), counted into a single-line field's content width. */
+private const val CURSOR_WIDTH_DP = 2
 private const val INPUT_FONT_SIZE_SP = 16f
 
 /** Code text relative to the surrounding text, as in the message list's inline code (MessageText.kt). */
@@ -109,6 +111,9 @@ class ChatInputView(context: Context) : FrameLayout(context) {
   private var programmatic = false
   private var changePosted = false
   private var lastContentHeight = -1f
+  private var lastContentWidth = -1f
+  /** Empty: the composer's multi-line field. Otherwise one line, with this action key, which sends RequestSend. */
+  private var submitKeyType = ""
   private var maxHeightDp = Float.MAX_VALUE
   private var cursorColor: Int? = null
   private var noExtractUi = false
@@ -170,6 +175,13 @@ class ChatInputView(context: Context) : FrameLayout(context) {
       selectionListener = { _, _ -> scheduleChangeEvent() }
       customSelectionActionModeCallback = SpoilerMenu(this, { spoilerTitle.takeIf { formatMenu } }, ::replaceRange)
       backspaceNode = ::deleteNodeBefore
+      emptyBackspace = { emit("topBackspaceEmpty") }
+      // A single-line field's action key (submitKeyType).
+      setOnEditorActionListener { _, actionId, _ ->
+        if (submitKeyType.isEmpty() || actionId == EditorInfo.IME_NULL) return@setOnEditorActionListener false
+        emit("topRequestSend")
+        true
+      }
       setOnFocusChangeListener { _, focused ->
         if (focused) {
           emit("topBeginFocus") {
@@ -266,6 +278,11 @@ class ChatInputView(context: Context) : FrameLayout(context) {
 
   fun setKeyboardTypeValue(value: String) {
     keyboardType = value
+    editText.applyKeyboardType()
+  }
+
+  fun setSubmitKeyTypeValue(value: String) {
+    submitKeyType = value
     editText.applyKeyboardType()
   }
 
@@ -394,20 +411,36 @@ class ChatInputView(context: Context) : FrameLayout(context) {
   }
 
   private fun ChatInputEditText.applyKeyboardType() {
-    inputType = when (keyboardType) {
+    val type = when (keyboardType) {
       "email-address" -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
       "url" -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
       "numeric", "number-pad" -> InputType.TYPE_CLASS_NUMBER
       else -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
         InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
     }
-    // No action button: Enter is a new line (hardware Enter sends).
-    imeOptions = EditorInfo.IME_FLAG_NO_ENTER_ACTION or if (noExtractUi) EditorInfo.IME_FLAG_NO_EXTRACT_UI else 0
+    val noExtract = if (noExtractUi) EditorInfo.IME_FLAG_NO_EXTRACT_UI else 0
+    // Before the input type: setting it restarts the IME, which then shows the new action key.
+    imeOptions = when (submitKeyType) {
+      "" -> EditorInfo.IME_FLAG_NO_ENTER_ACTION or noExtract // Enter is a new line (hardware Enter sends).
+      "next" -> EditorInfo.IME_ACTION_NEXT or noExtract
+      "send" -> EditorInfo.IME_ACTION_SEND or noExtract
+      else -> EditorInfo.IME_ACTION_DONE or noExtract
+    }
+    // The input type and single line reset the caret to the start: a pill's action key changes while typing in it.
+    val start = selectionStart
+    val end = selectionEnd
+    if (submitKeyType.isEmpty()) {
+      inputType = type
+    } else {
+      inputType = type and InputType.TYPE_TEXT_FLAG_MULTI_LINE.inv()
+      isSingleLine = true
+    }
+    if (start in 0..length() && end in 0..length()) setSelection(start, end)
   }
 
   /** One drawable, recoloured in place: the editor keeps the first cursor drawable it loads (Editor.loadCursorDrawable). */
   private val cursorDrawable by lazy {
-    GradientDrawable().apply { setSize((2 * density).roundToInt(), editText.lineHeight) }
+    GradientDrawable().apply { setSize((CURSOR_WIDTH_DP * density).roundToInt(), editText.lineHeight) }
   }
 
   private fun applyCursor() {
@@ -453,13 +486,20 @@ class ChatInputView(context: Context) : FrameLayout(context) {
     // Plain padding: totalPaddingBottom also counts the empty space under the text, so the reported size could
     // never drop below the view's current height.
     val heightDp = min((layout.height + editText.paddingTop + editText.paddingBottom) / density, maxHeightDp)
-    if (kotlin.math.abs(heightDp - lastContentHeight) < 0.5f) return
+    // The widest line and the cursor: a single-line field is as wide as its text.
+    val textWidth = (0 until layout.lineCount).maxOfOrNull { layout.getLineWidth(it) } ?: 0f
+    val widthDp = (ceil(textWidth) + editText.paddingLeft + editText.paddingRight) / density + CURSOR_WIDTH_DP
+    if (kotlin.math.abs(heightDp - lastContentHeight) < 0.5f && kotlin.math.abs(widthDp - lastContentWidth) < 0.5f) return
     lastContentHeight = heightDp
+    lastContentWidth = widthDp
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       Trace.setCounter("chat:input-text-size-px", editText.textSize.roundToInt().toLong())
       Trace.setCounter("chat:input-content-height-px", (heightDp * density).roundToInt().toLong())
     }
-    emit("topChangeContentSize") { putDouble("height", heightDp.toDouble()) }
+    emit("topChangeContentSize") {
+      putDouble("height", heightDp.toDouble())
+      putDouble("width", widthDp.toDouble())
+    }
   }
 
   /**
@@ -593,8 +633,10 @@ class ChatInputView(context: Context) : FrameLayout(context) {
     }
     val background = block.background
     if (block.imageUrl != null) {
-      add(InlineImageSpan(block.imageUrl, (editText.textSize * 1.25f).roundToInt(), imageCache[block.imageUrl]))
+      // Before the span: an image in the loader's memory cache arrives during loadImage, while this span is not yet
+      // in nodeSpans for onSuccess to find. It is in imageCache by then.
       loadImage(block.imageUrl)
+      add(InlineImageSpan(block.imageUrl, (editText.textSize * 1.25f).roundToInt(), imageCache[block.imageUrl]))
     } else if (background != null && block.cornerRadius > 0f) {
       // The pill sets its own typeface, so markdown around it can't change its weight.
       add(PillSpan(block.runs, block.color, background, block.cornerRadius * density, 2 * density, fonts.mention, ::mentionIconDrawable))

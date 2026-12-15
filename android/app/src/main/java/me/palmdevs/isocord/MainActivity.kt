@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.activity.OnBackPressedCallback
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.facebook.react.ReactActivity
@@ -20,6 +21,12 @@ import me.palmdevs.isocord.voice.overlay.VoiceOverlay
 
 class MainActivity : ReactActivity() {
   internal var panelBackCallback: OnBackPressedCallback? = null
+
+  /** Sees every key event first; true consumes it (HybridIsocordKeys). */
+  internal var keyInterceptor: ((KeyEvent) -> Boolean)? = null
+
+  override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+    keyInterceptor?.invoke(event) == true || super.dispatchKeyEvent(event)
 
   /**
    * Back with nothing left to close: moves the task behind, as Android 12+ does for a launcher's root activity.

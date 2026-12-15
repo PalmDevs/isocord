@@ -18,7 +18,7 @@ import type { Session } from '../core/session'
 const log = logger('Frecency')
 
 /**
- * Emoji and sticker frecency, and emoji, sticker and GIF favorites: FrecencyUserSettings, settings-proto type 2. Loaded
+ * Emoji, sticker and application command frecency, and emoji, sticker and GIF favorites: FrecencyUserSettings, settings-proto type 2. Loaded
  * lazily (`loadFrecency`, the reference's `FrecencyUserSettingsActionCreators.loadIfNecessary`),
  * usage is recorded locally at once and saved later (see `flushFrecency` and the expressions
  * feature's timers). The app-facing API is `src/features/expressions`.
@@ -55,12 +55,14 @@ const DEFAULT_REACTIONS = [
     'x',
 ]
 
-export type HistoryKind = 'emojis' | 'emojiReactions' | 'stickers'
+export type HistoryKind = 'emojis' | 'emojiReactions' | 'stickers' | 'commands'
 
 export interface FrecencyState {
     emojis: UsageHistory
     emojiReactions: UsageHistory
     stickers: UsageHistory
+    /** ApplicationCommandFrecencyStore's history. */
+    commands: UsageHistory
     favoriteEmojis: string[]
     favoriteStickers: string[]
     /** Changed only through `updateFavoriteGifs`, which saves them at once. */
@@ -77,6 +79,7 @@ const emptyPending = (): FrecencyState['pending'] => ({
     emojis: [],
     emojiReactions: [],
     stickers: [],
+    commands: [],
 })
 
 export const frecencyStore = defineStore(
@@ -86,6 +89,7 @@ export const frecencyStore = defineStore(
             emojis: {},
             emojiReactions: {},
             stickers: {},
+            commands: {},
             favoriteEmojis: [],
             favoriteStickers: [],
             favoriteGifs: [],
@@ -98,13 +102,14 @@ export const frecencyStore = defineStore(
             'emojis',
             'emojiReactions',
             'stickers',
+            'commands',
             'favoriteEmojis',
             'favoriteStickers',
             'favoriteGifs',
             'pending',
         ],
-        // favoriteGifs was added.
-        cacheVersion: 1,
+        // commands was added.
+        cacheVersion: 2,
         deferRestore: true,
         mergeCache: (live, cached) => (live.loaded ? live : cached),
     },
@@ -137,7 +142,12 @@ export function loadFrecency(session: Session): Promise<void> {
                         server.stickers ?? {},
                         state.pending.stickers,
                     )
+                    const commands = withPending(
+                        server.commands ?? {},
+                        state.pending.commands,
+                    )
                     return {
+                        commands,
                         emojis: seed(
                             emojis,
                             DEFAULT_EMOJIS,
@@ -193,7 +203,12 @@ export function recordUsage(
     }))
 }
 
-const KINDS: HistoryKind[] = ['emojis', 'emojiReactions', 'stickers']
+const KINDS: HistoryKind[] = [
+    'emojis',
+    'emojiReactions',
+    'stickers',
+    'commands',
+]
 
 export const hasPendingUsage = (session: Session) => {
     const { pending } = session.get(frecencyStore).getState()
@@ -230,6 +245,8 @@ export function flushFrecency(session: Session): Promise<void> {
             )
         if (sent.stickers)
             changes.stickers = computeHistory(state.stickers, now, 'sticker')
+        if (sent.commands)
+            changes.commands = computeHistory(state.commands, now, 'command')
         await session.rest.patch(Endpoint.settingsProto(FRECENCY_SETTINGS), {
             body: { settings: bytesToBase64(encodeFrecency(changes)) },
         })

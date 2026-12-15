@@ -309,6 +309,18 @@ export function serializeMessage(
     text: string,
     context: ParseContext,
 ): { content: string; silent: boolean } {
+    return serialize(text, context, false)
+}
+
+/** A command's text option as it is sent: as a message, but a leading `@silent` stays text. */
+export const serializeOptionText = (text: string, context: ParseContext) =>
+    serialize(text, context, true).content
+
+function serialize(
+    text: string,
+    context: ParseContext,
+    keepSilent: boolean,
+): { content: string; silent: boolean } {
     let out = ''
     let cursor = 0
     let silent = false
@@ -327,7 +339,10 @@ export function serializeMessage(
             })
     tokens.sort((a, b) => a.start - b.start)
     for (const token of disjoint(tokens)) {
-        if (token.type === nodeType.SILENT_HIGHLIGHT) silent = true
+        if (token.type === nodeType.SILENT_HIGHLIGHT) {
+            if (keepSilent) continue
+            silent = true
+        }
         if (token.replacement === undefined) continue
         out += text.slice(cursor, token.start) + token.replacement
         cursor = token.end

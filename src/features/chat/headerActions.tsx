@@ -58,7 +58,7 @@ export function handleHeaderPress(
             composer.focus()
             return
         case 'avatar':
-            openProfileSheet(session, user.id, guildId)
+            openProfileSheet(session, user.id, guildId, channelId)
             return
         case 'guild-tag':
             openGuildTagSheet(session, user)
@@ -93,13 +93,15 @@ export function openUserProfile(
     session: Session,
     userId: string,
     guildId?: string,
+    /** The chat it is opened from, for the profile menu's Apps. */
+    channelId?: string,
 ): void {
     if (session.get(usersStore).getState().users[userId]) {
-        openProfileSheet(session, userId, guildId)
+        openProfileSheet(session, userId, guildId, channelId)
         return
     }
     fetchUser(session, userId).then(
-        () => openProfileSheet(session, userId, guildId),
+        () => openProfileSheet(session, userId, guildId, channelId),
         error => log.warn(`Could not load user: ${error}`),
     )
 }

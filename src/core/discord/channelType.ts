@@ -111,6 +111,13 @@ export const WEBHOOK_CHANNEL_TYPES = types(
     ChannelType.GUILD_STAGE_VOICE,
 )
 
+/** ChannelTypes.TEXTUAL (the types isocord has): the channels with a chat, voice and stage channels included. */
+export const TEXTUAL_CHANNEL_TYPES = types(
+    ...TEXT_CHANNEL_TYPES,
+    ChannelType.GUILD_VOICE,
+    ChannelType.GUILD_STAGE_VOICE,
+)
+
 /** GUILD_FOLLOW_DESTINATION_CHANNEL_TYPES: the channels an announcement channel can be followed into. */
 export const FOLLOW_DESTINATION_CHANNEL_TYPES = types(ChannelType.GUILD_TEXT)
 

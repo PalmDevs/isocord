@@ -40,6 +40,7 @@ const jsKind = {
     reveal: 'reveal',
     dm: 'dm',
     inviteEmbed: 'invite-embed',
+    executedCommand: 'executed-command',
 } as const
 
 /** What a forum post's action bar link does (ForumPostActionBar). */
@@ -118,6 +119,7 @@ export type ChatLink =
       }
     /** "Dismiss message" under an ephemeral message (bindDismissMessage). */
     | { kind: 'dismiss'; messageId: string }
+    | { kind: 'executedCommand'; messageId: string }
     | { kind: 'reveal'; groupIds: string[] }
     /** An invite card or its Join button (handleTapInviteEmbed, handleTapInviteEmbedAccept). */
     | { kind: 'inviteEmbed'; code: string }
@@ -244,6 +246,9 @@ export const chatLink = {
         `${linkScheme}${jsKind.poll}/${messageId}/${action}${answerId === undefined ? '' : `/${answerId}`}`,
     dismiss: (messageId: string) =>
         `${linkScheme}${jsKind.dismiss}/${messageId}`,
+    /** The "used /command" line above an interaction's response: the command and its options. */
+    executedCommand: (messageId: string) =>
+        `${linkScheme}${jsKind.executedCommand}/${messageId}`,
     /** A blocked or ignored messages group, by the ids that opened it or its oldest message. */
     reveal: (groupIds: string[]) =>
         `${linkScheme}${jsKind.reveal}/${groupIds.join('/')}`,
@@ -495,6 +500,10 @@ export function parseChatLink(url: string): ChatLink | undefined {
                 : undefined
         case jsKind.dismiss:
             return first ? { kind: 'dismiss', messageId: first } : undefined
+        case jsKind.executedCommand:
+            return first
+                ? { kind: 'executedCommand', messageId: first }
+                : undefined
         case jsKind.reveal:
             // <messageId>[/<messageId>...]
             return first ? { kind: 'reveal', groupIds: parts } : undefined

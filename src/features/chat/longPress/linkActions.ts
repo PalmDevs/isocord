@@ -12,7 +12,8 @@ const COMMAND_SENTINEL = '/'
 /** `tel:`, `sms:` and `mailto:` links, and their address (showLongPressURLActionSheet). */
 const CONTACT_LINK = /^(tel|sms|mailto):([^?;]+)/
 
-const copy = (text: string, message: MessageKey) => {
+/** Copies text and toasts `message`. */
+export const copyWithToast = (text: string, message: MessageKey) => {
     Clipboard.setStringAsync(text).catch(() => {})
     toast(t(message))
 }
@@ -37,7 +38,10 @@ export function showLongPressUrlActionSheet(
                   ),
                   icon: contact[1] === 'mailto' ? 'EnvelopeIcon' : 'PhoneIcon',
                   onPress: () =>
-                      copy(contact[2] ?? '', 'chat.linkOptions.linkCopied'),
+                      copyWithToast(
+                          contact[2] ?? '',
+                          'chat.linkOptions.linkCopied',
+                      ),
               },
               ...(contact[1] === 'tel'
                   ? [
@@ -74,7 +78,8 @@ export function showLongPressUrlActionSheet(
             {
                 label: t('chat.linkOptions.copyLink'),
                 icon: 'LinkIcon',
-                onPress: () => copy(url, 'chat.linkOptions.linkCopied'),
+                onPress: () =>
+                    copyWithToast(url, 'chat.linkOptions.linkCopied'),
             },
             ...contactOptions,
             {
@@ -100,14 +105,18 @@ export function showLongPressCommandSheet(
                 label: t('chat.command.copy'),
                 icon: 'SlashBoxIcon',
                 onPress: () =>
-                    copy(`${COMMAND_SENTINEL}${name}`, 'chat.command.copied'),
+                    copyWithToast(
+                        `${COMMAND_SENTINEL}${name}`,
+                        'chat.command.copied',
+                    ),
             },
             ...(developerMode
                 ? [
                       {
                           label: t('chat.command.copyId'),
                           icon: 'IdIcon' as const,
-                          onPress: () => copy(id, 'chat.command.idCopied'),
+                          onPress: () =>
+                              copyWithToast(id, 'chat.command.idCopied'),
                       },
                   ]
                 : []),

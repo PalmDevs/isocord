@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import Animated, {
     useAnimatedStyle,
+    useReducedMotion,
     useSharedValue,
     withSpring,
     withTiming,
@@ -9,7 +10,11 @@ import Animated, {
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { StyleSheet } from 'react-native-unistyles'
 import { scheduleOnRN } from 'react-native-worklets'
-import { SLIDE_TIMING, SPRING_STANDARD } from '../../../design/tokens/motion'
+import {
+    INPUT_HEIGHT_TIMING,
+    SLIDE_TIMING,
+    SPRING_STANDARD,
+} from '../../../design/tokens/motion'
 import type { ReactNode } from 'react'
 import type { PressableProps, StyleProp, ViewStyle } from 'react-native'
 import type { AnimatedStyle } from 'react-native-reanimated'
@@ -80,6 +85,66 @@ export function Reveal({
                 {open ? children : shown}
             </View>
         </Animated.View>
+    )
+}
+
+/**
+ * The input's room as the text field and a slash command's pills take each other's place (`swapKey` changes): it
+ * eases from the one's height to the other's instead of jumping. Otherwise as tall as its content, so the text
+ * field's own growth is left to it.
+ */
+export function InputSwap({
+    swapKey,
+    children,
+}: {
+    swapKey: boolean
+    children: ReactNode
+}) {
+    const reducedMotion = useReducedMotion()
+    const [measured, setMeasured] = useState(0)
+    const [shownKey, setShownKey] = useState(swapKey)
+    // The height eased from while a swap runs, and whether the new content has been measured to ease to.
+    const [from, setFrom] = useState<number | null>(null)
+    const [easing, setEasing] = useState(false)
+    if (shownKey !== swapKey) {
+        setShownKey(swapKey)
+        setEasing(false)
+        setFrom(!reducedMotion && measured > 0 ? measured : null)
+    }
+    const room = useSharedValue(0)
+    const eased = useAnimatedStyle(() => ({ height: room.get() }))
+    const end = () => {
+        setFrom(null)
+        setEasing(false)
+    }
+    const swapping = from !== null
+    // During a swap, a spacer of its own holds the room while the content lies over it. Reanimated leaves the last
+    // height it set on a view, so a view that keeps living after the swap must never be given one.
+    return (
+        <View style={swapping && styles.reveal}>
+            {swapping && (
+                <Animated.View style={easing ? eased : { height: from }} />
+            )}
+            {/* Keyed, so the new content's first layout always comes, even at the same height. */}
+            <View
+                key={String(swapKey)}
+                style={swapping && styles.swapContent}
+                onLayout={event => {
+                    const height = event.nativeEvent.layout.height
+                    setMeasured(height)
+                    if (from === null || easing) return
+                    room.set(from)
+                    room.set(
+                        withTiming(height, INPUT_HEIGHT_TIMING, finished => {
+                            if (finished) scheduleOnRN(end)
+                        }),
+                    )
+                    setEasing(true)
+                }}
+            >
+                {children}
+            </View>
+        </View>
     )
 }
 
@@ -184,6 +249,8 @@ const styles = StyleSheet.create((_theme, runtime) => ({
     },
     // Clips the row to the room it has been given so far.
     reveal: { overflow: 'hidden' },
+    // Over InputSwap's spacer, at its own height.
+    swapContent: { position: 'absolute', top: 0, left: 0, right: 0 },
     // Pinned to the top of that room, so the row rises with it from behind the card.
     revealContent: { position: 'absolute', top: 0, left: 0, right: 0 },
 }))

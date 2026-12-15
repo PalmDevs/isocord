@@ -1,6 +1,7 @@
 export { ActionSlot, ComposerIconButton } from './ActionButton'
 export { actionButtonStyles } from './actionButtonStyles'
 export { Composer } from './Composer'
+export { useCommandActive } from './commands/useCommandDraft'
 export { Reveal } from './floating'
 export { dismissComposers } from './input/keyboard'
 export { registerComposerSlots } from './parsing/slots'

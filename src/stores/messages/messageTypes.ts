@@ -103,6 +103,12 @@ declare module '../readStates' {
         nonce?: string | number
         /** Only on messages the user sent that the server has not confirmed: still sending, or failed. */
         state?: 'sending' | 'failed'
+        /** A failed command's reason, its interaction status (the reference's `interactionError`). */
+        interactionError?: string
+        /** A command's message being sent, from an application whose bot has no avatar: its icon is drawn instead. */
+        applicationIcon?: { id: string; icon: string }
+        /** A deferred response whose 15 minutes passed while it was shown: it did not respond. */
+        interactionTimedOut?: boolean
         flags?: number
         message_reference?: {
             message_id?: string

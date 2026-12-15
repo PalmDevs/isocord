@@ -9,7 +9,16 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import { useTypingUserIds } from '../useTypingUserIds'
 import './builtins'
 import { ChatInput, ChatInputPlaceholder } from './ChatInput'
-import { ChatInputScrim } from './floating'
+import { CommandInput } from './commands/CommandInput'
+import { CommandList, useCommandListHeight } from './commands/CommandList'
+import { useCommandRows } from './commands/commandRows'
+import {
+    CommandFilePanel,
+    useFilePanelHeight,
+    useFocusedFileOption,
+} from './commands/FilePanel'
+import { useCommandActive } from './commands/useCommandDraft'
+import { ChatInputScrim, InputSwap } from './floating'
 import { ChatInputGuard } from './guard/ChatInputGuard'
 import { useChatInputGuard } from './guard/useChatInputGuard'
 import { useComposerSlots } from './parsing/slots'
@@ -71,9 +80,40 @@ export function Composer({ inputReady }: { inputReady?: boolean }) {
     const [pressed, setPressed] = useState(false)
     const inputRequested = useComposerState(state => state.inputRequested)
     const inputMounted = inputReady !== false || inputRequested
-    const suggestion = useSuggestion()
+    const commandActive = useCommandActive(channelId)
+    const found = useCommandRows()
+    const commandRows = found && found.length > 0 ? found : null
+    const commandListHeight = useCommandListHeight(commandRows ?? [])
+    const fileOption = useFocusedFileOption(channelId)
+    const filePanelHeight = useFilePanelHeight(channelId, fileOption)
+    // Floating in the suggestions' place: the command list, or a focused attachment option's file panel.
+    const floating = commandRows
+        ? {
+              height: commandListHeight,
+              node: <CommandList rows={commandRows} />,
+          }
+        : fileOption
+          ? {
+                height: filePanelHeight,
+                node: (
+                    <CommandFilePanel
+                        channelId={channelId}
+                        option={fileOption}
+                    />
+                ),
+            }
+          : null
+    // The command list and the pills take the place of the mention and emoji suggestions.
+    const typedSuggestion = useSuggestion()
+    const suggestion = commandRows || commandActive ? null : typedSuggestion
     const { store } = useComposerInternals()
-    const suggestionKind = suggestion ? (suggestion.bar ? 'bar' : 'list') : null
+    const suggestionKind = floating
+        ? 'list'
+        : suggestion
+          ? suggestion.bar
+              ? 'bar'
+              : 'list'
+          : null
     // The chat list's jump button moves for the bar and hides for a list (JumpToPresentButton).
     useEffect(() => {
         store.setState({ suggestionKind })
@@ -186,7 +226,9 @@ export function Composer({ inputReady }: { inputReady?: boolean }) {
                             onResponderGrant={() => setPressed(true)}
                             onResponderRelease={() => {
                                 setPressed(false)
-                                if (canSend) composer.openSystemKeyboard()
+                                // The pills have their own fields.
+                                if (canSend && !commandActive)
+                                    composer.openSystemKeyboard()
                             }}
                             onResponderTerminate={() => setPressed(false)}
                         >
@@ -194,15 +236,21 @@ export function Composer({ inputReady }: { inputReady?: boolean }) {
                             <View style={styles.main}>
                                 {draw(sided(actionButtons, 'start'))}
                                 <View style={styles.input}>
-                                    {inputMounted ? (
-                                        <ChatInput
-                                            animateInitialHeight={
-                                                inputReady !== undefined
-                                            }
-                                        />
-                                    ) : (
-                                        <ChatInputPlaceholder />
-                                    )}
+                                    <InputSwap swapKey={commandActive}>
+                                        {commandActive ? (
+                                            <CommandInput
+                                                channelId={channelId}
+                                            />
+                                        ) : inputMounted ? (
+                                            <ChatInput
+                                                animateInitialHeight={
+                                                    inputReady !== undefined
+                                                }
+                                            />
+                                        ) : (
+                                            <ChatInputPlaceholder />
+                                        )}
+                                    </InputSwap>
                                 </View>
                                 {draw(sided(actionButtons, 'end'))}
                             </View>
@@ -214,6 +262,7 @@ export function Composer({ inputReady }: { inputReady?: boolean }) {
             {canSend && (
                 <Suggestions
                     suggestion={suggestion}
+                    commands={floating}
                     listAnchor={containerTop + accessoriesTop}
                     barAnchor={containerTop + cardTop}
                     lift={typingLift}

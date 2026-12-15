@@ -49,8 +49,8 @@ import type { SearchEmoji, Sticker } from '../../../expressions'
 import type { Item, Suggestion } from './search'
 
 /** AUTOCOMPLETE_ROW_HEIGHT of the reference. */
-const ROW_HEIGHT = 48
-const MAX_VISIBLE_ROWS = 5
+export const ROW_HEIGHT = 48
+export const MAX_VISIBLE_ROWS = 5
 /** Rows of the `:name` autocomplete's emoji section on screen at once; the rest scroll. */
 const MAX_VISIBLE_EMOJI_ROWS = 3
 /** Autocomplete's AUTOCOMPLETE_STICKER_NODE_SIZE and _MARGIN, and the sticker drawn in it. */
@@ -95,7 +95,7 @@ function UserAvatar({ user }: { user: User }) {
     )
 }
 
-function ItemContent({ item }: { item: Item }) {
+export function ItemContent({ item }: { item: Item }) {
     switch (item.kind) {
         case 'emoji':
             return (
@@ -288,14 +288,18 @@ function AutocompleteBox({
  * Both float over the chat, down to `listAnchor` and `barAnchor`: the tops of the accessories and of the card.
  * The bar sits `barLift` higher, above the typing row.
  * `suggestion` comes from useSuggestion.
+ * `commands`, the slash command list (CommandList) or an attachment option's file panel with its height, takes the
+ * list's place.
  */
 export function Suggestions({
     suggestion,
+    commands,
     listAnchor,
     barAnchor,
     lift,
 }: {
     suggestion: Suggestion | null
+    commands?: { height: number; node: ReactNode } | null
     listAnchor: number
     barAnchor: number
     lift: SharedValue<number>
@@ -407,6 +411,7 @@ export function Suggestions({
                 titleHeight +
                 Math.min(list.length, MAX_VISIBLE_EMOJI_ROWS) * ROW_HEIGHT
     }
+    if (commands) listHeight = commands.height
     if (listHeight > 0)
         listHeight +=
             mobile.CHAT_INPUT_FLOATING_ACCESSORY_TOP_BORDER_WIDTH +
@@ -427,7 +432,8 @@ export function Suggestions({
                 style={[styles.layer, listLayer]}
             >
                 <AutocompleteBox height={listHeight}>
-                    {list && query === undefined && (
+                    {commands?.node}
+                    {!commands && list && query === undefined && (
                         <ScrollView
                             keyboardShouldPersistTaps="always"
                             style={{
@@ -438,7 +444,7 @@ export function Suggestions({
                         </ScrollView>
                     )}
                     {/* AutocompleteWrapper's EMOJIS_AND_STICKERS sections: stickers in a row, then the emojis. */}
-                    {list && query !== undefined && (
+                    {!commands && list && query !== undefined && (
                         <>
                             {stickers.length > 0 && (
                                 <>

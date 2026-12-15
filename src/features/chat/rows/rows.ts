@@ -207,8 +207,16 @@ export interface InteractionRow {
     authorColors?: number[]
     /** The user's profile (bindUserMenu): a tap on the avatar or name. */
     userUrl?: string
+    /** ExecutedCommandPopout: a tap on the command or the text around it. */
+    commandUrl?: string
     /** The line in order: the name, the command (on a mention pill) and the text around them. */
     parts: Array<{ text: string; role?: 'name' | 'command' }>
+}
+
+/** InteractionStatus: progress dots and muted text while loading, the error icon and critical text once failed. */
+export interface InteractionStatusRow {
+    text: string
+    failed?: boolean
 }
 
 /** EphemeralIndication: the eye icon and "Only you can see this • Dismiss message", the dismiss part a link. */
@@ -439,6 +447,8 @@ export interface MessageRow {
     jumbo: boolean
     /** Mentions the current user; drawn highlighted. */
     mentioned: boolean
+    /** Only the user sees it (hasEphemeralAppearance): tinted, with the brand bar. */
+    ephemeralAppearance?: boolean
     reply?: ReplyRow
     attachments: AttachmentRow[]
     embeds: EmbedRow[]
@@ -451,6 +461,8 @@ export interface MessageRow {
     forward?: ForwardRow
     /** "<user> used /command" line above an interaction response. */
     executedCommand?: InteractionRow
+    /** "Sending command...", "{app} is thinking..." or a failed command's reason. */
+    interactionStatus?: InteractionStatusRow
     /** "Only you can see this • Dismiss message" under an ephemeral message. */
     ephemeralIndication?: EphemeralRow
     /** A message the user is sending: drawn dimmed; a failed one carries `statusLabel` in red, tapped to retry. */

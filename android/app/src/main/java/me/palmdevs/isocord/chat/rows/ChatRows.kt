@@ -344,6 +344,8 @@ sealed interface ChatRow {
     val edited: String? = null,
     val jumbo: Boolean = false,
     val mentioned: Boolean = false,
+    /** Only the user sees it (hasEphemeralAppearance): tinted, with the brand bar, under a mention's tint. */
+    val ephemeralAppearance: Boolean = false,
     val reply: Reply? = null,
     val attachments: List<Attachment> = emptyList(),
     val embeds: List<Embed> = emptyList(),
@@ -357,6 +359,8 @@ sealed interface ChatRow {
     val ephemeral: String? = null,
     /** "{username} used {commandName}" above an interaction response. */
     val executedCommand: ExecutedCommand? = null,
+    /** "Sending command...", "{app} is thinking..." or a failed command's reason. */
+    val interactionStatus: InteractionStatus? = null,
     /** "Only you can see this • Dismiss message" under an ephemeral message. */
     val ephemeralIndication: EphemeralIndication? = null,
     /** Two or three colours for a gradient username. */

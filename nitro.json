@@ -51,6 +51,12 @@
         "implementationClassName": "HybridIsocordHaptics"
       }
     },
+    "IsocordKeys": {
+      "android": {
+        "language": "kotlin",
+        "implementationClassName": "HybridIsocordKeys"
+      }
+    },
     "IsocordNotifications": {
       "android": {
         "language": "kotlin",

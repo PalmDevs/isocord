@@ -136,6 +136,8 @@ export interface ComposerApi {
         options?: { keepCursorPosition?: boolean },
     ) => void
     setText: (text: string) => void
+    /** Empties the input and the chat's saved draft at once, without waiting for the input to report it. */
+    clearText: () => void
     setSelection: (start: number, end?: number) => void
     focus: () => void
     blur: () => void

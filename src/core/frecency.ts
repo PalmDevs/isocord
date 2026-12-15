@@ -24,6 +24,7 @@ import { DAY } from './time'
  *     sticker_frecency = 4 { map<fixed64, FrecencyItem> stickers = 1 }
  *     favorite_emojis = 5 { repeated string emojis = 1 }
  *     emoji_frecency = 6 { map<string, FrecencyItem> emojis = 1 }
+ *     application_command_frecency = 7 { map<string, FrecencyItem> application_commands = 1 }
  *     emoji_reaction_frecency = 13 { map<string, FrecencyItem> emojis = 1 } }
  *   FavoriteGIFs { map<string, FavoriteGIF> gifs = 1; bool hide_tooltip = 2 }
  *   FavoriteGIF { GIFType format = 1; string src = 2; uint32 width = 3; uint32 height = 4; uint32 order = 5 }
@@ -49,6 +50,8 @@ export interface PendingUsage {
 const MAX_SAMPLES = 10
 /** Items sent to the server per history (`FREQUENCY_ITEM_LIMIT`). */
 const SERIALIZED_ITEM_LIMIT = 100
+/** Commands sent to the server (FrecencyUserSettingsManager's serializeUsageHistory(..., 500)). */
+const SERIALIZED_COMMAND_LIMIT = 500
 /** How many items the picker's "frequently used" section shows. */
 export const FREQUENT_EMOJI_COUNT = 42
 export const FREQUENT_STICKER_COUNT = 20
@@ -101,13 +104,13 @@ function scoreOf(entry: FrecencyEntry, now: number): number {
 /**
  * Fills `score` and `frecency` of every entry that needs it, dropping those without a positive
  * score. Emoji frecency weighs the use count against the most used item
- * (`trunc(1000 * (uses / maxUses * 0.2 + score / 1000 * 0.8))`); stickers use the reference's
- * default (`ceil(totalUses * score / recentUses)`).
+ * (`trunc(1000 * (uses / maxUses * 0.2 + score / 1000 * 0.8))`); stickers and commands use the
+ * reference's default (`ceil(totalUses * score / recentUses)`).
  */
 export function computeHistory(
     history: UsageHistory,
     now: number,
-    kind: 'emoji' | 'sticker',
+    kind: 'emoji' | 'sticker' | 'command',
 ): UsageHistory {
     const out: UsageHistory = {}
     let maxUses = 0
@@ -151,6 +154,8 @@ export function withPending(
 /** Decoded FrecencyUserSettings: what the expression picker needs of it. */
 export interface DecodedFrecency {
     emojis?: UsageHistory
+    /** Application commands, by id (`id:guildId` for a guild's own command). */
+    commands?: UsageHistory
     emojiReactions?: UsageHistory
     stickers?: UsageHistory
     favoriteEmojis?: string[]
@@ -293,6 +298,7 @@ export function decodeFrecency(bytes: Uint8Array): DecodedFrecency {
                 n === 1 && raw instanceof Uint8Array ? [strFromU8(raw)] : [],
             )
         } else if (number === 6) out.emojis = decodeMap(value, false)
+        else if (number === 7) out.commands = decodeMap(value, false)
         else if (number === 13) out.emojiReactions = decodeMap(value, false)
     }
     return out
@@ -324,8 +330,9 @@ function encodeMap(
     number: number,
     history: UsageHistory,
     fixedKey: boolean,
+    limit = SERIALIZED_ITEM_LIMIT,
 ): Uint8Array {
-    const entries = newest(history, SERIALIZED_ITEM_LIMIT).map(([key, entry]) =>
+    const entries = newest(history, limit).map(([key, entry]) =>
         writeBytesField(
             1,
             concatBytes([
@@ -347,6 +354,10 @@ export function encodeFrecency(changes: DecodedFrecency): Uint8Array {
     const parts: Uint8Array[] = []
     if (changes.stickers) parts.push(encodeMap(4, changes.stickers, true))
     if (changes.emojis) parts.push(encodeMap(6, changes.emojis, false))
+    if (changes.commands)
+        parts.push(
+            encodeMap(7, changes.commands, false, SERIALIZED_COMMAND_LIMIT),
+        )
     if (changes.emojiReactions)
         parts.push(encodeMap(13, changes.emojiReactions, false))
     if (changes.favoriteGifs)

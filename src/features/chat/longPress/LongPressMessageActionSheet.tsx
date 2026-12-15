@@ -169,6 +169,7 @@ export function LongPressMessageActionSheet({
                 <ActionSheetRow
                     key={action.key}
                     label={action.label}
+                    arrow={action.arrow}
                     variant={action.isDestructive ? 'danger' : 'default'}
                     icon={
                         <ActionSheetRowIcon

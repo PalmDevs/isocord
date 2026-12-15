@@ -159,6 +159,8 @@ export const MessageFlag = {
     SUPPRESS_EMBEDS: 1 << 2,
     HAS_THREAD: 1 << 5,
     EPHEMERAL: 1 << 6,
+    /** A deferred interaction response: "{app} is thinking..." until it is edited. */
+    LOADING: 1 << 7,
     SUPPRESS_NOTIFICATIONS: 1 << 12,
     IS_VOICE_MESSAGE: 1 << 13,
     /** The message is laid out by components only (MessageRecord.isMessageComponentsV2). */

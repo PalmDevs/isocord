@@ -16,6 +16,7 @@ import { GIF_PROVIDER_NAMES } from '../gifs/providers'
 import { useGifSettings } from '../gifs/settings'
 import { GifGrid } from './GifGrid'
 import { openGifProviders } from './gifProvidersSheet'
+import type { FocusEvent } from 'react-native'
 import type { FavoriteGif } from '../../../core/frecency'
 import type { Session } from '../../../core/session'
 import type { Gif, GifTrending } from '../gifs/providers'
@@ -43,8 +44,12 @@ interface GifHeaderProps {
     favoritesQuery: string
     onFavoritesQueryChange: (query: string) => void
     onBack: () => void
-    onFocus: () => void
+    onFocus: (event: FocusEvent) => void
     onBlur: () => void
+    /** A touch that will focus a search field: only such a focus is taken. */
+    onArm: () => void
+    /** False while the panel is closed: its fields can't take focus then. */
+    editable: boolean
 }
 
 /**
@@ -60,6 +65,8 @@ export function GifHeader({
     onBack,
     onFocus,
     onBlur,
+    onArm,
+    editable,
 }: GifHeaderProps) {
     const providers = useGifSettings(state => state.providers)
     const [searching, setSearching] = useState(false)
@@ -92,6 +99,8 @@ export function GifHeader({
                         onQueryChange={onFavoritesQueryChange}
                         onFocus={onFocus}
                         onBlur={onBlur}
+                        onArm={onArm}
+                        editable={editable}
                     />
                 ) : (
                     <Text
@@ -114,8 +123,10 @@ export function GifHeader({
                     size="md"
                     value={query}
                     onChangeText={onQueryChange}
+                    onPressIn={onArm}
                     onFocus={onFocus}
                     onBlur={onBlur}
+                    editable={editable}
                     placeholder={t('expressions.searchGifs', {
                         providers: providerNames(providers),
                     })}
@@ -137,8 +148,10 @@ interface FavoritesSearchProps {
     onSearchingChange: (searching: boolean) => void
     query: string
     onQueryChange: (query: string) => void
-    onFocus: () => void
+    onFocus: (event: FocusEvent) => void
     onBlur: () => void
+    onArm: () => void
+    editable: boolean
 }
 
 /**
@@ -152,6 +165,8 @@ function FavoritesSearch({
     onQueryChange,
     onFocus,
     onBlur,
+    onArm,
+    editable,
 }: FavoritesSearchProps) {
     if (searching)
         return (
@@ -159,6 +174,8 @@ function FavoritesSearch({
                 <SearchField
                     size="md"
                     autoFocus
+                    onPressIn={onArm}
+                    editable={editable}
                     value={query}
                     onChangeText={onQueryChange}
                     onFocus={onFocus}
@@ -180,7 +197,11 @@ function FavoritesSearch({
                 variant="icon-only"
                 size="md"
                 accessibilityLabel={t('expressions.searchFavorites')}
-                onPress={() => onSearchingChange(true)}
+                // The field it opens focuses itself.
+                onPress={() => {
+                    onArm()
+                    onSearchingChange(true)
+                }}
             />
         </>
     )

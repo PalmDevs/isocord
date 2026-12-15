@@ -36,6 +36,7 @@ import me.palmdevs.isocord.chat.list.LocalChatActions
 import me.palmdevs.isocord.chat.list.LocalChatFonts
 import me.palmdevs.isocord.chat.list.LocalChatTheme
 import me.palmdevs.isocord.chat.media.cachedPainter
+import me.palmdevs.isocord.chat.rows.components.LoadingDots
 
 /** A piece of the executed command line: the user's name, the command, or the text around them. */
 @Immutable
@@ -51,6 +52,8 @@ data class ExecutedCommand(
   val authorColors: List<Color> = emptyList(),
   /** The user's profile: a tap on the avatar or name. */
   val userUrl: String? = null,
+  /** The command's details (ExecutedCommandPopout): a tap on the command or the text around it. */
+  val commandUrl: String? = null,
   val parts: List<CommandPart> = emptyList(),
 )
 
@@ -62,6 +65,11 @@ data class EphemeralPart(val text: String = "", val url: String? = null)
 @Immutable
 @Serializable
 data class EphemeralIndication(val parts: List<EphemeralPart> = emptyList())
+
+/** createInteractionStatus: "Sending command...", "{app} is thinking..." or why it failed. */
+@Immutable
+@Serializable
+data class InteractionStatus(val text: String = "", val failed: Boolean = false)
 
 private const val NAME_ROLE = "name"
 private const val COMMAND_ROLE = "command"
@@ -79,6 +87,10 @@ internal fun RowScope.ExecutedCommandLine(command: ExecutedCommand, messageId: S
   // A tap on the user opens their profile (bindUserMenu); holding keeps the message's own actions.
   val userPress = Modifier.chatPress(
     onClick = command.userUrl?.let { url -> { actions.onLinkPress(url) } },
+    onLongClick = { actions.onMessageLongPress(messageId) },
+  )
+  val commandPress = Modifier.chatPress(
+    onClick = command.commandUrl?.let { url -> { actions.onLinkPress(url) } },
     onLongClick = { actions.onMessageLongPress(messageId) },
   )
   command.avatarUrl?.let {
@@ -108,11 +120,42 @@ internal fun RowScope.ExecutedCommandLine(command: ExecutedCommand, messageId: S
         style = style.copy(color = theme.mentionForeground),
         modifier = Modifier
           .weight(1f, fill = false)
+          .clip(RoundedCornerShape(4.dp))
+          .then(commandPress)
           .background(theme.mentionBackground, RoundedCornerShape(4.dp))
           .padding(horizontal = 2.dp),
       )
-      else -> BasicText(part.text, maxLines = 1, style = style)
+      else -> BasicText(part.text, maxLines = 1, style = style, modifier = commandPress)
     }
+  }
+}
+
+/**
+ * InteractionStatusView (interaction_status_view): the progress dots while loading, CircleErrorIcon once failed,
+ * then the text 8dp after, muted or in the critical colour. One line of message text tall: the reference's 8dp above
+ * and 9dp below made the row taller than a one-line message.
+ */
+@Composable
+internal fun InteractionStatusLine(status: InteractionStatus) {
+  val theme = LocalChatTheme.current
+  val color = if (status.failed) theme.feedbackCritical else theme.textMuted
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    if (status.failed) {
+      Image(
+        painter = cachedPainter(R.drawable.system_circle_error),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(theme.feedbackCritical),
+        modifier = Modifier.size(16.dp),
+      )
+    } else {
+      LoadingDots()
+    }
+    BasicText(
+      status.text,
+      // The TextView has no style of its own: the message text's.
+      style = TextStyle(color = color, fontFamily = LocalChatFonts.current.sans, fontSize = 16.sp, lineHeight = 22.sp),
+      modifier = Modifier.padding(start = 8.dp),
+    )
   }
 }
 

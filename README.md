@@ -30,7 +30,6 @@ More screenshots and videos can be found in the [assets](assets) folder.
 ### Coming soon
 
 - Create/edit posts in forums
-- Slash commands
 - Voice parity (Soundboard, Stage channels)
 - Friend nicknames
 - More notifications settings

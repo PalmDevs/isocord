@@ -18,6 +18,9 @@ class ChatInputEditText(context: Context) : AppCompatEditText(context) {
   /** Called for a backspace at [cursor]; returns true when it deleted a whole node instead. */
   var backspaceNode: ((cursor: Int) -> Boolean)? = null
 
+  /** Called for a backspace with nothing to delete (a slash command's field steps back to the one before). */
+  var emptyBackspace: (() -> Unit)? = null
+
   init {
     setEditableFactory(ChatInputEditable.Factory)
     // The text made during construction came from the previous factory.
@@ -39,6 +42,7 @@ class ChatInputEditText(context: Context) : AppCompatEditText(context) {
   }
 
   override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+    if (keyCode == KeyEvent.KEYCODE_DEL && text.isNullOrEmpty()) emptyBackspace?.invoke()
     if (keyCode == KeyEvent.KEYCODE_DEL && backspaceNode?.invoke(selectionStart) == true) return true
     return super.onKeyDown(keyCode, event)
   }
@@ -48,6 +52,7 @@ class ChatInputEditText(context: Context) : AppCompatEditText(context) {
     return object : InputConnectionWrapper(base, true) {
       // Soft keyboards usually delete with this call rather than with a key event.
       override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
+        if (beforeLength == 1 && afterLength == 0 && text.isNullOrEmpty()) emptyBackspace?.invoke()
         if (beforeLength == 1 && afterLength == 0 && backspaceNode?.invoke(selectionStart) == true) return true
         return super.deleteSurroundingText(beforeLength, afterLength)
       }
