@@ -44,6 +44,7 @@ declare module '../core/gateway/events' {
             nonce?: string
         }
         GUILD_MEMBER_UPDATE: Member & { guild_id: string; user: User }
+        GUILD_MEMBER_REMOVE: { guild_id: string; user: User }
     }
 }
 declare module './readStates' {
@@ -100,6 +101,17 @@ export const membersStore = defineStore(
                 },
             }))
         }
+        /** GuildMemberStore.handleGuildMemberRemove: drops users who are no longer members. */
+        const remove = (guildId: string, ids: string[]) => {
+            const known = store.getState().members[guildId]
+            const gone = ids.filter(id => known?.[id])
+            if (gone.length === 0) return
+            const rest = { ...known }
+            for (const id of gone) delete rest[id]
+            store.setState(state => ({
+                members: { ...state.members, [guildId]: rest },
+            }))
+        }
 
         // Members restored from the cache, or loaded before a reconnect, stay on screen but are asked for again.
         const onReady = () => {
@@ -125,10 +137,9 @@ export const membersStore = defineStore(
                 const id = member.user?.id ?? member.user_id
                 if (id) entries.push([id, toMember(member)])
             }
-            // Remember users who left so they are not requested again.
-            for (const id of chunk.not_found ?? [])
-                entries.push([id, { roles: [] }])
             put(chunk.guild_id, entries)
+            // Users who left stay in `requested`, so they are not asked for again until the next READY.
+            remove(chunk.guild_id, chunk.not_found ?? [])
         })
         dispatch.on('MESSAGE_CREATE', message => {
             if (message.guild_id && message.member)
@@ -146,6 +157,9 @@ export const membersStore = defineStore(
             if (store.getState().members[update.guild_id]?.[update.user.id])
                 put(update.guild_id, [[update.user.id, toMember(update)]])
         })
+        dispatch.on('GUILD_MEMBER_REMOVE', ({ guild_id, user }) =>
+            remove(guild_id, [user.id]),
+        )
 
         return store
     },
