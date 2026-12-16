@@ -11,15 +11,15 @@ import com.margelo.nitro.NitroModules
 import java.util.concurrent.CopyOnWriteArrayList
 import me.palmdevs.isocord.MainActivity
 
+/** How far up from a focused field its `nativeID` is looked for: the field, then the view holding it. */
+private const val NATIVE_ID_DEPTH = 2
+
 /**
  * Hardware keys at the edges of text fields. React Native's onKeyPress hears only the soft keyboard on Android, and
  * a hardware arrow at a field's edge moves the focus by Android's own search.
  */
 @DoNotStrip
 @Keep
-/** How far up from a focused field its `nativeID` is looked for: the field, then the view holding it. */
-private const val NATIVE_ID_DEPTH = 2
-
 class HybridIsocordKeys : HybridIsocordKeysSpec() {
   private class Watch(val prefix: String, val listener: (FieldEdgeKey) -> Unit)
 
