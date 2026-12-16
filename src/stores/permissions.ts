@@ -37,6 +37,18 @@ function resolve(
     )
 }
 
+/** Returns whether the user holds every bit of `permission` server-wide (PermissionStore.can on a guild). */
+export function canInGuild(
+    session: Session,
+    guild: Guild,
+    permission: bigint,
+): boolean {
+    return (
+        (computePermissions(guild, undefined, session.userId) & permission) ===
+        permission
+    )
+}
+
 /** Returns the user's permission bits in a channel. A thread takes its parent's (`applyThreadPermissions`). */
 export function channelPermissions(
     session: Session,

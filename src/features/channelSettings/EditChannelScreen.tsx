@@ -18,7 +18,6 @@ import {
 import { Permission } from '../../core/discord/permissions'
 import { DEFAULT_AUTO_ARCHIVE_DURATION } from '../../core/discord/threads'
 import { useSession } from '../../core/react'
-import { TextAreaField } from '../../design/components/inputs/TextAreaField'
 import { TextInput } from '../../design/components/inputs/TextInput'
 import {
     HeaderSubmit,
@@ -55,9 +54,11 @@ import {
     InvitableSetting,
     ThreadActionRows,
 } from './ThreadSettings'
+import { serializeTopic, TopicInput, unparseTopic } from './TopicInput'
 import { useCanToggleAnnouncement } from './useCanToggleAnnouncement'
 import { VoiceSettings, voiceFormOf } from './VoiceSettings'
 import type { ForumTag } from '../../core/discord/forum'
+import type { Session } from '../../core/session'
 import type { MessageKey } from '../../i18n'
 import type { ChannelEdit } from '../../stores/channels/channelActions'
 import type { Channel } from '../../stores/channels/channels'
@@ -80,10 +81,11 @@ interface Form {
     voice: VoiceForm
 }
 
-const formOf = (channel: Channel): Form => ({
+const formOf = (session: Session, channel: Channel): Form => ({
     voice: voiceFormOf(channel),
     name: channel.name ?? '',
-    topic: channel.topic ?? '',
+    // Edited as typed: `<@id>` shows as `@name`.
+    topic: unparseTopic(session, channel.id, channel.topic ?? ''),
     nsfw: channel.nsfw ?? false,
     type: channel.type,
     slowmode: channel.rate_limit_per_user ?? 0,
@@ -99,13 +101,18 @@ const formOf = (channel: Channel): Form => ({
 })
 
 /** The fields of the form that differ from the channel. A channel without a field does not show it, so it is left out. */
-function changesOf(channel: Channel, form: Form): ChannelEdit {
-    const held = formOf(channel)
+function changesOf(
+    session: Session,
+    channel: Channel,
+    form: Form,
+): ChannelEdit {
+    const held = formOf(session, channel)
     const edit: ChannelEdit = {}
     // handleBlurName: a thread name is trimmed.
     const name = isThread(channel) ? form.name.trim() : form.name
     if (name !== held.name) edit.name = name
-    if (form.topic !== held.topic) edit.topic = form.topic
+    if (form.topic !== held.topic)
+        edit.topic = serializeTopic(session, channel.id, form.topic)
     if (form.nsfw !== held.nsfw) edit.nsfw = form.nsfw
     if (form.type !== held.type) edit.type = form.type
     if (form.slowmode !== held.slowmode)
@@ -143,7 +150,7 @@ function useSaveChannel(channel: Channel, form: Form) {
     const navigation = useNavigation()
     const [submitting, setSubmitting] = useState(false)
     const [errors, setErrors] = useState<{ name?: string; topic?: string }>({})
-    const edit = changesOf(channel, form)
+    const edit = changesOf(session, channel, form)
     const save = async () => {
         setSubmitting(true)
         try {
@@ -278,20 +285,21 @@ function NameFields({
                 }
             />
             {hasTopic && (
-                <TextAreaField
+                <TopicInput
+                    channelId={channel.id}
                     label={t(
                         forumLike
                             ? 'channelSettings.postGuidelines'
                             : 'channelSettings.channelTopic',
                     )}
-                    value={form.topic}
+                    initialValue={form.topic}
                     maxLength={
                         forumLike
                             ? MAX_FORUM_CHANNEL_TOPIC_LENGTH
                             : MAX_CHANNEL_TOPIC_LENGTH
                     }
                     errorMessage={errors.topic}
-                    onChangeText={topic => onChange({ ...form, topic })}
+                    onChange={topic => onChange({ ...form, topic })}
                 />
             )}
         </>
@@ -346,7 +354,7 @@ function ChannelRows({
 
 function EditChannelForm({ channel }: { channel: Channel }) {
     const session = useSession()
-    const [form, setForm] = useState(() => formOf(channel))
+    const [form, setForm] = useState(() => formOf(session, channel))
     const { save, submitting, errors, hasChanges } = useSaveChannel(
         channel,
         form,

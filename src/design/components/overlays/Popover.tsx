@@ -32,6 +32,22 @@ const ANCHOR_OFFSET = 10
 /** CONTEXT_MENU_MIN_SCALE: the popover grows from this scale. */
 const MIN_SCALE = 0.5
 
+/**
+ * Returns the side of an anchor something `height` tall goes on: autoPositionVertical in the reference ContextMenu.
+ * The side it fits on, or the roomier one when it fits on both or neither.
+ */
+export function autoVertical(
+    spaceAbove: number,
+    spaceBelow: number,
+    height: number,
+): 'above' | 'below' {
+    const overflowBelow = spaceBelow < height
+    const overflowAbove = spaceAbove < height
+    if (overflowBelow === overflowAbove)
+        return spaceBelow > spaceAbove ? 'below' : 'above'
+    return overflowBelow ? 'above' : 'below'
+}
+
 /** autoPositionVertical / autoPositionHorizontal in the reference ContextMenu. */
 function place(
     anchor: AnchorRect,
@@ -44,14 +60,10 @@ function place(
     const aboveBottom = screen.height - anchor.y + ANCHOR_OFFSET
     const spaceBelow = screen.height - belowTop - EDGE_OFFSET
     const spaceAbove = anchor.y - EDGE_OFFSET
-    const overflowBelow = spaceBelow < size.height
-    const overflowAbove = spaceAbove < size.height
-
-    let vertical: 'above' | 'below'
-    if (align !== 'auto') vertical = align
-    else if (overflowBelow === overflowAbove)
-        vertical = spaceBelow > spaceAbove ? 'below' : 'above'
-    else vertical = overflowBelow ? 'above' : 'below'
+    const vertical =
+        align === 'auto'
+            ? autoVertical(spaceAbove, spaceBelow, size.height)
+            : align
     // A popover taller than either side overlaps the anchor rather than leaving the screen.
     const furthest = screen.height - EDGE_OFFSET - size.height
     const edge =

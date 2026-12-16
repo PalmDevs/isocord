@@ -1,7 +1,7 @@
 import { ChannelType } from '../../../../core/discord/channelType'
 import { memberCanView, Permission } from '../../../../core/discord/permissions'
 import { isPrivate, isThread } from '../../../../stores/channels/channels'
-import { can } from '../../../../stores/permissions'
+import { can, canInGuild } from '../../../../stores/permissions'
 import { displayName } from '../../../../stores/users'
 import { emojiSuggestionsFor, getExpressionContext } from '../../../expressions'
 import type { Session } from '../../../../core/session'
@@ -127,18 +127,22 @@ export function queryMemberList(
     return [...prefix, ...fuzzy].slice(0, limit)
 }
 
-/** Returns the suggestion for the text before the cursor: mentions, channels or emojis, or null. */
+/**
+ * Returns the suggestion for the text before the cursor: mentions, channels or emojis, or null. With `serverWide`,
+ * `@` mentions are of the whole server, not only of who may see the channel.
+ */
 export function findSuggestion(
     scope: SearchScope,
     text: string,
     cursor: number,
     wordEmojis: boolean,
+    serverWide = false,
 ): Suggestion | null {
     const before = text.slice(0, cursor)
     const mention = MENTION.exec(before)
     if (mention) {
         const typed = mention[1] ?? ''
-        const items = mentionItems(scope, typed.toLocaleLowerCase())
+        const items = mentionItems(scope, typed.toLocaleLowerCase(), serverWide)
         const start = cursor - typed.length - 1
         return items.length > 0
             ? { start, end: cursor, bar: false, items }
@@ -153,24 +157,32 @@ export function findSuggestion(
             ? { start, end: cursor, bar: false, items }
             : null
     }
-    return emojiSuggestion(scope, text, cursor, wordEmojis)
+    return emojiSuggestion(
+        scope.session,
+        scope.channelId,
+        text,
+        cursor,
+        wordEmojis,
+    )
 }
 
 /** AutocompleteUtils.queryMentionResults: the users, then @everyone and @here, then the roles, ten in all. */
-function mentionItems(scope: SearchScope, query: string): Item[] {
+function mentionItems(
+    scope: SearchScope,
+    query: string,
+    serverWide: boolean,
+): Item[] {
     const { channel, channels, guild } = scope
     // A thread's members and permissions are its parent's (queryChannelUsers).
     const parent =
         isThread(channel) && channel.parent_id
             ? (channels[channel.parent_id] ?? channel)
             : channel
-    const found = userItems(scope, parent, query)
+    const found = userItems(scope, parent, query, serverWide)
     if (!guild) return found
-    const mentionAll = can(
-        scope.session,
-        scope.channelId,
-        Permission.MENTION_EVERYONE,
-    )
+    const mentionAll = serverWide
+        ? canInGuild(scope.session, guild, Permission.MENTION_EVERYONE)
+        : can(scope.session, scope.channelId, Permission.MENTION_EVERYONE)
     const roles = roleItems(guild, query, mentionAll).slice(
         0,
         MAX_RESULTS - found.length,
@@ -325,9 +337,13 @@ export function channelItems(
     })
 }
 
-/** The emoji bar for a plain word (when `wordEmojis`), or the `:name` autocomplete with its stickers. */
+/**
+ * The emoji bar for a plain word (when `wordEmojis`), or the `:name` autocomplete with its stickers. Outside a
+ * channel (null), the emojis usable anywhere.
+ */
 export function emojiSuggestion(
-    { session, channelId }: SearchScope,
+    session: Session,
+    channelId: string | null,
     text: string,
     cursor: number,
     wordEmojis: boolean,

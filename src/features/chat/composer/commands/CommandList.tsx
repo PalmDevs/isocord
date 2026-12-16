@@ -12,7 +12,7 @@ import {
     ItemContent,
     MAX_VISIBLE_ROWS,
     ROW_HEIGHT,
-} from '../suggestions/Suggestions'
+} from '../suggestions/SuggestionList'
 import { CommandRowContent } from './CommandRow'
 import {
     CategoryRail,

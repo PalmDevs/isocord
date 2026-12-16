@@ -124,7 +124,13 @@ function emojiRows(
     option: CommandOption,
     text: string,
 ): CommandRow[] | null {
-    const found = emojiSuggestion(scope, text, text.length, false)
+    const found = emojiSuggestion(
+        scope.session,
+        scope.channelId,
+        text,
+        text.length,
+        false,
+    )
     if (!found || found.items.length === 0) return null
     return found.items.map(item => ({
         key: item.key,
