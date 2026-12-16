@@ -2,6 +2,7 @@ import { useNavigation } from '@react-navigation/native'
 import { useEffect } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
+import { MessageType } from '../../../core/discord/messages'
 import { snowflakeTimestamp } from '../../../core/discord/snowflake'
 import { useSession, useSessionStore } from '../../../core/react'
 import { Text } from '../../../design/components/Text'
@@ -23,8 +24,8 @@ import type { Message } from '../../../stores/readStates'
 import type { User } from '../../../stores/users'
 
 /** ThreadBrowserRowSubtext: a most recent message of these types shows who started the thread instead. */
-const CHANNEL_NAME_CHANGE = 4
-const THREAD_STARTER_MESSAGE = 21
+const CHANNEL_NAME_CHANGE = MessageType.CHANNEL_NAME_CHANGE
+const THREAD_STARTER_MESSAGE = MessageType.THREAD_STARTER_MESSAGE
 
 /** Fills a message's `{name}` placeholders with elements (intl.format with hooks). */
 function rich(template: string, parts: Record<string, ReactNode>): ReactNode[] {

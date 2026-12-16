@@ -10,6 +10,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import { ChannelType } from '../../../core/discord/channelType'
 import { useSessionStore } from '../../../core/react'
 import { Text } from '../../../design/components/Text'
+import { rawColors } from '../../../design/tokens/generated/rawColors'
 import { INPUT_HEIGHT_TIMING } from '../../../design/tokens/motion'
 import { t } from '../../../i18n'
 import ChatInputNative from '../../../native/ChatInputNativeComponent'
@@ -153,7 +154,11 @@ export function ChatInput({
                 textColor={theme.colors.TEXT_DEFAULT}
                 placeholder={placeholder}
                 placeholderColor={theme.colors.TEXT_MUTED}
-                selectionColor={theme.isDark ? '#ffffff99' : '#5865f299'}
+                selectionColor={
+                    theme.isDark
+                        ? rawColors.OPACITY_WHITE_60
+                        : rawColors.OPACITY_BLURPLE_60
+                }
                 keyboardAppearance={theme.isDark ? 'dark' : 'light'}
                 keyboardType="default"
                 editable={editable}
