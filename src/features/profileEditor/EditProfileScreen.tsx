@@ -4,12 +4,13 @@ import {
     useRoute,
 } from '@react-navigation/native'
 import { useEffect, useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import { useSession } from '../../core/react'
 import { ActivityIndicator } from '../../design/components/ActivityIndicator'
 import { Button } from '../../design/components/buttons/Button'
 import { NavigatorHeader } from '../../design/components/layout/NavigatorHeader'
+import { RevealScrollView } from '../../design/components/layout/RevealScrollView'
 import { HeaderSubmit } from '../../design/components/layout/SettingsScaffold'
 import { showConfirmModal } from '../../design/components/modals/showAlert'
 import { t } from '../../i18n'
@@ -124,7 +125,7 @@ function EditorBody({
                 themeColors ? profileBackground(themeColors) : undefined,
             ]}
         >
-            <ScrollView
+            <RevealScrollView
                 contentContainerStyle={styles.content}
                 keyboardShouldPersistTaps="handled"
             >
@@ -143,7 +144,7 @@ function EditorBody({
                         canCustomize={canCustomize}
                     />
                 </ProfileThemeScope>
-            </ScrollView>
+            </RevealScrollView>
         </View>
     )
 }

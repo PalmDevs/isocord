@@ -44,6 +44,12 @@ class ChatInputViewManager : SimpleViewManager<ChatInputView>(), IsocordChatInpu
   @ReactProp(name = "selectionColor", customType = "Color")
   override fun setSelectionColor(view: ChatInputView, value: Int?) = view.setSelectionColor(value ?: 0x66FFFFFF)
 
+  @ReactProp(name = "cursorColor", customType = "Color")
+  override fun setCursorColor(view: ChatInputView, value: Int?) = view.setCursorColorValue(value)
+
+  @ReactProp(name = "selectionHandleColor", customType = "Color")
+  override fun setSelectionHandleColor(view: ChatInputView, value: Int?) = view.setSelectionHandleColor(value)
+
   @ReactProp(name = "setNoExtractUI")
   override fun setSetNoExtractUI(view: ChatInputView, value: Boolean) = view.setNoExtractUI(value)
 

@@ -8,6 +8,7 @@ export {
     retryAttachment,
     setDescription,
     setSpoiler,
+    setThumbnail,
     UploadError,
     uploadAll,
     uploadsStore,

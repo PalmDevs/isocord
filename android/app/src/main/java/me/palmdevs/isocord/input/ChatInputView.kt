@@ -115,6 +115,8 @@ class ChatInputView(context: Context) : FrameLayout(context) {
   /** Empty: the composer's multi-line field. Otherwise one line, with this action key, which sends RequestSend. */
   private var submitKeyType = ""
   private var maxHeightDp = Float.MAX_VALUE
+  private var textColor: Int? = null
+  /** The caret's colour, the text's when unset. */
   private var cursorColor: Int? = null
   private var noExtractUi = false
   private var keyboardType = "default"
@@ -223,8 +225,21 @@ class ChatInputView(context: Context) : FrameLayout(context) {
 
   fun setTextColorValue(color: Int) {
     editText.setTextColor(color)
+    textColor = color
+    applyCursor()
+  }
+
+  fun setCursorColorValue(color: Int?) {
     cursorColor = color
     applyCursor()
+  }
+
+  /** Tints the selection handles, as ReactTextInputManager.setSelectionHandleColor does. Null leaves them as they are. */
+  fun setSelectionHandleColor(color: Int?) {
+    if (color == null || Build.VERSION.SDK_INT < 29) return
+    editText.textSelectHandle?.mutate()?.let { it.setTint(color); editText.setTextSelectHandle(it) }
+    editText.textSelectHandleLeft?.mutate()?.let { it.setTint(color); editText.setTextSelectHandleLeft(it) }
+    editText.textSelectHandleRight?.mutate()?.let { it.setTint(color); editText.setTextSelectHandleRight(it) }
   }
 
   fun setEditableValue(editable: Boolean) {
@@ -444,7 +459,7 @@ class ChatInputView(context: Context) : FrameLayout(context) {
   }
 
   private fun applyCursor() {
-    val color = cursorColor ?: return
+    val color = cursorColor ?: textColor ?: return
     if (Build.VERSION.SDK_INT >= 29) {
       cursorDrawable.setColor(color)
       if (editText.textCursorDrawable !== cursorDrawable) editText.textCursorDrawable = cursorDrawable
@@ -472,13 +487,27 @@ class ChatInputView(context: Context) : FrameLayout(context) {
     changePosted = true
     post {
       changePosted = false
+      val end = editText.selectionEnd.coerceAtLeast(0)
       emit("topSelectionOrTextChange") {
         putInt("start", editText.selectionStart.coerceAtLeast(0))
-        putInt("end", editText.selectionEnd.coerceAtLeast(0))
+        putInt("end", end)
         putString("text", editText.text?.toString().orEmpty())
         putInt("editId", editId)
+        putCaretLine(end)
       }
     }
+  }
+
+  /**
+   * The line holding [offset], as `caretTop` and `caretBottom` in dp from the top of the field.
+   * Not moved by the field's own scroll: right for a field that grows with its text.
+   */
+  private fun WritableMap.putCaretLine(offset: Int) {
+    val layout = editText.layout
+    val line = layout?.getLineForOffset(offset.coerceAtMost(layout.text.length)) ?: 0
+    val top = editText.totalPaddingTop
+    putDouble("caretTop", ((layout?.getLineTop(line) ?: 0) + top) / density.toDouble())
+    putDouble("caretBottom", ((layout?.getLineBottom(line) ?: 0) + top) / density.toDouble())
   }
 
   private fun reportContentSize() {

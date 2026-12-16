@@ -42,6 +42,19 @@ export interface TextInputProps
     ref?: Ref<TextInputRef>
 }
 
+/**
+ * Returns Void TextInput's caret colours: the caret and its handles in the brand colour, and the selection in a 50%
+ * brand tint on Android. Other text fields use them to match.
+ */
+export function caretColors(brand: string) {
+    return {
+        cursorColor: brand,
+        selectionHandleColor: brand,
+        selectionColor:
+            brand.startsWith('#') && brand.length === 7 ? `${brand}80` : brand,
+    }
+}
+
 export function TextInput({
     label,
     labelTrailing,
@@ -70,10 +83,7 @@ export function TextInput({
     const [typed, setTyped] = useState(defaultValue ?? '')
     const innerRef = useRef<TextInputRef>(null)
     const { theme } = useUnistyles()
-    const brand = theme.colors.TEXT_BRAND
-    // Void TextInput: 50% brand tint for the selection on Android.
-    const selection =
-        brand.startsWith('#') && brand.length === 7 ? `${brand}80` : brand
+    const caret = caretColors(theme.colors.TEXT_BRAND)
     const hasValue = (value ?? typed).length > 0
 
     const setRef = (instance: TextInputRef | null) => {
@@ -127,9 +137,7 @@ export function TextInput({
                     // native clear() that an uncontrolled field with a defaultValue can undo.
                     value={value ?? typed}
                     editable={editable}
-                    cursorColor={brand}
-                    selectionHandleColor={brand}
-                    selectionColor={selection}
+                    {...caret}
                     placeholderTextColor={
                         theme.colors.INPUT_PLACEHOLDER_TEXT_DEFAULT
                     }

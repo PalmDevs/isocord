@@ -21,3 +21,9 @@ export const AutomodEventType = {
     MESSAGE_SEND: 1,
     GUILD_MEMBER_JOIN_OR_UPDATE: 2,
 } as const
+
+/** AbortCodes for a request AutoMod blocked (AutomodErrorUtils.AUTOMOD_ERROR_CODES). */
+export const AutomodAbortCode = {
+    MESSAGE_BLOCKED: 200000,
+    TITLE_BLOCKED: 200001,
+} as const

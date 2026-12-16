@@ -59,6 +59,8 @@ export interface Channel {
     default_reaction_emoji?: DefaultReaction | null
     /** Forum and media channels: ForumSortOrder, null for latest activity. */
     default_sort_order?: number | null
+    /** Forum and media channels: the text a new post's message starts with. */
+    template?: string
     /** Forum and media channels: whether a tag filter needs some or all tags. */
     default_tag_setting?: TagSetting
     /** Forum posts: the ids of the tags on it. */

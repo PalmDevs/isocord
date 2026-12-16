@@ -1,10 +1,11 @@
 import { useNavigation } from '@react-navigation/native'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { ActivityIndicator } from '../ActivityIndicator'
 import { RipplePressable } from '../buttons/RipplePressable'
 import { Text } from '../Text'
 import { NavigatorHeader } from './NavigatorHeader'
+import { RevealScrollView } from './RevealScrollView'
 import type { ReactNode } from 'react'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 
@@ -44,7 +45,7 @@ export function SettingsScaffold({
                 trailing={trailing}
                 backgroundColor="MOBILE_ACTIONSHEET_BACKGROUND"
             />
-            <ScrollView
+            <RevealScrollView
                 contentContainerStyle={styles.content}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
@@ -52,7 +53,7 @@ export function SettingsScaffold({
                 scrollEventThrottle={onEndReached && 100}
             >
                 {children}
-            </ScrollView>
+            </RevealScrollView>
         </View>
     )
 }

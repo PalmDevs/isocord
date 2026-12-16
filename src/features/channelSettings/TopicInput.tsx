@@ -10,11 +10,7 @@ import {
     unparseMessage,
 } from '../chat/composer/parsing/parse'
 import { parseContext } from '../chat/composer/parsing/parseContext'
-import { findSuggestion, MENTION } from '../chat/composer/suggestions/search'
-import {
-    useMemberQuery,
-    useSearchScope,
-} from '../chat/composer/suggestions/useSuggestion'
+import { useFieldSuggestion } from '../chat/composer/suggestions/useSuggestion'
 import type { Session } from '../../core/session'
 import type { ParseContext } from '../chat/composer/parsing/parse'
 
@@ -44,27 +40,6 @@ export const serializeTopic = (
 ) => serializeOptionText(text, topicParseContext(session, channelId))
 
 /**
- * The `@`, `#` and `:name` autocomplete for the text before `caret`. Mentions are of the whole server, not only of
- * who may see the channel. No recent authors are offered.
- */
-function useTopicSuggestion(
-    channelId: string,
-    text: string,
-    caret: number | null,
-) {
-    const found = useSearchScope(channelId)
-    const scope = found && { ...found, messages: undefined }
-    const mentionQuery =
-        caret !== null
-            ? MENTION.exec(text.slice(0, caret))?.[1]?.toLocaleLowerCase()
-            : undefined
-    useMemberQuery(scope, mentionQuery)
-    if (caret === null || !scope) return null
-    const suggestion = findSuggestion(scope, text, caret, false, true)
-    return suggestion && suggestion.items.length > 0 ? suggestion : null
-}
-
-/**
  * The channel topic or post guidelines field (ChannelSettingsOverview's renderChannelInfo), with `@`, `#` and
  * `:name` suggestions. Isocord's own: the reference uses a plain text area.
  */
@@ -89,7 +64,13 @@ export function TopicInput({
         () => topicParseContext(session, channelId),
         onChange,
     )
-    const suggestion = useTopicSuggestion(channelId, field.text, field.caret)
+    // Mentions are of the whole server, not only of who may see the channel.
+    const suggestion = useFieldSuggestion(
+        channelId,
+        field.text,
+        field.caret,
+        true,
+    )
     // The server counts the topic as sent: `@name` becomes `<@id>`.
     const remaining =
         maxLength - serializeTopic(session, channelId, field.text).length

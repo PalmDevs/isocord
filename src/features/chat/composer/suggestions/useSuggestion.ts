@@ -90,3 +90,25 @@ export function useSuggestion(): Suggestion | null {
     if (cursor < 0 || !scope) return null
     return findSuggestion(scope, text, cursor, enabled)
 }
+
+/**
+ * The `@`, `#` and `:name` autocomplete of a text field in a channel, for the text before `caret`. No recent authors
+ * are offered. `serverWide`: mentions are of the whole server, not only of who may see the channel.
+ */
+export function useFieldSuggestion(
+    channelId: string,
+    text: string,
+    caret: number | null,
+    serverWide: boolean,
+): Suggestion | null {
+    const found = useSearchScope(channelId)
+    const scope = found && { ...found, messages: undefined }
+    const mentionQuery =
+        caret !== null
+            ? MENTION.exec(text.slice(0, caret))?.[1]?.toLocaleLowerCase()
+            : undefined
+    useMemberQuery(scope, mentionQuery)
+    if (caret === null || !scope) return null
+    const suggestion = findSuggestion(scope, text, caret, false, serverWide)
+    return suggestion && suggestion.items.length > 0 ? suggestion : null
+}

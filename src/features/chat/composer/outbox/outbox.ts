@@ -117,7 +117,8 @@ export function useLastSent(channelId: string): number | undefined {
     return useSessionStore(outboxStore, state => state.lastSent[channelId])
 }
 
-function noteSent(session: Session, channelId: string) {
+/** Starts the channel's slowmode cooldown: a message was sent, or a post was made in a forum. */
+export function noteSent(session: Session, channelId: string) {
     session.get(outboxStore).setState(state => ({
         lastSent: { ...state.lastSent, [channelId]: Date.now() },
     }))

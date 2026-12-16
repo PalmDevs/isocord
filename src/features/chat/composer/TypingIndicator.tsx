@@ -166,7 +166,7 @@ function slowmodeDescription(rate: number): string {
 }
 
 /** SlowmodeUtils.getSlowmodeIndicatorText: m:ss (h:mm:ss from an hour) of the cooldown left. */
-function cooldownText(seconds: number): string {
+export function cooldownText(seconds: number): string {
     const h = Math.floor(seconds / 3600)
     const m = Math.floor((seconds % 3600) / 60)
     const ss = String(seconds % 60).padStart(2, '0')

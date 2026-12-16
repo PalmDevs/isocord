@@ -13,6 +13,7 @@ import { forumPostsStore } from '../../stores/forumPosts'
 import { openChannelActionSheet } from '../channelActions'
 import { ChatHeader } from '../chat/ChatPanel'
 import { openStackedChat } from '../chat/links/openChannel'
+import { NewPostButton } from './create'
 import { ForumEmpty } from './ForumEmpty'
 import { ForumPostCard } from './ForumPostCard'
 import { ForumSearchBar } from './ForumSearchBar'
@@ -232,6 +233,7 @@ export function ForumPanel({
                 onPress={onPress}
                 onLongPress={onLongPress}
             />
+            <NewPostButton channelId={channelId} />
         </View>
     )
 }

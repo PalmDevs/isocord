@@ -46,6 +46,8 @@ export interface PendingAttachment {
     /** Voice messages: base64 waveform. */
     waveform?: string
     spoiler: boolean
+    /** A media post's thumbnail: at most one file of the list (useSetMediaPostThumbnail). */
+    thumbnail: boolean
     description: string
     state: AttachmentState
     /** 0 to 1 within the current state: compressing, then sending. */
@@ -92,6 +94,7 @@ export interface MessageAttachment {
     uploaded_filename: string
     description?: string
     is_spoiler?: true
+    is_thumbnail?: true
     duration_secs?: number
     waveform?: string
 }
@@ -430,6 +433,7 @@ export function addAttachments(
             durationSecs: input.durationSecs ?? 0,
             waveform: input.waveform,
             spoiler,
+            thumbnail: false,
             description: input.description ?? '',
             state: 'preparing',
             progress: 0,
@@ -485,6 +489,22 @@ export function setSpoiler(session: Session, id: string, spoiler: boolean) {
     patch(session, id, { spoiler })
 }
 
+/**
+ * useSetMediaPostThumbnail: toggles the file as its list's thumbnail. The list's other thumbnail is unset, and a
+ * thumbnail is never a spoiler.
+ */
+export function setThumbnail(session: Session, id: string) {
+    const state = session.get(uploadsStore).getState()
+    const key = listOf(state, id)
+    const list = key === undefined ? [] : (state.channels[key] ?? [])
+    const item = list.find(other => other.id === id)
+    if (!item) return
+    const current = list.find(other => other.thumbnail)
+    if (current && current.id !== id)
+        patch(session, current.id, { thumbnail: false })
+    patch(session, id, { thumbnail: !item.thumbnail, spoiler: false })
+}
+
 export function setDescription(
     session: Session,
     id: string,
@@ -538,6 +558,7 @@ export async function uploadAll(
         }
         if (item.description) attachment.description = item.description
         if (item.spoiler) attachment.is_spoiler = true
+        if (item.thumbnail) attachment.is_thumbnail = true
         if (item.waveform) {
             attachment.duration_secs = item.durationSecs
             attachment.waveform = item.waveform

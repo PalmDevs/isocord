@@ -22,6 +22,10 @@ export interface NativeProps extends ViewProps {
     /** Android's keyboard has no appearance of its own. */
     keyboardAppearance?: CodegenTypes.WithDefault<'dark' | 'light', 'dark'>
     selectionColor?: ColorValue
+    /** The caret's colour. Unset: the text's. */
+    cursorColor?: ColorValue
+    /** The selection handles' colour (Android 10 and later). Unset: the system's. */
+    selectionHandleColor?: ColorValue
     /** IME_FLAG_NO_EXTRACT_UI. */
     setNoExtractUI?: boolean
     keyboardType?: string
@@ -51,12 +55,17 @@ export interface NativeProps extends ViewProps {
         start: CodegenTypes.Int32
         end: CodegenTypes.Int32
     }>
-    /** Text or selection changed. `editId` grows with every text change. */
+    /**
+     * Text or selection changed. `editId` grows with every text change. `caretTop` and `caretBottom`: the line of
+     * the selection's end, in dp from the field's top, not moved by the field's own scroll.
+     */
     onSelectionOrTextChange?: CodegenTypes.DirectEventHandler<{
         start: CodegenTypes.Int32
         end: CodegenTypes.Int32
         text: string
         editId: CodegenTypes.Int32
+        caretTop: CodegenTypes.Double
+        caretBottom: CodegenTypes.Double
     }>
     onTextFlushed?: CodegenTypes.DirectEventHandler<{
         text: string

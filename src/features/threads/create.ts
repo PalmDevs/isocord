@@ -1,5 +1,6 @@
 import { Endpoint } from '../../core/api/paths'
 import { ApiError } from '../../core/api/rest'
+import { AutomodAbortCode } from '../../core/discord/automod'
 import { ChannelType } from '../../core/discord/channelType'
 import { holdThread } from '../../stores/channels/channels'
 import { unparseMessage } from '../chat/composer/parsing/parse'
@@ -7,6 +8,7 @@ import { parseContext } from '../chat/composer/parsing/parseContext'
 import type { Session } from '../../core/session'
 import type { Channel } from '../../stores/channels/channels'
 import type { Message } from '../../stores/readStates'
+import type { MessageAttachment } from '../upload'
 
 /** ThreadConstants.DEFAULT_AUTO_ARCHIVE_DURATION: three days, in minutes. */
 const DEFAULT_AUTO_ARCHIVE_DURATION = 4320
@@ -96,13 +98,73 @@ export async function createThread(
         holdThread(session, thread)
         return thread
     } catch (error) {
-        // makeApiNameRequiredError.
-        if (
-            error instanceof ApiError &&
-            error.code === INVALID_FORM_BODY &&
-            error.body?.errors?.name != null
+        return threadError(error)
+    }
+}
+
+/** makeApiNameRequiredError: the name was refused. */
+function threadError(error: unknown): CreateThreadError {
+    if (
+        error instanceof ApiError &&
+        error.code === INVALID_FORM_BODY &&
+        error.body?.errors?.name != null
+    )
+        return 'nameRequired'
+    return 'failed'
+}
+
+/** The field of a forum post AutoMod blocked, and the server's reason when it gave one. */
+export interface AutomodBlock {
+    blocked: 'title' | 'message'
+    reason?: string
+}
+
+/** ForumComposer's handleSubmit errors: AutoMod blocking the title or the message, else `threadError`'s. */
+function forumPostError(error: unknown): CreateThreadError | AutomodBlock {
+    if (error instanceof ApiError) {
+        const reason: string | undefined = error.body?.message ?? undefined
+        if (error.code === AutomodAbortCode.TITLE_BLOCKED)
+            return { blocked: 'title', reason }
+        if (error.code === AutomodAbortCode.MESSAGE_BLOCKED)
+            return { blocked: 'message', reason }
+    }
+    return threadError(error)
+}
+
+/** A forum post's first message, as it is sent. */
+export interface ForumPostMessage {
+    content: string
+    /** MessageFlags.SUPPRESS_NOTIFICATIONS, from a leading `@silent`. */
+    flags?: number
+    attachments?: MessageAttachment[]
+}
+
+/**
+ * useCreateForumPostCommon's request: a post in a forum or media channel, with its first message and tags, archived
+ * after the forum's default. The post is held as `createThread`'s thread is.
+ */
+export async function createForumPost(
+    session: Session,
+    forum: Channel,
+    post: { name: string; appliedTags: string[]; message: ForumPostMessage },
+): Promise<Channel | CreateThreadError | AutomodBlock> {
+    try {
+        const thread = await session.rest.post<Channel>(
+            Endpoint.channelThreads(forum.id),
+            {
+                body: {
+                    name: post.name,
+                    auto_archive_duration:
+                        forum.default_auto_archive_duration ??
+                        DEFAULT_AUTO_ARCHIVE_DURATION,
+                    applied_tags: post.appliedTags,
+                    message: post.message,
+                },
+            },
         )
-            return 'nameRequired'
-        return 'failed'
+        holdThread(session, thread)
+        return thread
+    } catch (error) {
+        return forumPostError(error)
     }
 }

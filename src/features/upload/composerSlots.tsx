@@ -46,6 +46,7 @@ import {
     retryAttachment,
     setDescription,
     setSpoiler,
+    setThumbnail,
     uploadsFeature,
     useAttachments,
 } from './store'
@@ -128,7 +129,15 @@ function MediaSources({ channelId }: ComposerSlotProps) {
     const session = useSession()
     const { attachmentsKey } = useComposer()
     const defer = useComposerState(state => state.creatingThread)
-    const target = { session, channelId, key: attachmentsKey, defer }
+    return (
+        <MediaSourceRow
+            target={{ session, channelId, key: attachmentsKey, defer }}
+        />
+    )
+}
+
+/** The gallery, the camera and the files, each adding what is picked to `target`'s pending list. */
+export function MediaSourceRow({ target }: { target: AttachmentTarget }) {
     return (
         <ScrollView
             horizontal
@@ -204,10 +213,13 @@ function DescriptionAlert({ item }: { item: PendingAttachment }) {
     )
 }
 
+/** Whether the file shows as an image: a picture or a video. */
+const isVisual = (item: PendingAttachment) =>
+    item.mimeType.startsWith('image/') || item.mimeType.startsWith('video/')
+
 /** A pending file's image, or its icon and name. Fills its parent. */
 export function AttachmentPreview({ item }: { item: PendingAttachment }) {
-    const visual =
-        item.mimeType.startsWith('image/') || item.mimeType.startsWith('video/')
+    const visual = isVisual(item)
     return (
         <View style={styles.preview}>
             {visual ? (
@@ -259,7 +271,13 @@ function SmallButton({
     )
 }
 
-function AttachmentItem({ item }: { item: PendingAttachment }) {
+function AttachmentItem({
+    item,
+    thumbnails,
+}: {
+    item: PendingAttachment
+    thumbnails: boolean
+}) {
     const session = useSession()
     const { id } = item
     const failed = item.state === 'error'
@@ -309,6 +327,14 @@ function AttachmentItem({ item }: { item: PendingAttachment }) {
                     active={item.spoiler}
                     onPress={() => setSpoiler(session, id, !item.spoiler)}
                 />
+                {thumbnails && isVisual(item) && (
+                    <SmallButton
+                        icon="ImageIcon"
+                        label={t('composer.attachment.thumbnail')}
+                        active={item.thumbnail}
+                        onPress={() => setThumbnail(session, id)}
+                    />
+                )}
                 <SmallButton
                     icon="PencilIcon"
                     label={t('composer.attachment.edit')}
@@ -341,7 +367,17 @@ function Attachments() {
     )
 }
 
-function AttachmentStrip({ items }: { items: readonly PendingAttachment[] }) {
+/**
+ * Pending files in a row, each with its upload state and spoiler, description and remove buttons. With `thumbnails`
+ * (a media channel's post), a picture or video can be set as the thumbnail (UploadPreviewActionSheet).
+ */
+export function AttachmentStrip({
+    items,
+    thumbnails = false,
+}: {
+    items: readonly PendingAttachment[]
+    thumbnails?: boolean
+}) {
     return (
         <ScrollView
             horizontal
@@ -350,7 +386,11 @@ function AttachmentStrip({ items }: { items: readonly PendingAttachment[] }) {
             keyboardShouldPersistTaps="handled"
         >
             {items.map(item => (
-                <AttachmentItem key={item.id} item={item} />
+                <AttachmentItem
+                    key={item.id}
+                    item={item}
+                    thumbnails={thumbnails}
+                />
             ))}
         </ScrollView>
     )

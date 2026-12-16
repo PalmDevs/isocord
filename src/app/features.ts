@@ -9,6 +9,7 @@ import { channelSettingsFeature } from '../features/channelSettings'
 import { debugLogsFeature } from '../features/debugLogs'
 import { expressionsFeature } from '../features/expressions'
 import { filePreviewFeature } from '../features/filePreview'
+import { forumPostFeature } from '../features/forum/create'
 import { friendsFeature } from '../features/friends'
 import { inAppNotificationsFeature } from '../features/inAppNotifications'
 import { integrationSettingsFeature } from '../features/integrationSettings'
@@ -62,6 +63,7 @@ registerFeature(friendsFeature)
 registerFeature(inviteFeature)
 registerFeature(joinServerFeature)
 registerFeature(newMessageFeature)
+registerFeature(forumPostFeature)
 registerFeature(onboardingFeature)
 registerFeature(shareFeature)
 // Before the viewer, alerts, sheets and toasts, which all draw over the voice dock and panel.
