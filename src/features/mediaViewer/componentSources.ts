@@ -1,5 +1,9 @@
 import { ComponentType } from '../../core/discord/components'
-import { isVideoMedia } from '../chat/messageComponents/apiComponent'
+import {
+    childrenOf,
+    galleryItems,
+    isVideoMedia,
+} from '../chat/messageComponents/apiComponent'
 import type { ApiComponent } from '../chat/messageComponents/apiComponent'
 import type { ViewerSource } from './sources'
 
@@ -34,15 +38,14 @@ function unfurledSource(
     }
 }
 
-/** Returns the component with `id` anywhere in the tree, section thumbnails included (flattenComponents). */
+/** Returns the component with `id` anywhere in the tree, section thumbnails and collapsibles included (flattenComponents). */
 function findComponent(
     components: ApiComponent[] | undefined,
     id: number,
 ): ApiComponent | undefined {
     for (const c of components ?? []) {
         if (c.id === id) return c
-        if (c.accessory?.id === id) return c.accessory
-        const found = findComponent(c.components, id)
+        const found = findComponent(childrenOf(c), id)
         if (found) return found
     }
     return undefined
@@ -59,7 +62,7 @@ export function componentSources(
 ): { sources: ViewerSource[]; initialIndex: number } | undefined {
     const c = findComponent(components, id)
     if (c?.type === ComponentType.MEDIA_GALLERY) {
-        const items = c.items ?? []
+        const items = galleryItems(c)
         return {
             sources: items.map(i => unfurledSource(i.media, i.description)),
             initialIndex: item >= 0 && item < items.length ? item : 0,

@@ -16,13 +16,6 @@ import type { Session } from '../../../../core/session'
 import type { Message } from '../../../../stores/readStates'
 import type { Command } from './catalog'
 
-declare module '../../../../core/gateway/events' {
-    interface GatewayEvents {
-        /** A command answered with a modal: no message comes for it. */
-        INTERACTION_MODAL_CREATE: { nonce?: string; channel_id?: string }
-    }
-}
-
 /**
  * How long after INTERACTION_SUCCESS a command's message may still come. Without one, it launched an Activity
  * (LAUNCH_ACTIVITY), the one answer to a command with no message or modal. Unverified: no event says so.

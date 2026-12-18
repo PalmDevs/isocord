@@ -33,6 +33,10 @@ import type { useReadSession } from './hooks/useReadSession'
 /** Extra room between the last message and the floating input. */
 const MESSAGE_LIST_GAP = 14
 
+/** Returns the list's bottom inset: half the composer's scrim gradient, which overlaps it, plus a visible gap. */
+export const chatBottomInset = (scrimGradientHeight: number): number =>
+    scrimGradientHeight / 2 + MESSAGE_LIST_GAP
+
 /** The native message list of a chat, its new-messages bar and the load error over it. */
 export function ChatList({
     channelId,
@@ -94,13 +98,10 @@ export function ChatList({
                 style={styles.chat}
                 scrollKey={channelId}
                 composerNativeId={composer.nativeId}
-                // The composer overlaps the bottom of the list by half its scrim gradient, plus a visible gap.
-                bottomInset={
+                bottomInset={chatBottomInset(
                     theme.modules.mobile
-                        .CHAT_INPUT_FLOATING_SCRIM_GRADIENT_HEIGHT /
-                        2 +
-                    MESSAGE_LIST_GAP
-                }
+                        .CHAT_INPUT_FLOATING_SCRIM_GRADIENT_HEIGHT,
+                )}
                 typingInset={typingInset}
                 // JumpToPresentButton: rises above the emoji bar, and is not shown with an autocomplete list.
                 jumpInset={

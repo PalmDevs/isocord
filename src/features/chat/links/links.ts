@@ -164,11 +164,8 @@ export function handleChatLink(url: string, context: LinkContext): void {
             return
         case 'component':
             if (channelId)
-                handleComponentLink(
-                    session,
-                    channelId,
-                    link.messageId,
-                    link.componentId,
+                handleComponentLink(session, channelId, link, url =>
+                    handleChatLink(url, context),
                 )
             return
         case 'addReaction':

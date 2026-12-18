@@ -230,7 +230,9 @@ export const ExpressionPicker = memo(function ExpressionPicker({
                             }}
                             onSelect={pickGif}
                             onHold={gif =>
-                                openGifActions(gif, () => insertGif(gif))
+                                openGifActions(session, gif, () =>
+                                    insertGif(gif),
+                                )
                             }
                         />
                     </Page>

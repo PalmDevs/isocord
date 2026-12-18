@@ -9,6 +9,7 @@ import { AlertPile } from '../modals/AlertPile'
 import { dismissTopAlert, useAlertStore } from '../modals/alertStore'
 import { SheetLayer } from '../sheets/SheetLayer'
 import { hideActionSheet, useSheetStore } from '../sheets/sheetStore'
+import { ContextMenuHost } from './ContextMenu'
 import {
     closeLayerPopover,
     PopoverBackground,
@@ -137,6 +138,7 @@ export function ModalStack() {
                 })}
             </PopoverBackground>
             <PopoverLayer />
+            <ContextMenuHost />
         </View>
     )
 }

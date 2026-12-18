@@ -10,7 +10,13 @@ import { formatBytes } from '../../../core/format'
 import { t } from '../../../i18n'
 import { rgbInt } from '../color'
 import { chatLink } from '../links/chatLink'
-import { childPath, isInside, isVideoMedia } from './apiComponent'
+import {
+    childPath,
+    collapsibleItems,
+    galleryItems,
+    isInside,
+    isVideoMedia,
+} from './apiComponent'
 import { emojiOf, initialSelection, selectLimits } from './selectOptions'
 import type { MessageKey } from '../../../i18n'
 import type { AttachmentRow, ComponentRow, Span } from '../rows/rows'
@@ -18,7 +24,8 @@ import type { ApiComponent, ApiUnfurledMedia } from './apiComponent'
 import type { ComponentInteraction } from './interactionStore'
 import type { SelectLookup, SelectOption } from './selectOptions'
 
-const HTTP_URL = /^https?:\/\//i
+/** The pages a link button or menu item may open. */
+export const HTTP_URL = /^https?:\/\//i
 
 const STYLES: Record<number, ComponentRow['style']> = {
     [ButtonStyle.PRIMARY]: 'primary',
@@ -76,10 +83,11 @@ export interface ComponentRowContext {
     lookup: SelectLookup
 }
 
-/** isInteractionComponent: buttons other than links, and selects. */
+/** isInteractionComponent: buttons other than links, selects, and overflow menus. */
 const isInteractive = (c: ApiComponent) =>
     (c.type === ComponentType.BUTTON && c.style !== ButtonStyle.LINK) ||
-    SELECT_COMPONENT_TYPES.has(c.type)
+    SELECT_COMPONENT_TYPES.has(c.type) ||
+    c.type === ComponentType.OVERFLOW_MENU
 
 /**
  * getActionComponentState: the component whose interaction runs shows dots, and the message's other buttons and
@@ -88,7 +96,12 @@ const isInteractive = (c: ApiComponent) =>
 function actionState(c: ApiComponent, path: string, ctx: ComponentRowContext) {
     const running =
         ctx.interaction?.phase === 'failed' ? undefined : ctx.interaction
-    const loading = running?.componentId === path
+    // An overflow menu runs its items' interactions.
+    const loading =
+        running !== undefined &&
+        (running.componentId === path ||
+            (c.type === ComponentType.OVERFLOW_MENU &&
+                isInside(running.componentId, path)))
     return {
         loading: loading || undefined,
         disabled:
@@ -197,6 +210,47 @@ function selectRow(
     }
 }
 
+/** An overflow menu: a button whose tap opens its items in a menu (componentActions.ts). */
+function overflowRow(
+    c: ApiComponent,
+    path: string,
+    ctx: ComponentRowContext,
+): ComponentRow {
+    const state = actionState(c, path, ctx)
+    return {
+        type: 'overflow',
+        label: t('chat.components.moreOptions'),
+        ...state,
+        url: actionUrl(path, ctx, state),
+    }
+}
+
+/**
+ * A collapsible: each item's header and its components. The items' components are numbered on from one item to
+ * the next, as `childrenOf` lists them.
+ */
+function collapsibleRow(
+    c: ApiComponent,
+    path: string,
+    ctx: ComponentRowContext,
+): ComponentRow {
+    let index = 0
+    return {
+        type: 'collapsible',
+        children: collapsibleItems(c).map(item => ({
+            type: 'collapsibleItem',
+            label: item.label,
+            description: item.description || undefined,
+            expanded: item.expanded || undefined,
+            children: item.components
+                .map(child =>
+                    componentRow(child, childPath(path, index++), ctx),
+                )
+                .filter(row => row !== undefined),
+        })),
+    }
+}
+
 /** Returns the rows of a component's children, unknown ones left out. */
 function childRows(
     components: ApiComponent[] | undefined,
@@ -261,7 +315,7 @@ function componentRow(
                   }
                 : undefined
         case ComponentType.MEDIA_GALLERY: {
-            const items = (c.items ?? []).map(item =>
+            const items = galleryItems(c).map(item =>
                 mediaAttachment(item.media, item.spoiler, item.description),
             )
             return items.length
@@ -299,6 +353,10 @@ function componentRow(
                 spoiler: c.spoiler ? t('chat.media.spoiler') : undefined,
                 children: childRows(c.components, path, ctx),
             }
+        case ComponentType.COLLAPSIBLE:
+            return collapsibleRow(c, path, ctx)
+        case ComponentType.OVERFLOW_MENU:
+            return overflowRow(c, path, ctx)
         default:
             return undefined
     }

@@ -189,7 +189,10 @@ export function setCursor(
     )
 }
 
-/** Replaces `start` to `end` of an option's text: a picked emoji suggestion over the `:name` typed. */
+/**
+ * Replaces `start` to `end` of an option's text: a picked suggestion over the `:name`, `@name` or `#name` typed. The
+ * caret goes after it.
+ */
 export function replaceInField(
     session: Session,
     channelId: string,
@@ -202,6 +205,10 @@ export function replaceInField(
         const typed = current?.text ?? ''
         return {
             ...draft,
+            cursor:
+                draft.focus === name && draft.cursor !== null
+                    ? start + text.length
+                    : draft.cursor,
             values: {
                 ...draft.values,
                 [name]: {

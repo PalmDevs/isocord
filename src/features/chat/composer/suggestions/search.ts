@@ -1,5 +1,6 @@
 import { ChannelType } from '../../../../core/discord/channelType'
 import { memberCanView, Permission } from '../../../../core/discord/permissions'
+import { channelMentionNames } from '../../../../stores/channels/channelName'
 import { isPrivate, isThread } from '../../../../stores/channels/channels'
 import { can, canInGuild } from '../../../../stores/permissions'
 import { displayName } from '../../../../stores/users'
@@ -26,6 +27,8 @@ export type Item =
           key: string
           kind: 'channel'
           channel: Channel
+          /** The name `#` writes it by: its own, or `name~1` after another of that name (channelMentionNames). */
+          mention: string
           /** The name of the category the channel sits in, shown after it (Autocomplete's `category`). */
           category?: string
       }
@@ -321,6 +324,7 @@ export function channelItems(
     }
     // Stable sort keeps the server's channel order within a rank.
     ranked.sort((a, b) => a.rank - b.rank)
+    const names = channelMentionNames(channels, byGuild[guild.id] ?? [])
     return ranked.slice(0, MAX_RESULTS).map(({ channel }) => {
         const parent = channel.parent_id
             ? channels[channel.parent_id]
@@ -329,6 +333,7 @@ export function channelItems(
             key: channel.id,
             kind: 'channel',
             channel,
+            mention: names.nameOf.get(channel.id) ?? channel.name ?? '',
             category:
                 parent?.type === ChannelType.GUILD_CATEGORY
                     ? parent.name

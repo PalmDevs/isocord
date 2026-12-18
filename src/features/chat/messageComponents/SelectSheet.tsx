@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { ComponentType } from '../../../core/discord/components'
-import { useSession } from '../../../core/react'
+import { SessionContext, useSession } from '../../../core/react'
 import { Button } from '../../../design/components/buttons/Button'
 import { FormCheckbox, FormRadio } from '../../../design/components/Forms'
 import { TagListInput } from '../../../design/components/inputs/TagListInput'
@@ -32,49 +32,86 @@ import type { SelectOption } from './selectOptions'
 const OPTION_ICON_SIZE = 24
 
 interface SelectSheetProps {
-    message: RichMessage
-    componentId: string
+    /** The session it was opened in: sheets draw above the navigator, outside any other session's provider. */
+    session: Session
+    /** The sheet's key: one select sheet per message or modal. */
+    sheetKey: string
+    /** The chat whose people, roles and channels a searchable select lists. */
+    channelId: string
     component: ApiComponent
+    /** The options picked when the sheet opens. */
+    initial: SelectOption[]
+    /** canSelectBeEmpty: whether nothing picked can be sent. */
+    allowEmpty: boolean
+    onSubmit: (picked: SelectOption[]) => void
 }
 
-/** handleTapSelectActionComponent: the select's sheet, keyed by its message as in the reference. */
+/** handleTapSelectActionComponent: a select's sheet of options. */
 export function openSelectSheet(props: SelectSheetProps): void {
     openActionSheet(
-        `select-component-${props.message.id}`,
-        <SelectSheet {...props} />,
+        props.sheetKey,
+        <SessionContext value={props.session}>
+            <SelectSheet {...props} />
+        </SessionContext>,
     )
 }
 
-/**
- * The picks of a select sheet (StringSelectComponentActionSheet and useSearchableSelectComponent). One pick sends
- * at once. With max_values over 1, picks toggle up to the limit and Select sends them.
- */
-function useSelection(
+/** The sheet key of a message's select, keyed by its message as in the reference. */
+const messageSheetKey = (message: RichMessage) =>
+    `select-component-${message.id}`
+
+/** A message's select: its sheet sends the pick as the select's interaction. */
+export function openMessageSelectSheet(
     session: Session,
-    { message, componentId, component }: SelectSheetProps,
-) {
-    const [selected, setSelected] = useState(() =>
-        initialSelection(
+    {
+        message,
+        componentId,
+        component,
+    }: { message: RichMessage; componentId: string; component: ApiComponent },
+): void {
+    openSelectSheet({
+        session,
+        sheetKey: messageSheetKey(message),
+        channelId: message.channel_id,
+        component,
+        initial: initialSelection(
             component,
             session.get(componentInteractionsStore).getState().selections[
                 message.id
             ]?.[componentId],
             sessionLookup(session, message.channel_id),
         ),
-    )
+        // canSelectBeEmpty in a message: only when min_values is 0.
+        allowEmpty: selectLimits(component).min === 0,
+        onSubmit: picked => {
+            if (component.custom_id)
+                void executeComponentInteraction(session, {
+                    message,
+                    componentId,
+                    componentType: component.type,
+                    customId: component.custom_id,
+                    picked,
+                })
+        },
+    })
+}
+
+/**
+ * The picks of a select sheet (StringSelectComponentActionSheet and useSearchableSelectComponent). One pick sends
+ * at once. With max_values over 1, picks toggle up to the limit and Select sends them.
+ */
+function useSelection({
+    sheetKey,
+    component,
+    initial,
+    allowEmpty,
+    onSubmit,
+}: SelectSheetProps) {
+    const [selected, setSelected] = useState(initial)
     const { min, max, multi } = selectLimits(component)
-    // canSelectBeEmpty in a message: only when min_values is 0.
-    const allowEmpty = min === 0
     const submit = (picked: SelectOption[]) => {
-        hideActionSheet(`select-component-${message.id}`)
-        if (component.custom_id)
-            void executeComponentInteraction(session, {
-                message,
-                componentId,
-                componentType: component.type,
-                customId: component.custom_id,
-                picked,
-            })
+        hideActionSheet(sheetKey)
+        onSubmit(picked)
     }
     const isSelected = (option: SelectOption) =>
         selected.some(pick => pick.value === option.value)
@@ -123,12 +160,12 @@ function OptionIcon({ option }: { option: SelectOption }) {
 
 function SelectSheet(props: SelectSheetProps) {
     const session = useSession()
-    const { message, component } = props
-    const selection = useSelection(session, props)
+    const { channelId, component } = props
+    const selection = useSelection(props)
     const [query, setQuery] = useState('')
     const searchable = component.type !== ComponentType.STRING_SELECT
     const options = searchable
-        ? querySelectOptions(session, message.channel_id, component, query)
+        ? querySelectOptions(session, channelId, component, query)
         : stringOptions(component)
     const withIcons = options.some(option => option.emoji || option.emojiUrl)
     return (

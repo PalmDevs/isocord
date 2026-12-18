@@ -128,3 +128,12 @@ export const DEFAULT_AUTO_ARCHIVE_CHANNEL_TYPES = types(
     ChannelType.GUILD_FORUM,
     ChannelType.GUILD_MEDIA,
 )
+
+/** isGuildSelectableChannelType, of the channels a server lists (threads are listed apart): GuildChannelStore's SELECTABLE. */
+export const GUILD_SELECTABLE_CHANNEL_TYPES = types(
+    ChannelType.GUILD_TEXT,
+    ChannelType.GUILD_ANNOUNCEMENT,
+    ChannelType.GUILD_DIRECTORY,
+    ChannelType.GUILD_FORUM,
+    ChannelType.GUILD_MEDIA,
+)

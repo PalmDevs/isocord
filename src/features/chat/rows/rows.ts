@@ -249,16 +249,29 @@ export interface ComponentRow {
         | 'gallery'
         | 'separator'
         | 'file'
+        | 'collapsible'
+        | 'collapsibleItem'
+        | 'overflow'
     style?: 'primary' | 'secondary' | 'success' | 'danger' | 'link' | 'premium'
-    /** Button label, or select placeholder. */
+    /** Button label, select placeholder, a collapsible item's header, or an overflow menu's accessibility label. */
     label?: string
+    /** Collapsible items: up to two lines under the label. */
+    description?: string
+    /** Collapsible items: open to start with. The user opens and closes them in place, with no interaction. */
+    expanded?: boolean
     emoji?: string
     emojiUrl?: string
     /** The API's `disabled`, or ActionComponentState.DISABLED while another component of the message runs. */
     disabled?: boolean
-    /** ActionComponentState.LOADING: this button or select's interaction is on its way. Dots replace the label. */
+    /**
+     * ActionComponentState.LOADING: this button or select's interaction is on its way, or an overflow menu item's.
+     * Dots replace the label.
+     */
     loading?: boolean
-    /** The tap: a link button's web page, or `isocord://component/<message>/<component>`. Absent: not tappable. */
+    /**
+     * The tap: a link button's web page, or `isocord://component/<message>/<component>`. An overflow menu's link gets
+     * the button's `origin` query, where its menu opens. Absent: not tappable.
+     */
     url?: string
     /** Rows and sections: getLayoutComponentErrorText, under the failed component. */
     errorText?: string
@@ -274,8 +287,9 @@ export interface ComponentRow {
     spacing?: 'small' | 'large'
     /** Containers: the "SPOILER" label while hidden until tapped. */
     spoiler?: string
+    /** A collapsible's items, then each item's components. */
     children?: ComponentRow[]
-    /** Section accessory: a `thumbnail` or a `button`. */
+    /** Section accessory: a `thumbnail`, a `button` or an `overflow` menu. */
     accessory?: ComponentRow
     /** Galleries and thumbnails: the component id a `component-media` link names. */
     mediaId?: number

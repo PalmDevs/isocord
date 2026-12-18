@@ -4,11 +4,14 @@ import { useSession } from '../../../../core/react'
 import ChatInputNative, {
     Commands,
 } from '../../../../native/ChatInputNativeComponent'
+import { nodeType } from '../../../../native/IsocordConstants'
+import { rgbInt } from '../../color'
 import { styleBlocks } from '../parsing/parse'
 import { parseContext } from '../parsing/parseContext'
 import { clearPicked, setCursor, setFocus, setOptionText } from './commandStore'
 import type { ComponentRef } from 'react'
 import type { CommandOption } from '../../../../stores/commandIndex'
+import type { PinnedMention } from '../parsing/parse'
 import type { CommandField } from './commandField'
 import type { OptionDraft, PickedValue } from './commandStore'
 
@@ -16,11 +19,42 @@ type NativeInput = ComponentRef<typeof ChatInputNative>
 
 /** No padding above or below the text: the pill's value box pads it. */
 const NO_INSET = 0
+/** A replaced range's length that covers the whole text: the field clamps it to the text's length. */
+const WHOLE_TEXT = 2 ** 31 - 1
 
 /** A picked person, role or channel as the composer writes it, which the field styles as a mention. */
 export function mentionText(picked: PickedValue | undefined): string {
     if (!picked || picked.kind === 'choice') return ''
     return `${picked.kind === 'channel' ? '#' : '@'}${picked.name}`
+}
+
+/** Returns the picked mention leading the text, drawn by its id. Another of the same name must not stand in. */
+function pinnedMention(
+    picked: PickedValue | undefined,
+): PinnedMention | undefined {
+    if (!picked || picked.kind === 'choice') return undefined
+    const end = mentionText(picked).length
+    switch (picked.kind) {
+        case 'user':
+            return {
+                end,
+                type: nodeType.USER_HIGHLIGHT,
+                replacement: `<@${picked.id}>`,
+            }
+        case 'role':
+            return {
+                end,
+                type: nodeType.ROLE_HIGHLIGHT,
+                replacement: `<@&${picked.id}>`,
+                color: rgbInt(picked.color),
+            }
+        case 'channel':
+            return {
+                end,
+                type: nodeType.CHANNEL_HIGHLIGHT,
+                replacement: `<#${picked.id}>`,
+            }
+    }
 }
 
 /**
@@ -59,27 +93,37 @@ export function NativeOptionField({
     const [size, setSize] = useState<{ width: number; height: number }>()
     const prefix = mentionText(value?.picked)
     const content = prefix + (value?.text ?? '')
+    const styled = (text: string) =>
+        JSON.stringify(
+            styleBlocks(
+                text,
+                parseContext(session, channelId),
+                theme.colors,
+                text.startsWith(prefix)
+                    ? pinnedMention(value?.picked)
+                    : undefined,
+            ),
+        )
     const restyle = (text: string, editId: number) => {
-        if (!native.current) return
-        const blocks = styleBlocks(
-            text,
-            parseContext(session, channelId),
-            theme.colors,
-        )
-        Commands.updateTextBlocks(
-            native.current,
-            JSON.stringify(blocks),
-            editId,
-        )
+        if (native.current)
+            Commands.updateTextBlocks(native.current, styled(text), editId)
     }
     // A pick, an inserted emoji or a Backspace carried in changed the value: the field shows it.
     // biome-ignore lint/correctness/useExhaustiveDependencies: only a value the field does not hold yet is sent
     useEffect(() => {
         if (!native.current || content === shown.current) return
         shown.current = content
-        Commands.setText(native.current, content)
+        // Replaced in place: setText restarts the keyboard's input. That can drop the keyboard as Backspace moves in.
         // -1 applies whatever edit the field is on.
-        restyle(content, -1)
+        Commands.replaceRange(
+            native.current,
+            0,
+            WHOLE_TEXT,
+            content,
+            styled(content),
+            false,
+            -1,
+        )
         // Text inserted at the caret (an emoji) leaves it after what went in.
         if (cursor !== null)
             Commands.setSelectedRange(native.current, prefix.length + cursor, 0)

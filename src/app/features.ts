@@ -13,6 +13,7 @@ import { forumPostFeature } from '../features/forum/create'
 import { friendsFeature } from '../features/friends'
 import { inAppNotificationsFeature } from '../features/inAppNotifications'
 import { integrationSettingsFeature } from '../features/integrationSettings'
+import { interactionModalFeature } from '../features/interactionModal'
 import { inviteFeature } from '../features/invite'
 import { joinServerFeature } from '../features/joinServer'
 import { mediaViewerFeature } from '../features/mediaViewer'
@@ -64,6 +65,7 @@ registerFeature(inviteFeature)
 registerFeature(joinServerFeature)
 registerFeature(newMessageFeature)
 registerFeature(forumPostFeature)
+registerFeature(interactionModalFeature)
 registerFeature(onboardingFeature)
 registerFeature(shareFeature)
 // Before the viewer, alerts, sheets and toasts, which all draw over the voice dock and panel.

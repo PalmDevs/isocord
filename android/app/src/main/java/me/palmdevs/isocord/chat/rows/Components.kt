@@ -47,6 +47,8 @@ import me.palmdevs.isocord.chat.list.LocalChatTheme
 import me.palmdevs.isocord.chat.media.TileSpoilerCover
 import me.palmdevs.isocord.chat.media.cachedPainter
 import me.palmdevs.isocord.chat.rows.components.ComponentButton
+import me.palmdevs.isocord.chat.rows.components.ComponentCollapsible
+import me.palmdevs.isocord.chat.rows.components.ComponentOverflow
 import me.palmdevs.isocord.chat.rows.components.ComponentFile
 import me.palmdevs.isocord.chat.rows.components.ComponentGallery
 import me.palmdevs.isocord.chat.rows.components.ComponentSelect
@@ -70,7 +72,12 @@ data class SelectedOption(
 data class Component(
   val type: String = "",
   val style: String? = null,
+  /** Button label, select placeholder, a collapsible item's header, or an overflow menu's accessibility label. */
   val label: String? = null,
+  /** Collapsible items: up to two lines under the label. */
+  val description: String? = null,
+  /** Collapsible items: open to start with. */
+  val expanded: Boolean = false,
   val emoji: String? = null,
   val emojiUrl: String? = null,
   val disabled: Boolean = false,
@@ -91,7 +98,7 @@ data class Component(
   /** Containers: the "SPOILER" label while hidden. */
   val spoiler: String? = null,
   val children: List<Component> = emptyList(),
-  /** Section accessory: a `thumbnail` or a `button`. */
+  /** Section accessory: a `thumbnail`, a `button` or an `overflow` menu. */
   val accessory: Component? = null,
   /** Galleries and thumbnails: the component id their media links name; -1 when none. */
   val mediaId: Int = -1,
@@ -103,7 +110,7 @@ private const val SPACING_SMALL = "small"
 private const val SPACING_LARGE = "large"
 
 /** The gap between components, in a message and in a container (MessageComponentsView's replaceViews). */
-private val COMPONENT_GAP = 8.dp
+internal val COMPONENT_GAP = 8.dp
 
 /** message_media_non_mosaic_radius: a container's corners. */
 private val CONTAINER_SHAPE = RoundedCornerShape(8.dp)
@@ -138,6 +145,8 @@ private fun ComponentView(c: Component, inContainer: Boolean) {
     "gallery" -> ComponentGallery(c)
     "separator" -> SeparatorView(c)
     "file" -> ComponentFile(c)
+    "collapsible" -> ComponentCollapsible(c) { ComponentView(it, inContainer) }
+    "overflow" -> ComponentOverflow(c)
   }
 }
 

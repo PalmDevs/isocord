@@ -42,17 +42,24 @@ class ChatInputEditText(context: Context) : AppCompatEditText(context) {
   }
 
   override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-    if (keyCode == KeyEvent.KEYCODE_DEL && text.isNullOrEmpty()) emptyBackspace?.invoke()
+    if (keyCode == KeyEvent.KEYCODE_DEL && text.isNullOrEmpty()) {
+      inputDebug(this, "empty backspace (key)")
+      emptyBackspace?.invoke()
+    }
     if (keyCode == KeyEvent.KEYCODE_DEL && backspaceNode?.invoke(selectionStart) == true) return true
     return super.onKeyDown(keyCode, event)
   }
 
   override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
     val base = super.onCreateInputConnection(outAttrs) ?: return null
+    inputDebug(this, "input connection, imeOptions=${outAttrs.imeOptions}")
     return object : InputConnectionWrapper(base, true) {
       // Soft keyboards usually delete with this call rather than with a key event.
       override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
-        if (beforeLength == 1 && afterLength == 0 && text.isNullOrEmpty()) emptyBackspace?.invoke()
+        if (beforeLength == 1 && afterLength == 0 && text.isNullOrEmpty()) {
+          inputDebug(this@ChatInputEditText, "empty backspace (IME)")
+          emptyBackspace?.invoke()
+        }
         if (beforeLength == 1 && afterLength == 0 && backspaceNode?.invoke(selectionStart) == true) return true
         return super.deleteSurroundingText(beforeLength, afterLength)
       }

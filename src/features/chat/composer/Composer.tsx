@@ -237,18 +237,42 @@ export function Composer({ inputReady }: { inputReady?: boolean }) {
                                 {draw(sided(actionButtons, 'start'))}
                                 <View style={styles.input}>
                                     <InputSwap swapKey={commandActive}>
-                                        {commandActive ? (
+                                        {commandActive && (
                                             <CommandInput
                                                 channelId={channelId}
                                             />
-                                        ) : inputMounted ? (
-                                            <ChatInput
-                                                animateInitialHeight={
-                                                    inputReady !== undefined
+                                        )}
+                                        {/* Kept under the pills: the keyboard moves between fields and never drops. */}
+                                        {inputMounted ? (
+                                            // Never flattened: its style coming or going would move the field
+                                            // into a new native view, which takes its focus and the keyboard.
+                                            <View
+                                                collapsable={false}
+                                                pointerEvents={
+                                                    commandActive
+                                                        ? 'none'
+                                                        : 'auto'
                                                 }
-                                            />
+                                                importantForAccessibility={
+                                                    commandActive
+                                                        ? 'no-hide-descendants'
+                                                        : 'auto'
+                                                }
+                                                style={
+                                                    commandActive &&
+                                                    styles.hiddenInput
+                                                }
+                                            >
+                                                <ChatInput
+                                                    animateInitialHeight={
+                                                        inputReady !== undefined
+                                                    }
+                                                />
+                                            </View>
                                         ) : (
-                                            <ChatInputPlaceholder />
+                                            !commandActive && (
+                                                <ChatInputPlaceholder />
+                                            )
                                         )}
                                     </InputSwap>
                                 </View>
@@ -307,5 +331,14 @@ const styles = StyleSheet.create(theme => {
             gap: mobile.CHAT_INPUT_FLOATING_CONTENT_GAP,
         },
         input: { flex: 1, minWidth: 0 },
+        // The text field under a command's pills: focusable, but takes no room and is not seen.
+        hiddenInput: {
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            height: 0,
+            overflow: 'hidden',
+            opacity: 0,
+        },
     }
 })

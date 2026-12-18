@@ -72,6 +72,25 @@ import me.palmdevs.isocord.notifications.notify.title
  */
 private const val TAG = "IsocordChatInput"
 
+/** Temporary: the keyboard dropping as Backspace moves between command pills (TODO.md). Filter logcat by it. */
+private const val DEBUG_TAG = "IsocordInputDebug"
+/** How far up from the EditText a `nativeID` is looked for, as HybridIsocordKeys does. */
+private const val DEBUG_ID_DEPTH = 3
+
+/** Logs a field event with the field's `nativeID`. Temporary, see [DEBUG_TAG]. */
+internal fun inputDebug(field: View, event: String, trace: Throwable? = null) {
+  Log.d(DEBUG_TAG, "${debugName(field)}: $event", trace)
+}
+
+/** Returns a view's `nativeID`, class and identity, for [inputDebug]. */
+private fun debugName(view: View?): String {
+  if (view == null) return "nothing"
+  val id = generateSequence(view) { it.parent as? View }
+    .take(DEBUG_ID_DEPTH)
+    .firstNotNullOfOrNull { it.getTag(com.facebook.react.R.id.view_tag_native_id) as? String }
+  return "${id ?: "unnamed"}@${System.identityHashCode(view).toString(16)}(${view.javaClass.simpleName})"
+}
+
 /** Secure setting that keeps the soft keyboard up beside a hardware one. Hidden in Settings.Secure. */
 private const val SHOW_IME_WITH_HARD_KEYBOARD = "show_ime_with_hard_keyboard"
 
@@ -185,6 +204,8 @@ class ChatInputView(context: Context) : FrameLayout(context) {
         true
       }
       setOnFocusChangeListener { _, focused ->
+        if (focused) inputDebug(this, "focus gained")
+        else inputDebug(this, "focus lost, attached=$isAttachedToWindow", Throwable("focus lost"))
         if (focused) {
           emit("topBeginFocus") {
             putInt("start", selectionStart.coerceAtLeast(0))
@@ -212,6 +233,15 @@ class ChatInputView(context: Context) : FrameLayout(context) {
         parts.first?.let { reportPastedImages(this@ChatInputView, it, ::emitPastedImage) }
         parts.second
       })
+      viewTreeObserver.addOnGlobalFocusChangeListener { old, new ->
+        if (old === this) inputDebug(this, "focus moved to ${debugName(new)}")
+      }
+      var imeShown: Boolean? = null
+      viewTreeObserver.addOnGlobalLayoutListener {
+        val shown = ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime())
+        if (shown != imeShown && hasFocus()) inputDebug(this, "ime visible=$shown")
+        imeShown = shown
+      }
       viewTreeObserver.addOnPreDrawListener {
         layoutIfHeightKept()
         reportContentSize()
@@ -316,12 +346,14 @@ class ChatInputView(context: Context) : FrameLayout(context) {
   // Commands
 
   fun focusInput() {
+    inputDebug(editText, "focusInput hasFocus=${editText.hasFocus()}")
     editText.requestFocus()
     showKeyboard()
   }
 
   /** Only its own keyboard: hiding the window's IME closes another field's (the channel details' search). */
   fun blurInput() {
+    inputDebug(editText, "blurInput hasFocus=${editText.hasFocus()}")
     if (!editText.hasFocus()) return
     editText.clearFocus()
     hideKeyboard()
@@ -329,6 +361,7 @@ class ChatInputView(context: Context) : FrameLayout(context) {
 
   /** The system keyboard goes away but the field keeps focus and its cursor; JS draws its own panel in that space. */
   fun openCustomKeyboard() {
+    inputDebug(editText, "openCustomKeyboard")
     if (!editText.hasFocus()) editText.requestFocus()
     hideKeyboard()
   }
@@ -359,6 +392,7 @@ class ChatInputView(context: Context) : FrameLayout(context) {
   }
 
   fun setText(text: String) {
+    inputDebug(editText, "setText")
     edit {
       editText.setText(text)
       editText.setSelection(editText.text?.length ?: 0)
@@ -376,7 +410,8 @@ class ChatInputView(context: Context) : FrameLayout(context) {
   }
 
   fun replaceRange(location: Int, length: Int, text: String, blocksJson: String?, keepCursor: Boolean, expectedEditId: Int) {
-    if (expectedEditId >= 0 && expectedEditId != editId) return
+    if (expectedEditId >= 0 && expectedEditId != editId) return inputDebug(editText, "replaceRange skipped, stale edit")
+    inputDebug(editText, "replaceRange $location+$length")
     val editable = editText.text ?: return
     val start = location.coerceIn(0, editable.length)
     val end = (start + max(length, 0)).coerceIn(start, editable.length)
@@ -434,22 +469,23 @@ class ChatInputView(context: Context) : FrameLayout(context) {
         InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
     }
     val noExtract = if (noExtractUi) EditorInfo.IME_FLAG_NO_EXTRACT_UI else 0
-    // Before the input type: setting it restarts the IME, which then shows the new action key.
+    // Without an IME restart: a focused field shows the new action key from its next focus.
     imeOptions = when (submitKeyType) {
       "" -> EditorInfo.IME_FLAG_NO_ENTER_ACTION or noExtract // Enter is a new line (hardware Enter sends).
       "next" -> EditorInfo.IME_ACTION_NEXT or noExtract
       "send" -> EditorInfo.IME_ACTION_SEND or noExtract
       else -> EditorInfo.IME_ACTION_DONE or noExtract
     }
-    // The input type and single line reset the caret to the start: a pill's action key changes while typing in it.
+    val target = if (submitKeyType.isEmpty()) type else type and InputType.TYPE_TEXT_FLAG_MULTI_LINE.inv()
+    // Setting the input type restarts the IME, which drops and reshows the keyboard. Only on a change,
+    // as ReactEditText.commitStagedInputType does: a command's action key flips as Backspace moves between pills.
+    if (inputType == target) return inputDebug(this, "imeOptions=$imeOptions, input type kept")
+    inputDebug(this, "input type set, IME restarts")
+    // The input type and single line reset the caret to the start.
     val start = selectionStart
     val end = selectionEnd
-    if (submitKeyType.isEmpty()) {
-      inputType = type
-    } else {
-      inputType = type and InputType.TYPE_TEXT_FLAG_MULTI_LINE.inv()
-      isSingleLine = true
-    }
+    inputType = target
+    if (submitKeyType.isNotEmpty()) isSingleLine = true
     if (start in 0..length() && end in 0..length()) setSelection(start, end)
   }
 
@@ -469,6 +505,7 @@ class ChatInputView(context: Context) : FrameLayout(context) {
 
   private fun showKeyboard() {
     editText.post {
+      inputDebug(editText, "showKeyboard hasFocus=${editText.hasFocus()}")
       val window = (context as? ReactContext)?.currentActivity?.window
       val controller = window?.let { WindowCompat.getInsetsController(it, editText) }
       if (controller != null) controller.show(WindowInsetsCompat.Type.ime())
@@ -477,6 +514,7 @@ class ChatInputView(context: Context) : FrameLayout(context) {
   }
 
   private fun hideKeyboard() {
+    inputDebug(editText, "hideKeyboard")
     (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
       .hideSoftInputFromWindow(editText.windowToken, 0)
   }

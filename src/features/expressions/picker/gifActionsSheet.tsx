@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard'
 import { Image } from 'expo-image'
 import { useWindowDimensions, View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
-import { useSession } from '../../../core/react'
+import { SessionContext, useSession } from '../../../core/react'
 import { Button } from '../../../design/components/buttons/Button'
 import { ButtonGroup } from '../../../design/components/buttons/ButtonGroup'
 import { showAlert } from '../../../design/components/modals/showAlert'
@@ -28,11 +28,18 @@ const SHEET_KEY = 'gif-actions'
 /**
  * A held GIF in the picker (GIFPickerItemActionSheet): the GIF, Add to or Remove from Favorites, and Copy Link.
  * Insert in Chat Input is ours: it puts the link in the composer instead of sending it.
+ * Opens in the picker's session, which the sheet's overlay is outside of.
  */
-export function openGifActions(gif: Gif, onInsert: () => void): void {
+export function openGifActions(
+    session: Session,
+    gif: Gif,
+    onInsert: () => void,
+): void {
     openActionSheet(
         SHEET_KEY,
-        <GifActionsSheet gif={gif} onInsert={onInsert} />,
+        <SessionContext value={session}>
+            <GifActionsSheet gif={gif} onInsert={onInsert} />
+        </SessionContext>,
     )
 }
 

@@ -14,7 +14,7 @@ import type { Session } from '../../../../core/session'
 import type { PendingAttachment } from '../../../upload'
 
 /** The upload limit of a file sent in the channel, as the uploader works it out for the composer's files. */
-function maxFileSize(session: Session, channelId: string): number {
+export function maxFileSize(session: Session, channelId: string): number {
     const channel = session.get(channelsStore).getState().channels[channelId]
     const guild = channel?.guild_id
         ? session.get(guildsStore).getState().guilds[channel.guild_id]

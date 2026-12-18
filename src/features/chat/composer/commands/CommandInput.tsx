@@ -80,12 +80,28 @@ function useBackspace(
             setOptionText(session, channelId, name, value.text.slice(0, -1))
         else if (value?.picked) clearPicked(session, channelId, name)
     }
+    /**
+     * Removes the focused optional pill. The field that takes over (the pill with a field before it, else the one
+     * after the pills, as removeOption picks) gets the keyboard first, while the removed field still holds it.
+     * A removed TextInput is released: React Native still counts it as focused when a native field took over, and
+     * its unmount blur would hide the keyboard (TextInput's layout effect cleanup, clearFocusFromJS).
+     */
+    const removeFocused = (name: string) => {
+        const before = draft.shown
+            .slice(0, Math.max(draft.shown.indexOf(name), 0))
+            .reverse()
+            .find(
+                other => optionOf(other)?.type !== CommandOptionType.ATTACHMENT,
+            )
+        fields.get(before ?? null)?.focus()
+        fields.get(name)?.release()
+        removeOption(session, channelId, name)
+    }
     /** In a pill's empty field: its picked value comes off, then an optional pill goes, else it goes into the one before. */
     const fromPill = (name: string) => {
         if (draft.values[name]?.picked)
             return clearPicked(session, channelId, name)
-        if (!optionOf(name)?.required)
-            return removeOption(session, channelId, name)
+        if (!optionOf(name)?.required) return removeFocused(name)
         before(name)
     }
     /** In the empty field after the pills: it goes into the last pill. */
@@ -97,18 +113,25 @@ function useBackspace(
     return { fromPill, fromQuery }
 }
 
-/** Gives the focused field the keyboard as the focus moves, and on mount while the keyboard is up. */
+/**
+ * Gives the focused field the keyboard as the focus moves. On mount it takes the keyboard from the text field under
+ * the pills, which still has it. Without a keyboard up, that field lets go of the focus instead.
+ */
 function useFocusFollows(
     draft: CommandDraft,
     fields: Map<string | null, CommandField>,
 ) {
+    const composer = useComposer()
     const keyboardOpen = useComposerState(state => state.keyboardOpen)
     const mounted = useRef(false)
     // biome-ignore lint/correctness/useExhaustiveDependencies: only a moved focus moves the keyboard
     useEffect(() => {
         const first = !mounted.current
         mounted.current = true
-        if (first && !keyboardOpen) return
+        if (first && !keyboardOpen) {
+            composer.blur()
+            return
+        }
         fields.get(draft.focus)?.focus()
     }, [draft.focus, draft.refocus])
 }
@@ -141,20 +164,24 @@ function useFileFocusBlurs(
 }
 
 /**
- * Keeps the keyboard up as the command ends from a TextInput: the text field coming back takes it over. Not when the
- * composer itself goes, with the command still drafted.
+ * Keeps the keyboard up as the command ends: the text field under the pills takes the focus before their fields go,
+ * and a TextInput does not hide the keyboard as it unmounts. Not when the composer itself goes, with the command
+ * still drafted.
  */
 function useReleaseOnEnd(
     channelId: string,
     fields: Map<string | null, CommandField>,
 ) {
     const session = useSession()
+    const composer = useComposer()
     // biome-ignore lint/correctness/useExhaustiveDependencies: runs as the pills unmount, before their fields do
     useLayoutEffect(
         () => () => {
             if (session.get(commandDraftStore).getState().drafts[channelId])
                 return
+            const typing = [...fields.values()].some(field => field.isFocused())
             for (const field of fields.values()) field.release()
+            if (typing) composer.focus()
         },
         [],
     )

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import Animated, {
     useAnimatedStyle,
@@ -15,7 +15,7 @@ import {
     SLIDE_TIMING,
     SPRING_STANDARD,
 } from '../../../design/tokens/motion'
-import type { ReactNode } from 'react'
+import type { ComponentRef, ReactNode } from 'react'
 import type { PressableProps, StyleProp, ViewStyle } from 'react-native'
 import type { AnimatedStyle } from 'react-native-reanimated'
 
@@ -91,7 +91,8 @@ export function Reveal({
 /**
  * The input's room as the text field and a slash command's pills take each other's place (`swapKey` changes): it
  * eases from the one's height to the other's instead of jumping. Otherwise as tall as its content, so the text
- * field's own growth is left to it.
+ * field's own growth is left to it. The content is not remounted by a swap: the text field stays mounted under the
+ * pills, so the keyboard has a field to stay on.
  */
 export function InputSwap({
     swapKey,
@@ -101,6 +102,7 @@ export function InputSwap({
     children: ReactNode
 }) {
     const reducedMotion = useReducedMotion()
+    const content = useRef<ComponentRef<typeof View>>(null)
     const [measured, setMeasured] = useState(0)
     const [shownKey, setShownKey] = useState(swapKey)
     // The height eased from while a swap runs, and whether the new content has been measured to ease to.
@@ -117,30 +119,35 @@ export function InputSwap({
         setFrom(null)
         setEasing(false)
     }
+    // The new content is measured once laid out: at the same height, no layout event would come.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: `end` only resets this state, whichever render made it
+    useLayoutEffect(() => {
+        if (from === null || easing) return
+        content.current?.measure((_x, _y, _width, height) => {
+            room.set(from)
+            room.set(
+                withTiming(height, INPUT_HEIGHT_TIMING, finished => {
+                    if (finished) scheduleOnRN(end)
+                }),
+            )
+            setEasing(true)
+        })
+    }, [from, easing, room])
     const swapping = from !== null
     // During a swap, a spacer of its own holds the room while the content lies over it. Reanimated leaves the last
     // height it set on a view, so a view that keeps living after the swap must never be given one.
+    // Never flattened: a style coming or going would move the fields into a new native view, and a moved field
+    // loses its focus, which hides the keyboard.
     return (
-        <View style={swapping && styles.reveal}>
+        <View collapsable={false} style={swapping && styles.reveal}>
             {swapping && (
                 <Animated.View style={easing ? eased : { height: from }} />
             )}
-            {/* Keyed, so the new content's first layout always comes, even at the same height. */}
             <View
-                key={String(swapKey)}
+                ref={content}
+                collapsable={false}
                 style={swapping && styles.swapContent}
-                onLayout={event => {
-                    const height = event.nativeEvent.layout.height
-                    setMeasured(height)
-                    if (from === null || easing) return
-                    room.set(from)
-                    room.set(
-                        withTiming(height, INPUT_HEIGHT_TIMING, finished => {
-                            if (finished) scheduleOnRN(end)
-                        }),
-                    )
-                    setEasing(true)
-                }}
+                onLayout={event => setMeasured(event.nativeEvent.layout.height)}
             >
                 {children}
             </View>

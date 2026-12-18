@@ -1,6 +1,6 @@
 import { emojiUrl } from '../../../../core/discord/cdn'
-import { ChannelType } from '../../../../core/discord/channelType'
 import { nodeType } from '../../../../native/IsocordConstants'
+import { channelMentionNames } from '../../../../stores/channels/channelName'
 import { isPrivate } from '../../../../stores/channels/channels'
 import { displayName } from '../../../../stores/users'
 import { argb, rgbInt } from '../../color'
@@ -108,9 +108,6 @@ function userNames(context: ParseContext): NameIndex {
     return indexValue
 }
 
-const channelHasName = (channel: Channel | undefined) =>
-    channel?.name !== undefined && channel.type !== ChannelType.GUILD_CATEGORY
-
 /** Mentions, channels, emoji and `@silent` in the text: what is highlighted, and what each becomes when sent. */
 function scanTokens(text: string, context: ParseContext): Token[] {
     const tokens: Token[] = []
@@ -213,12 +210,10 @@ function scanTokens(text: string, context: ParseContext): Token[] {
 
     // #channel, or #"channel name" for names with spaces (threads).
     if (context.guild && text.includes('#')) {
-        const byName = new Map<string, string>()
-        for (const id of context.guildChannelIds) {
-            const channel = context.channels[id]
-            if (channelHasName(channel) && !byName.has(channel?.name as string))
-                byName.set(channel?.name as string, id)
-        }
+        const byName = channelMentionNames(
+            context.channels,
+            context.guildChannelIds,
+        ).idOf
         const pattern = /#(?:"((?:[^"\\]|\\.)+)"|([^\s#@<>"]+))/g
         for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
             if (taken(m.index)) continue
@@ -351,6 +346,12 @@ function serialize(
     return { content: out.trim(), silent }
 }
 
+/** `#name` as typed, or `#"name"` for a name with spaces or marks (threads). */
+export const channelMentionText = (name: string) =>
+    /^[^\s#@<>"]+$/.test(name)
+        ? `#${name}`
+        : `#"${name.replace(/(["\\])/g, '\\$1')}"`
+
 /** The inverse, for editing: `<@id>` shows as `@name` again. Anything unknown is left as it is. */
 export function unparseMessage(content: string, context: ParseContext): string {
     return content
@@ -363,11 +364,12 @@ export function unparseMessage(content: string, context: ParseContext): string {
             return name ? `@${name}` : all
         })
         .replace(/<#(\d+)>/g, (all, id: string) => {
-            const name = context.channels[id]?.name
-            if (!name) return all
-            return /^[^\s#@<>"]+$/.test(name)
-                ? `#${name}`
-                : `#"${name.replace(/(["\\])/g, '\\$1')}"`
+            // Only this server's channels: `#name` of another's would name one of this server's.
+            const name = channelMentionNames(
+                context.channels,
+                context.guildChannelIds,
+            ).nameOf.get(id)
+            return name ? channelMentionText(name) : all
         })
 }
 
@@ -415,11 +417,24 @@ const INLINE_RULES: InlineRule[] = [
     },
 ]
 
+/**
+ * A mention whose target is known, at the start of the text: a command option's picked value. It is drawn from its
+ * sent form, not looked up by the name shown.
+ */
+export interface PinnedMention {
+    end: number
+    type: number
+    /** Its sent form: `<@id>`, `<@&id>` or `<#id>`. */
+    replacement: string
+    color?: number
+}
+
 /** Styles for the composer text: markdown, mentions, channels and emoji, in the order they are drawn. */
 export function styleBlocks(
     text: string,
     context: ParseContext,
     colors: Colors,
+    pinned?: PinnedMention,
 ): StyleBlock[] {
     if (text.length === 0) return []
     const blocks: StyleBlock[] = []
@@ -490,7 +505,11 @@ export function styleBlocks(
 
     const resolver = mentionResolver(context)
     // Mentions go last so their colours win where they overlap markdown.
-    for (const token of disjoint(scanTokens(text, context))) {
+    const tokens = scanTokens(text, context)
+    // First at its start, so it wins over a name the scan reads there.
+    if (pinned) tokens.unshift({ start: 0, ...pinned })
+    tokens.sort((a, b) => a.start - b.start)
+    for (const token of disjoint(tokens)) {
         const length = token.end - token.start
         if (token.imageUrl) {
             blocks.push({

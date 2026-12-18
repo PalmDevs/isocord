@@ -1,5 +1,8 @@
 import { t } from '../../../i18n'
-import { computeChannelName } from '../../../stores/channels/channelName'
+import {
+    channelMentionNames,
+    computeChannelName,
+} from '../../../stores/channels/channelName'
 import { channelsStore } from '../../../stores/channels/channels'
 import { guildsStore } from '../../../stores/guilds'
 import { membersStore } from '../../../stores/members'
@@ -65,8 +68,17 @@ function resolveChannel(
     }
     if (SNOWFLAKE.test(raw)) return { kind, value: raw, label: nameOf(raw) }
     const needle = raw.replace(/^#/, '').toLowerCase()
-    const ids = guildId ? (byGuild[guildId] ?? []) : privateIds
-    const id = ids.find(candidate => nameOf(candidate).toLowerCase() === needle)
+    if (!guildId) {
+        const id = privateIds.find(
+            candidate => nameOf(candidate).toLowerCase() === needle,
+        )
+        return id ? { kind, value: id, label: nameOf(id) } : null
+    }
+    // A server's channels by the names `#` writes: text channels first, a repeated name as `name~1`.
+    const names = channelMentionNames(channels, byGuild[guildId] ?? [])
+    const id = [...names.nameOf].find(
+        ([, name]) => name.toLowerCase() === needle,
+    )?.[0]
     return id ? { kind, value: id, label: nameOf(id) } : null
 }
 

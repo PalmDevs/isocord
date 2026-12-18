@@ -83,9 +83,6 @@ function textApi(store: LocalStore, input: ComposerInput, drafts: DraftSync) {
         },
         setSelection: (start: number, end = start) =>
             input.setSelection(start, Math.max(0, end - start)),
-        focus: () => {
-            if (editable()) input.focus()
-        },
         blur: input.blur,
     }
 }
@@ -125,7 +122,8 @@ function panelApi(parts: ApiParts) {
 }
 
 /** Returns the reply and edit half of the API. */
-function messageApi({ session, store, input, drafts, channelId }: ApiParts) {
+function messageApi(parts: ApiParts) {
+    const { session, store, input, drafts, channelId } = parts
     return {
         setReplyTo: ((message, options) => {
             if (message && !canSend(store)) return
@@ -144,7 +142,7 @@ function messageApi({ session, store, input, drafts, channelId }: ApiParts) {
                             ]?.type !== ChannelType.DM),
                 },
             )
-            if (message) input.focus()
+            if (message) focusInput(parts)
         }) satisfies ComposerApi['setReplyTo'],
         setReplyMention: (mention: boolean) =>
             setReplyMention(session, channelId, mention),
@@ -179,6 +177,15 @@ function activeCommand({ session, store, drafts, channelId }: ApiParts) {
         !drafts.editing(channelId)
         ? draft
         : undefined
+}
+
+/**
+ * Focuses the input, or while a command is filled in, its focused field: the text field stays mounted, hidden, under
+ * the pills.
+ */
+function focusInput(parts: ApiParts): void {
+    if (activeCommand(parts)) refocusField(parts.session, parts.channelId)
+    else parts.input.focus()
 }
 
 /**
@@ -228,6 +235,9 @@ export function createComposerApi(parts: ApiParts): ComposerApi {
         nativeId: parts.nativeId,
         attachmentsKey,
         ...text,
+        focus: () => {
+            if (canSend(store)) focusInput(parts)
+        },
         // While a command is filled in, the emoji keyboard's text goes to its focused field.
         insertText: (inserted, options) => {
             if (!canSend(store)) return

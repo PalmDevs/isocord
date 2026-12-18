@@ -124,7 +124,13 @@ export type ChatLink =
     /** An invite card or its Join button (handleTapInviteEmbed, handleTapInviteEmbedAccept). */
     | { kind: 'inviteEmbed'; code: string }
     /** A button or select of a message, by its component id (handleTapButtonActionComponent, handleTapSelectActionComponent). */
-    | { kind: 'component'; messageId: string; componentId: string }
+    | {
+          kind: 'component'
+          messageId: string
+          componentId: string
+          /** An overflow menu's button, where its menu opens. */
+          origin?: MediaOrigin
+      }
     /** A button of a forum post's action bar: Follow, Unfollow or Copy Link. */
     | { kind: 'post'; channelId: string; action: PostLinkAction }
     /** A button of a DM's welcome row, on the other user. */
@@ -516,6 +522,7 @@ export function parseChatLink(url: string): ChatLink | undefined {
                       kind: 'component',
                       messageId: first,
                       componentId: decodeURIComponent(second),
+                      origin: originOf(query),
                   }
                 : undefined
         case jsKind.post:

@@ -7,7 +7,7 @@ import {
 } from 'react-native-reanimated'
 import { StyleSheet } from 'react-native-unistyles'
 import { registerFeature } from '../../core/feature'
-import { useSession } from '../../core/react'
+import { SessionContext, useSession } from '../../core/react'
 import { ActivityIndicator } from '../../design/components/ActivityIndicator'
 import {
     IconButton,
@@ -342,7 +342,10 @@ function AttachmentItem({
                     onPress={() =>
                         openAlert(
                             `attachment-description:${id}`,
-                            <DescriptionAlert item={item} />,
+                            // In the composer's session: the alert's overlay is outside of it.
+                            <SessionContext value={session}>
+                                <DescriptionAlert item={item} />
+                            </SessionContext>,
                         )
                     }
                 />

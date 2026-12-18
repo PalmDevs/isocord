@@ -4,7 +4,7 @@ import { useSession, useSessionStore } from '../../../../core/react'
 import { t } from '../../../../i18n'
 import { frecencyStore, loadFrecency } from '../../../../stores/frecency'
 import { useComposer, useComposerState } from '../state/useComposer'
-import { emojiSuggestion } from '../suggestions/search'
+import { findSuggestion, MENTION } from '../suggestions/search'
 import { useMemberQuery, useSearchScope } from '../suggestions/useSuggestion'
 import { useAutocompleteChoices } from './autocomplete'
 import { queryCommands, useChannelCommands } from './catalog'
@@ -12,7 +12,7 @@ import { hasValue, startCommand } from './commandStore'
 import { isAutocomplete, optionSuggestions } from './optionSearch'
 import { commandSections } from './sections'
 import { useCommandDraft, useTakesCommands } from './useCommandDraft'
-import { fixedChoices } from './values'
+import { parsesAsMessage } from './values'
 import type {
     CommandChoice,
     CommandOption,
@@ -40,7 +40,7 @@ export type CommandRow =
           kind: 'item'
           option: string
           item: Item
-          /** An emoji's: the `:name` it replaces in the option's text. */
+          /** In a text option: the `@name`, `#name` or `:name` it replaces. */
           range?: { start: number; end: number }
       }
     | {
@@ -114,23 +114,17 @@ function choiceRows(
     }))
 }
 
-/** A text option typed freely: its `:name` lists emojis, as the message field does. */
-const takesEmojis = (option: CommandOption) =>
-    option.type === CommandOptionType.STRING && !fixedChoices(option)
-
-/** The `:name` autocomplete for the end of a text option's field, its emojis only. */
-function emojiRows(
+/**
+ * The `@`, `#` and `:name` autocomplete at the caret of a text option sent as a message (parsesAsMessage), as the
+ * message field has it.
+ */
+function textRows(
     scope: SearchScope,
     option: CommandOption,
     text: string,
+    caret: number,
 ): CommandRow[] | null {
-    const found = emojiSuggestion(
-        scope.session,
-        scope.channelId,
-        text,
-        text.length,
-        false,
-    )
+    const found = findSuggestion(scope, text, caret, false)
     if (!found || found.items.length === 0) return null
     return found.items.map(item => ({
         key: item.key,
@@ -255,7 +249,16 @@ export function useCommandRows(): CommandRow[] | null {
         focused?.type === CommandOptionType.CHANNEL
     const field = focused ? (draft?.values[focused.name]?.text ?? '') : ''
     const typed = picksMention ? field.replace(MENTION_PREFIX, '') : field
-    useMemberQuery(scope, picksPeople ? typed.toLocaleLowerCase() : undefined)
+    const caret = Math.min(draft?.cursor ?? field.length, field.length)
+    const asText = !!focused && parsesAsMessage(focused)
+    // An `@` typed in a text option asks for members as the message field does.
+    const textMention = asText
+        ? MENTION.exec(field.slice(0, caret))?.[1]
+        : undefined
+    useMemberQuery(
+        scope,
+        (picksPeople ? typed : textMention)?.toLocaleLowerCase(),
+    )
     const autocomplete = useAutocompleteChoices(
         channelId,
         draft,
@@ -266,7 +269,7 @@ export function useCommandRows(): CommandRow[] | null {
     // The field after the pills is also where focus rests: its list shows only while it is typed in.
     if (!focused) return keyboardOpen ? optionRows(draft) : null
     if (isAutocomplete(focused)) return choiceRows(focused.name, autocomplete)
-    if (scope && takesEmojis(focused)) return emojiRows(scope, focused, field)
+    if (scope && asText) return textRows(scope, focused, field, caret)
     const found = scope && optionSuggestions(scope, focused, typed)
     if (!found) return null
     if (found.kind === 'choices')

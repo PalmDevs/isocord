@@ -8,19 +8,24 @@ import { t } from '../../../i18n'
 import { findMessage, messagesStore } from '../../../stores/messages/messages'
 import { findByPath } from './apiComponent'
 import { executeComponentInteraction } from './interactions'
-import { openSelectSheet } from './SelectSheet'
+import { openOverflowMenu } from './overflowMenu'
+import { openMessageSelectSheet } from './SelectSheet'
 import type { Session } from '../../../core/session'
+import type { ChatLink } from '../links/chatLink'
 import type { RichMessage } from '../rows/rich'
+
+type ComponentLink = Extract<ChatLink, { kind: 'component' }>
 
 /**
  * handleTapButtonActionComponent and handleTapSelectActionComponent: a tapped button sends its interaction, a
- * premium one explains it cannot be bought here, and a select opens its sheet.
+ * premium one explains it cannot be bought here, and a select opens its sheet. An overflow menu opens by `origin`,
+ * its button, and its link items go to `openUrl`.
  */
 export function handleComponentLink(
     session: Session,
     channelId: string,
-    messageId: string,
-    componentId: string,
+    { messageId, componentId, origin }: ComponentLink,
+    openUrl: (url: string) => void,
 ): void {
     const message: RichMessage | undefined = findMessage(
         session.get(messagesStore).getState(),
@@ -46,6 +51,17 @@ export function handleComponentLink(
             })
         return
     }
+    if (component.type === ComponentType.OVERFLOW_MENU) {
+        if (origin)
+            openOverflowMenu(session, {
+                message,
+                menu: component,
+                menuId: componentId,
+                anchor: origin,
+                openUrl,
+            })
+        return
+    }
     if (SELECT_COMPONENT_TYPES.has(component.type))
-        openSelectSheet({ message, componentId, component })
+        openMessageSelectSheet(session, { message, componentId, component })
 }

@@ -1,6 +1,7 @@
 import { Fragment, useContext, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
+import { create } from 'zustand'
 import { Icon } from '../../icons/Icon'
 import { useSurfaceColor } from '../../surfaceTint'
 import { ButtonThemeContext } from '../buttons/buttonTheme'
@@ -22,14 +23,19 @@ import type { UnistylesThemes } from 'react-native-unistyles'
 import type { IconName } from '../../icons/Icon'
 import type { ButtonTheme } from '../buttons/buttonTheme'
 import type { PopoverAlign } from './Popover'
+import type { AnchorRect } from './popoverHooks'
 
 /** ContextMenuConstants: CONTEXT_MENU_LONG_PRESS_DURATION_MS, _MIN_WIDTH, _ITEM_BASE_HEIGHT, _DIVIDER_HEIGHT. */
 const LONG_PRESS_MS = 300
 const MIN_WIDTH = 220
 const ITEM_HEIGHT = 42
 const DIVIDER_HEIGHT = 4
+/** A disabled item's opacity. */
+const DISABLED_OPACITY = 0.5
 
 export interface ContextMenuItemDef {
+    /** Tells apart items whose labels repeat. Defaults to the label. */
+    key?: string
     label: string
     /** Runs after the menu has closed. */
     action?: () => void
@@ -37,6 +43,14 @@ export interface ContextMenuItemDef {
     onPress?: () => void
     /** Shown before the label. */
     icon?: IconName
+    /** Shown before the label in place of an icon, such as an emoji. */
+    leading?: ReactNode
+    /** A muted line under the label. */
+    description?: string
+    /** Drawn faded, and not tappable. */
+    disabled?: boolean
+    /** Starts a section: a muted heading goes above this item. */
+    heading?: string
     /** Shown at the end of the row, e.g. a checkmark for a selected option. */
     trailingIndicator?: ReactNode
     variant?: 'default' | 'destructive'
@@ -206,10 +220,25 @@ export function ContextMenuPanel({
             {items.map((item, index) => {
                 const last = index === items.length - 1
                 return (
-                    <Fragment key={item.label}>
+                    <Fragment key={item.key ?? item.label}>
+                        {item.heading != null && (
+                            <View style={styles.headingRow}>
+                                <Text
+                                    variant="text-xs/semibold"
+                                    color="TEXT_MUTED"
+                                    lineClamp={1}
+                                >
+                                    {item.heading}
+                                </Text>
+                            </View>
+                        )}
                         <ContextMenuItem
                             item={item}
-                            first={index === 0 && title == null}
+                            first={
+                                index === 0 &&
+                                title == null &&
+                                item.heading == null
+                            }
                             last={last}
                         />
                         {item.divider && !last && (
@@ -220,6 +249,35 @@ export function ContextMenuPanel({
             })}
         </View>
     )
+}
+
+/** The menu `showContextMenu` opened, drawn by ContextMenuHost. */
+const useShownMenu = create<{
+    menu: { anchor: AnchorRect; items: ContextMenuItemDef[] } | null
+}>(() => ({ menu: null }))
+
+/** Opens a menu of `items` by `anchor`, for callers outside a component, such as a chat link. */
+export function showContextMenu(
+    anchor: AnchorRect,
+    items: ContextMenuItemDef[],
+): void {
+    dismissKeyboard()
+    useShownMenu.setState({ menu: { anchor, items } })
+}
+
+/** Draws the menu `showContextMenu` opened. Mounted once, in ModalStack. */
+export function ContextMenuHost() {
+    const menu = useShownMenu(state => state.menu)
+    return menu ? (
+        <AnchoredPopover
+            dim
+            anchor={menu.anchor}
+            minWidth={MIN_WIDTH}
+            onClose={() => useShownMenu.setState({ menu: null })}
+        >
+            <ContextMenuPanel items={menu.items} />
+        </AnchoredPopover>
+    ) : null
 }
 
 /** Runs `action` with the menu's scoped theme pushed while it executes. */
@@ -258,7 +316,11 @@ function ContextMenuItem({
         <Pressable
             accessibilityRole={item.accessibilityRole ?? 'menuitem'}
             accessibilityLabel={item.label}
-            accessibilityState={item.accessibilityState}
+            accessibilityState={{
+                ...item.accessibilityState,
+                disabled: item.disabled,
+            }}
+            disabled={item.disabled}
             onPress={() => {
                 item.onPress?.()
                 close(
@@ -274,17 +336,25 @@ function ContextMenuItem({
                 !last && !item.divider && styles.border,
                 first && styles.roundedTop,
                 last && styles.roundedBottom,
+                item.disabled && styles.disabled,
             ]}
         >
             {item.icon && <Icon name={item.icon} size="sm" color={color} />}
-            <Text
-                variant="text-md/medium"
-                color={color}
-                lineClamp={1}
-                style={styles.label}
-            >
-                {item.label}
-            </Text>
+            {item.leading}
+            <View style={styles.label}>
+                <Text variant="text-md/medium" color={color} lineClamp={1}>
+                    {item.label}
+                </Text>
+                {item.description != null && (
+                    <Text
+                        variant="text-sm/medium"
+                        color="TEXT_MUTED"
+                        lineClamp={2}
+                    >
+                        {item.description}
+                    </Text>
+                )}
+            </View>
             {item.trailingIndicator != null && (
                 <View style={styles.trailing}>{item.trailingIndicator}</View>
             )}
@@ -301,6 +371,11 @@ const styles = StyleSheet.create(theme => ({
         boxShadow: theme.shadows.SHADOW_HIGH,
     },
     titleRow: { padding: theme.space.PX_12 },
+    headingRow: {
+        paddingHorizontal: theme.space.PX_12,
+        paddingTop: theme.space.PX_12,
+        paddingBottom: theme.space.PX_4,
+    },
     divider: {
         borderBottomWidth: DIVIDER_HEIGHT,
         borderBottomColor: theme.colors.BORDER_SUBTLE,
@@ -328,5 +403,6 @@ const styles = StyleSheet.create(theme => ({
             : undefined,
     }),
     label: { flexShrink: 1 },
+    disabled: { opacity: DISABLED_OPACITY },
     trailing: { marginLeft: 'auto' },
 }))

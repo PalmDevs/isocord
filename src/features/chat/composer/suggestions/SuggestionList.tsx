@@ -21,6 +21,7 @@ import { presencesStore } from '../../../../stores/presences'
 import { stickerUrl } from '../../../expressions/picker/emojiImage'
 import { channelIcon } from '../../../servers/channelIcon'
 import { hexColor } from '../../color'
+import { channelMentionText } from '../parsing/parse'
 import { useSteadyRows } from './useSteadyRows'
 import type { ReactNode } from 'react'
 import type { StyleProp, ViewStyle } from 'react-native'
@@ -57,12 +58,8 @@ export function replacementText(item: Item): string {
         case 'role':
         case 'special':
             return `@${item.name} `
-        case 'channel': {
-            const name = item.channel.name ?? ''
-            return /^[^\s#@<>"]+$/.test(name)
-                ? `#${name} `
-                : `#"${name.replace(/(["\\])/g, '\\$1')}" `
-        }
+        case 'channel':
+            return `${channelMentionText(item.mention)} `
     }
 }
 

@@ -12,6 +12,7 @@ import {
     ItemContent,
     MAX_VISIBLE_ROWS,
     ROW_HEIGHT,
+    replacementText,
 } from '../suggestions/SuggestionList'
 import { CommandRowContent } from './CommandRow'
 import {
@@ -219,6 +220,17 @@ function useRowPress(): (row: CommandRow) => void {
                         row.option,
                         row.range,
                         `${emojiText(row.item.emoji)} `,
+                    )
+                    return
+                }
+                // A mention typed in a text option: written as the message field writes it, made markup when sent.
+                if (row.range) {
+                    replaceInField(
+                        session,
+                        channelId,
+                        row.option,
+                        row.range,
+                        replacementText(row.item),
                     )
                     return
                 }

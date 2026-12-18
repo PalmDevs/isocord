@@ -1,4 +1,5 @@
 import { ChatShowcasePage } from './chatShowcase/ChatShowcasePage'
+import { InteractionLabPage } from './interactionLab/InteractionLabPage'
 import { AlertModalPage } from './pages/AlertModal'
 import {
     ButtonGroupPage,
@@ -114,7 +115,10 @@ export const galleryGroups: GalleryGroup[] = [
     },
     {
         label: 'Chat',
-        pages: [page('Chat', ChatShowcasePage, true)],
+        pages: [
+            page('Chat', ChatShowcasePage, true),
+            page('Interaction Lab', InteractionLabPage, true),
+        ],
     },
     {
         label: 'Screens',

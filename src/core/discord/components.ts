@@ -15,6 +15,30 @@ export const ComponentType = {
     FILE: 13,
     SEPARATOR: 14,
     CONTAINER: 17,
+    /** A modal's field: a label and description around one component. */
+    LABEL: 18,
+    FILE_UPLOAD: 19,
+    RADIO_GROUP: 21,
+    CHECKBOX_GROUP: 22,
+    CHECKBOX: 23,
+    /** Newer than the reference: from Discord's developer docs. */
+    COLLAPSIBLE: 24,
+    OVERFLOW_MENU: 25,
+    MENU_ACTION_ITEM: 26,
+    COLOR_PICKER: 28,
+} as const
+
+/** MenuActionItemStyle: a Menu Action Item's look and what it does. */
+export const MenuActionItemStyle = {
+    DEFAULT: 1,
+    DANGER: 2,
+    LINK: 3,
+} as const
+
+/** TextInputComponentStyle: one line or several. */
+export const TextInputStyle = {
+    SMALL: 1,
+    PARAGRAPH: 2,
 } as const
 
 /** The select menus: they open a sheet of options and send `values`. */
@@ -54,6 +78,7 @@ export const InteractionType = {
     APPLICATION_COMMAND: 2,
     MESSAGE_COMPONENT: 3,
     APPLICATION_COMMAND_AUTOCOMPLETE: 4,
+    MODAL_SUBMIT: 5,
 } as const
 
 /** InteractionCallbackError.ReasonCodes: INTERACTION_FAILURE's `reason_code`. */

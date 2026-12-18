@@ -75,6 +75,8 @@ export const componentInteractionsStore = defineStore(
             if (messageId) setPhase(session, messageId, 'created')
         })
         dispatch.on('INTERACTION_SUCCESS', ({ nonce }) => finish(nonce))
+        // InteractionStore.handleInteractionModalCreate: an answer with a modal ends it too.
+        dispatch.on('INTERACTION_MODAL_CREATE', ({ nonce }) => finish(nonce))
         // A response message with the nonce also ends it (InteractionStore.handleMessageCreate).
         dispatch.on('MESSAGE_CREATE', message =>
             finish(message.nonce?.toString()),

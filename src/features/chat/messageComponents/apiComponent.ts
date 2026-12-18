@@ -51,15 +51,51 @@ export interface ApiComponent {
     media?: ApiUnfurledMedia
     /** Thumbnails: alt text. */
     description?: string | null
-    items?: Array<{
-        media: ApiUnfurledMedia
-        description?: string | null
-        spoiler?: boolean
-    }>
+    /** Media galleries' or collapsibles' items: read them with `galleryItems` and `collapsibleItems`. */
+    items?: GalleryItem[] | CollapsibleItem[]
     file?: ApiUnfurledMedia
     name?: string
     size?: number
+    /** A modal's label: the component it names. */
+    component?: ApiComponent
+    /** A modal's fields: whether a value must be given. */
+    required?: boolean
+    /** A text input's length limits and its value to start with. */
+    min_length?: number
+    max_length?: number
+    value?: string
+    /** A checkbox's state to start with, or a color picker's RGB colour. */
+    default?: boolean | number
+    /** Overflow menus: the Menu Action Items, in groups with an optional heading. */
+    groups?: Array<{ label?: string | null; components: ApiComponent[] }>
 }
+
+export interface GalleryItem {
+    media: ApiUnfurledMedia
+    description?: string | null
+    spoiler?: boolean
+}
+
+/** A collapsible's item: its header, open or not to start with, and its components. */
+export interface CollapsibleItem {
+    label: string
+    /** Up to two lines under the label. */
+    description?: string | null
+    expanded?: boolean
+    components: ApiComponent[]
+}
+
+/** A media gallery's items (the API's `items` is a gallery's or a collapsible's). */
+export const galleryItems = (c: ApiComponent): GalleryItem[] =>
+    c.type === ComponentType.MEDIA_GALLERY
+        ? ((c.items ?? []) as GalleryItem[])
+        : []
+
+/** A collapsible's items. */
+export const collapsibleItems = (c: ApiComponent): CollapsibleItem[] =>
+    c.type === ComponentType.COLLAPSIBLE
+        ? ((c.items ?? []) as CollapsibleItem[])
+        : []
 
 const VIDEO_TYPE = 'video/'
 
@@ -78,8 +114,15 @@ const PATH_SEPARATOR = ','
 export const childPath = (path: string, index: number) =>
     path === '' ? String(index) : `${path}${PATH_SEPARATOR}${index}`
 
-/** Returns a component's children in id order: its components, then a section's accessory. */
+/**
+ * Returns a component's children in id order: its components, then a section's accessory. A collapsible's and an
+ * overflow menu's are those of each item or group in turn.
+ */
 export function childrenOf(c: ApiComponent): ApiComponent[] {
+    if (c.type === ComponentType.COLLAPSIBLE)
+        return collapsibleItems(c).flatMap(item => item.components)
+    if (c.type === ComponentType.OVERFLOW_MENU)
+        return (c.groups ?? []).flatMap(group => group.components)
     const children = c.components ?? []
     return c.type === ComponentType.SECTION && c.accessory
         ? [...children, c.accessory]

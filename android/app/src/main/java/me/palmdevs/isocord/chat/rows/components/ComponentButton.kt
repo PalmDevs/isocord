@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -29,6 +30,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,8 +47,10 @@ import me.palmdevs.isocord.chat.list.LocalChatActions
 import me.palmdevs.isocord.chat.list.LocalChatFonts
 import me.palmdevs.isocord.chat.list.LocalChatTheme
 import me.palmdevs.isocord.chat.media.cachedPainter
+import me.palmdevs.isocord.chat.media.originOf
 import me.palmdevs.isocord.chat.rows.ChatTheme
 import me.palmdevs.isocord.chat.rows.Component
+import me.palmdevs.isocord.core.Links
 
 /** message_component_button_view: 8dp corners, 32dp minimum, a 1dp border. */
 private val BUTTON_SHAPE = RoundedCornerShape(8.dp)
@@ -96,6 +104,45 @@ internal fun ComponentButton(c: Component) {
   ) {
     ButtonContent(c, look.text, Modifier.alpha(if (c.loading) 0f else 1f))
     if (c.loading) LoadingDots()
+  }
+}
+
+/** Overflow menu (newer than the reference): a secondary button with three dots. Its link opens the menu by it. */
+@Composable
+internal fun ComponentOverflow(c: Component) {
+  val theme = LocalChatTheme.current
+  val actions = LocalChatActions.current
+  val look = buttonLook("secondary", theme)
+  val url = c.url
+  val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
+  val density = LocalDensity.current.density
+  Box(
+    contentAlignment = Alignment.Center,
+    modifier = Modifier
+      .size(BUTTON_MIN_SIZE)
+      .clip(BUTTON_SHAPE)
+      .background(if (c.disabled) look.fill.copy(alpha = look.fill.alpha * DISABLED_FILL_ALPHA) else look.fill)
+      .border(1.dp, look.border, BUTTON_SHAPE)
+      .onPlaced { placed[0] = it }
+      .semantics { contentDescription = c.label.orEmpty() }
+      .then(
+        if (url != null) {
+          Modifier.chatPress(onClick = { actions.onLinkPress("$url?${Links.ORIGIN_PARAM}=${originOf(placed[0], density)}") })
+        } else {
+          Modifier
+        },
+      ),
+  ) {
+    if (c.loading) {
+      LoadingDots()
+    } else {
+      Image(
+        painter = cachedPainter(R.drawable.component_more_horizontal),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(look.text),
+        modifier = Modifier.size(20.dp).alpha(if (c.disabled) DISABLED_ICON_ALPHA else 1f),
+      )
+    }
   }
 }
 
