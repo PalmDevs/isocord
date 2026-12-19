@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { StyleSheet } from 'react-native-unistyles'
+import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import { ComponentType } from '../../core/discord/components'
 import { useSession, useSessionStore } from '../../core/react'
 import { Button } from '../../design/components/buttons/Button'
 import { IconButton } from '../../design/components/buttons/IconButton'
 import { HelpMessage } from '../../design/components/HelpMessage'
 import { Text } from '../../design/components/Text'
+import { useSurfaceColor } from '../../design/surfaceTint'
 import { t } from '../../i18n'
 import { channelsStore } from '../../stores/channels/channels'
 import { membersStore } from '../../stores/members'
@@ -210,6 +211,11 @@ export function InteractionModalView({
         },
         [],
     )
+    const { theme } = useUnistyles()
+    const backgroundColor = useSurfaceColor(
+        theme.colors.BACKGROUND_BASE_LOW,
+        undefined,
+    )
     const fieldForm: ModalForm = {
         modal,
         guildId,
@@ -228,7 +234,7 @@ export function InteractionModalView({
             behavior="padding"
             // Its own padding replaces a bottom one in its style: the inset goes on the footer, under the keyboard.
             keyboardVerticalOffset={-insets.bottom}
-            style={[styles.page, { paddingTop: insets.top }]}
+            style={[styles.page, { backgroundColor, paddingTop: insets.top }]}
         >
             <ModalHeader modal={modal} onClose={close} />
             <ScrollView
@@ -265,7 +271,7 @@ export function InteractionModalView({
 }
 
 const styles = StyleSheet.create(theme => ({
-    page: { flex: 1, backgroundColor: theme.colors.BACKGROUND_BASE_LOW },
+    page: { flex: 1 },
     header: {
         flexDirection: 'row',
         alignItems: 'center',
