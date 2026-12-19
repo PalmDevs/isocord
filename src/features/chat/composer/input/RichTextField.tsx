@@ -161,6 +161,9 @@ export function RichTextInput({
             markAsSpoilerTitle={t('composer.spoiler')}
             maxHeight={maxHeight}
             verticalInset={verticalInset}
+            // Claims the tap, as TextInput does through usePressability. Unclaimed, a "handled" ScrollView takes it
+            // and blurs the TextInput focused before, which hides the keyboard this field just opened.
+            onStartShouldSetResponder={() => true}
             onChangeContentSize={event =>
                 onContentHeight(event.nativeEvent.height)
             }
