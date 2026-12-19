@@ -2,11 +2,13 @@ import { computePermissions, Permission } from '../../core/discord/permissions'
 import { useSession, useSessionStore } from '../../core/react'
 import { showConfirmModal } from '../../design/components/modals/showAlert'
 import { ContextMenu } from '../../design/components/overlays/ContextMenu'
+import { hideAllActionSheets } from '../../design/components/sheets/sheetStore'
 import { TableRow, TableRowIcon } from '../../design/components/table/TableRow'
 import { TableRowGroup } from '../../design/components/table/TableRowGroup'
 import { t } from '../../i18n'
 import { guildsStore } from '../../stores/guilds'
 import { banMember, kickMember, timeoutMember } from '../../stores/moderation'
+import { openMemberEdit } from '../serverSettings/members/routes'
 import { TIMEOUT_DURATIONS } from './constants'
 import { ProfileSection } from './ProfileSection'
 import { useVoiceModeration } from './useVoiceModeration'
@@ -36,6 +38,7 @@ export function ProfileModeration({
     const isOther = userId !== session.userId && userId !== guild.ownerId
     const permissions = computePermissions(guild, undefined, session.userId)
     const can = (bit: bigint) => (permissions & bit) === bit
+    const canManageRoles = isOther && can(Permission.MANAGE_ROLES)
     const canTimeout = isOther && can(Permission.MODERATE_MEMBERS)
     const canKick = isOther && can(Permission.KICK_MEMBERS)
     const canBan = isOther && can(Permission.BAN_MEMBERS)
@@ -65,6 +68,16 @@ export function ProfileModeration({
         <ProfileSection title={t('userProfile.moderatorActions')}>
             <TableRowGroup hasIcons>
                 {moveRows}
+                {canManageRoles && (
+                    <TableRow
+                        label={t('userProfile.manage')}
+                        icon={<TableRowIcon name="SettingsIcon" />}
+                        onPress={() => {
+                            hideAllActionSheets()
+                            openMemberEdit(guildId, userId)
+                        }}
+                    />
+                )}
                 {canTimeout && (
                     <ContextMenu
                         triggerOnLongPress={false}

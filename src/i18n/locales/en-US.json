@@ -1543,6 +1543,7 @@
   "userProfile.voiceVideoSettings": "Voice & Video Settings",
   "userProfile.volume": "Volume",
   "userProfile.streamVolume": "Stream Volume",
+  "userProfile.manage": "Manage",
   "userProfile.timeout": "Timeout",
   "userProfile.removeTimeout": "Remove Timeout",
   "userProfile.timeoutTitle": "Timeout '{user}'",
