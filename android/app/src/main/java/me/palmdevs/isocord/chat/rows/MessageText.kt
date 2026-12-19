@@ -1,5 +1,6 @@
 package me.palmdevs.isocord.chat.rows
 
+import android.icu.text.BreakIterator
 import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -505,7 +506,11 @@ internal fun buildSpanText(
         ),
       ),
     ).let { if (gradient) it.merge(SpanStyle(brush = gradientBrush(span, baseSize, density))) else it }
-    val body = if (index == spans.lastIndex) span.text.trimEnd('\n') else span.text
+    val trimmed = if (index == spans.lastIndex) span.text.trimEnd('\n') else span.text
+    // Mentions never wrap: not inside their text, nor between their icons and text. Links still do.
+    val body = if (span.mention) unbreakable(trimmed) else trimmed
+    val previous = spans.getOrNull(index - 1)
+    if (span.mention && previous?.mention == true && previous.link == span.link) append(WORD_JOINER)
     // A mention icon is an inline placeholder (a hidden spoiler covers it with a plain block).
     val icon = span.icon?.takeIf { mentionIcon(it) != null }
     val emit: AnnotatedString.Builder.() -> Unit = when {
@@ -530,6 +535,24 @@ internal fun buildSpanText(
   if (edited != null) {
     withStyle(SpanStyle(color = theme.textMuted, fontSize = 10.sp)) { append(" $edited") }
   }
+}
+
+/** Invisible, and no line breaks on either side of it (UAX 14, LB11). */
+private const val WORD_JOINER = '\u2060'
+
+/** Returns [text] with a [WORD_JOINER] at each line break opportunity, so it never wraps. */
+private fun unbreakable(text: String): String {
+  val breaks = BreakIterator.getLineInstance().apply { setText(text) }
+  val out = StringBuilder(text.length + 4)
+  var start = breaks.first()
+  var end = breaks.next()
+  while (end != BreakIterator.DONE) {
+    if (start > 0) out.append(WORD_JOINER)
+    out.append(text, start, end)
+    start = end
+    end = breaks.next()
+  }
+  return out.toString()
 }
 
 /**
