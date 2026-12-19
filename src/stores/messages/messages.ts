@@ -11,6 +11,7 @@ import {
     withReactionBatchAdded,
     withReactionRemoved,
 } from './reactionEdits'
+import { withReferencesChanged, withReferencesDeleted } from './referenceEdits'
 import type { StoreApi } from 'zustand/vanilla'
 import type { Session } from '../../core/session'
 import type { Message } from '../readStates'
@@ -379,12 +380,20 @@ export const messagesStore = defineStore(
             )
             expireLocalEmbeds(session, message.channel_id, message.id)
         })
-        dispatch.on('MESSAGE_UPDATE', update =>
+        dispatch.on('MESSAGE_UPDATE', update => {
             editOne(update.channel_id, update.id, message => ({
                 ...message,
                 ...update,
-            })),
-        )
+            }))
+            // ReferencedMessageStore MESSAGE_UPDATE: replies show the edited message.
+            edit(update.channel_id, messages =>
+                withReferencesChanged(
+                    messages,
+                    new Set([update.id]),
+                    referenced => referenced && { ...referenced, ...update },
+                ),
+            )
+        })
         // MessageStore MESSAGE_DELETE: a deleted revealed message hands the reveal to the next newer one.
         const nextRevealAfterDelete = (
             messages: Message[],
@@ -457,7 +466,10 @@ export const messagesStore = defineStore(
             passReveal(channel_id, new Set([id]))
             edit(channel_id, messages => {
                 const next = messages.filter(message => message.id !== id)
-                return next.length === messages.length ? messages : next
+                return withReferencesDeleted(
+                    next.length === messages.length ? messages : next,
+                    new Set([id]),
+                )
             })
         })
         dispatch.on('MESSAGE_DELETE_BULK', ({ ids, channel_id }) => {
@@ -467,7 +479,10 @@ export const messagesStore = defineStore(
                 const next = messages.filter(
                     message => !deleted.has(message.id),
                 )
-                return next.length === messages.length ? messages : next
+                return withReferencesDeleted(
+                    next.length === messages.length ? messages : next,
+                    deleted,
+                )
             })
         })
         const reactionChange = (event: ReactionEvent) =>

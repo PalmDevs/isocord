@@ -493,13 +493,13 @@ function replyRow(message: Message, env: RowEnv): ReplyRow | undefined {
     if (message.type !== MessageType.REPLY) return undefined
     const { guild, members } = env.context
     const ref = message.message_reference
-    // ReferencedMessageStore processMessage: a reply sent without its message takes the loaded one.
-    const reference =
-        message.referenced_message === undefined &&
+    // ReferencedMessageStore updateExistingMessageIfCached: the loaded message replaces the copy sent with the reply.
+    const loaded =
         ref?.message_id &&
         (ref.channel_id ?? message.channel_id) === message.channel_id
             ? env.context.loadedMessage?.(ref.message_id)
-            : message.referenced_message
+            : undefined
+    const reference = loaded ?? message.referenced_message
     // Tapping the preview jumps to the replied-to message (see links.ts).
     const url = ref?.message_id
         ? chatLink.channel(
