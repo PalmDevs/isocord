@@ -9,7 +9,7 @@ import { computeChannelName } from '../../stores/channels/channelName'
 import { channelsStore, isPrivate } from '../../stores/channels/channels'
 import { guildsStore } from '../../stores/guilds'
 import { channelPermissions } from '../../stores/permissions'
-import { readStatesStore } from '../../stores/readStates'
+import { newestMessageId, readStatesStore } from '../../stores/readStates'
 import { usersStore } from '../../stores/users'
 import type { Session } from '../../core/session'
 import type { Channel } from '../../stores/channels/channels'
@@ -115,7 +115,7 @@ function collectDestinations(
                     ? users[channel.recipient_ids?.[0] ?? '']
                     : undefined,
             unavailable: unavailable?.(channel, permissions),
-            recency: lastMessageIds[id] ?? channel.last_message_id ?? undefined,
+            recency: newestMessageId(lastMessageIds, channel),
             mentions: mentions[id] ?? 0,
         }
         return [destination]

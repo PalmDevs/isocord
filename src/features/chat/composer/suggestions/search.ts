@@ -1,9 +1,15 @@
 import { ChannelType } from '../../../../core/discord/channelType'
 import { memberCanView, Permission } from '../../../../core/discord/permissions'
+import { compareSnowflakes } from '../../../../core/discord/snowflake'
 import { channelMentionNames } from '../../../../stores/channels/channelName'
 import { isPrivate, isThread } from '../../../../stores/channels/channels'
 import { can, canInGuild } from '../../../../stores/permissions'
+import { newestMessageId, readStatesStore } from '../../../../stores/readStates'
 import { displayName } from '../../../../stores/users'
+import {
+    channelVoiceStates,
+    voiceStatesStore,
+} from '../../../../stores/voiceStates'
 import { emojiSuggestionsFor, getExpressionContext } from '../../../expressions'
 import type { Session } from '../../../../core/session'
 import type { Channel } from '../../../../stores/channels/channels'
@@ -95,16 +101,21 @@ const stripDiacritics = (text: string) =>
 const MAX_FUZZY_USERS = 50
 
 /**
- * AutocompleteUtils.queryMemberList: the users with a nickname, display name or username that starts with
- * `query` (diacritics stripped or not), sorted by name, and after them, while there is room, the ones whose names
- * only contain its characters in order. A name is sorted by its display name first, as there.
+ * AutocompleteUtils.queryMemberList: users whose name starts with `query`, then up to the limit fuzzy matches.
+ * Each group puts the users in `recency` first, unlike the reference. Then by display name.
  */
 export function queryMemberList(
     query: string,
     candidates: Array<{ user: User; nick: string | null | undefined }>,
     limit: number,
+    recency?: ReadonlyMap<string, number>,
 ): Array<{ user: User; nick: string | null | undefined }> {
-    type Entry = { user: User; nick: string | null | undefined; sort: string }
+    type Entry = {
+        user: User
+        nick: string | null | undefined
+        sort: string
+        recent: number
+    }
     const prefix: Entry[] = []
     const fuzzy: Entry[] = []
     for (const { user, nick } of candidates) {
@@ -112,19 +123,25 @@ export function queryMemberList(
             .filter((name): name is string => !!name)
             .map(name => name.toLocaleLowerCase())
         const stripped = names.map(stripDiacritics)
-        const sort = stripDiacritics(
-            (user.global_name ?? nick ?? user.username).toLocaleLowerCase(),
-        )
+        const entry = {
+            user,
+            nick,
+            sort: stripDiacritics(
+                (user.global_name ?? nick ?? user.username).toLocaleLowerCase(),
+            ),
+            recent: recency?.get(user.id) ?? Number.POSITIVE_INFINITY,
+        }
         if ([...names, ...stripped].some(name => name.startsWith(query)))
-            prefix.push({ user, nick, sort })
+            prefix.push(entry)
         else if (
-            fuzzy.length < MAX_FUZZY_USERS &&
+            (fuzzy.length < MAX_FUZZY_USERS || entry.recent < Infinity) &&
             stripped.some(name => fuzzysearch(query, name))
         )
-            fuzzy.push({ user, nick, sort })
+            fuzzy.push(entry)
     }
+    // Two users never talked recently give NaN, which falls through to the name.
     const bySort = (a: Entry, b: Entry) =>
-        a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0
+        a.recent - b.recent || (a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0)
     prefix.sort(bySort)
     fuzzy.sort(bySort)
     return [...prefix, ...fuzzy].slice(0, limit)
@@ -209,9 +226,20 @@ const userItem = (user: User, nick: string | null | undefined): Item => ({
     name: displayName(user, nick),
 })
 
+/** Returns each author's place among the channel's loaded messages: 0 for who talked last. */
+export function recentAuthors(
+    messages: Message[] | undefined,
+): Map<string, number> {
+    const order = new Map<string, number>()
+    for (const message of messages ?? [])
+        if (!order.has(message.author.id))
+            order.set(message.author.id, order.size)
+    return order
+}
+
 /**
  * queryChannelUsers: the users who may be mentioned in the channel (`parent` for a thread). With `anyMember`,
- * queryGuildUsers: any member of the server, as a command's user option takes (canMentionAnyGuildUser).
+ * queryGuildUsers: any member of the server (canMentionAnyGuildUser). Recent authors first.
  */
 export function userItems(
     scope: SearchScope,
@@ -220,30 +248,28 @@ export function userItems(
     anyMember = false,
 ): Item[] {
     const { session, guild, members, users, messages } = scope
+    const recency = recentAuthors(messages)
     if (isPrivate(parent)) {
         // queryChannelUsers in a DM: its recipients and the current user.
         const candidates = [
             ...(parent.recipient_ids ?? []),
             session.userId,
         ].flatMap(id => (users[id] ? [{ user: users[id], nick: null }] : []))
-        return queryMemberList(query, candidates, MAX_RESULTS).map(
+        return queryMemberList(query, candidates, MAX_RESULTS, recency).map(
             ({ user, nick }) => userItem(user, nick),
         )
     }
-    // With nothing typed: the channel's recent authors who are members, newest first.
-    const recent: Item[] = []
+    // With nothing typed: only the recent authors who are members, leaving room for roles and @everyone.
     if (query === '') {
-        const seen = new Set<string>()
-        for (const message of messages ?? []) {
-            const id = message.author.id
-            if (seen.has(id)) continue
-            seen.add(id)
-            const user = users[id] ?? message.author
-            if (members?.[id]) recent.push(userItem(user, members[id].nick))
-            if (recent.length === MAX_RESULTS) break
-        }
+        const recent = [...recency.keys()].flatMap(id => {
+            const user =
+                users[id] ?? messages?.find(m => m.author.id === id)?.author
+            return user && members?.[id]
+                ? [userItem(user, members[id].nick)]
+                : []
+        })
+        if (recent.length > 0) return recent.slice(0, MAX_RESULTS)
     }
-    if (recent.length > 0) return recent
     // The members held for the server, unless `anyMember` only those who may see the channel (its VIEW_CHANNEL filter).
     const candidates: Array<{ user: User; nick: string | null | undefined }> =
         []
@@ -257,55 +283,67 @@ export function userItems(
         )
             candidates.push({ user, nick: member.nick })
     }
-    return queryMemberList(query, candidates, MAX_RESULTS).map(
+    return queryMemberList(query, candidates, MAX_RESULTS, recency).map(
         ({ user, nick }) => userItem(user, nick),
     )
 }
 
 /**
- * Roles that are mentionable, or all of them for those who may mention everyone, highest first, whose names hold
- * the query's characters in order. The closest matches first (matchSorter).
+ * Roles that are mentionable, or all of them for those who may mention everyone, whose names hold the query's
+ * characters in order. Always highest first, however closely each matches.
  */
 export function roleItems(
     guild: Guild,
     query: string,
     mentionAll: boolean,
 ): Item[] {
-    const ranked: Array<{ rank: number; item: Item }> = []
-    const sorted = Object.values(guild.roles).sort(
-        (a, b) => (b.position ?? 0) - (a.position ?? 0),
-    )
-    for (const role of sorted) {
-        if (role.id === guild.id || !role.name) continue
-        if (!role.mentionable && !mentionAll) continue
-        const lowered = role.name.toLowerCase()
-        if (!fuzzysearch(query, lowered)) continue
-        const rank = query === '' ? 0 : matchRank(lowered, query)
-        ranked.push({
-            rank: rank < 0 ? 4 : rank,
-            item: {
-                key: `r${role.id}`,
-                kind: 'role',
-                id: role.id,
-                name: role.name,
-                color: role.color,
-            },
-        })
-    }
-    // Stable, so the roles keep their order within a rank.
-    ranked.sort((a, b) => a.rank - b.rank)
-    return ranked.map(({ item }) => item)
+    return Object.values(guild.roles)
+        .filter(
+            role =>
+                role.id !== guild.id &&
+                !!role.name &&
+                (role.mentionable || mentionAll) &&
+                fuzzysearch(query, role.name.toLowerCase()),
+        )
+        .sort((a, b) => (b.position ?? 0) - (a.position ?? 0))
+        .map(role => ({
+            key: `r${role.id}`,
+            kind: 'role',
+            id: role.id,
+            name: role.name ?? '',
+            color: role.color,
+        }))
 }
 
 /**
- * The server's channels the user can see whose names match, in the server's order within a rank. With `types`, only
- * channels of those types, categories included when listed (an application command's `channel_types`).
+ * Returns a channel comparator: occupied voice channels first, then the newest message. Reads the stores once,
+ * not subscribed, so messages elsewhere never re-render a list.
+ */
+export function byActivity(
+    session: Session,
+): (a: Channel, b: Channel) => number {
+    const { lastMessageIds } = session.get(readStatesStore).getState()
+    const voice = session.get(voiceStatesStore).getState()
+    const live = (channel: Channel) =>
+        Number(channelVoiceStates(voice, channel.id).length > 0)
+    return (a, b) =>
+        live(b) - live(a) ||
+        compareSnowflakes(
+            newestMessageId(lastMessageIds, b),
+            newestMessageId(lastMessageIds, a),
+        )
+}
+
+/**
+ * The server's visible channels whose names match, `pinnedId` first. Within a match rank: occupied voice channels,
+ * then latest message, then server order. `types`: an application command's `channel_types`, categories included.
  */
 export function channelItems(
     scope: SearchScope,
     guild: Guild,
     query: string,
     types?: number[],
+    pinnedId?: string,
 ): Item[] {
     const { session, channels, byGuild } = scope
     const ranked: Array<{ rank: number; channel: Channel }> = []
@@ -322,8 +360,15 @@ export function channelItems(
         const rank = query === '' ? 3 : matchRank(other.name, query)
         if (rank >= 0) ranked.push({ rank, channel: other })
     }
-    // Stable sort keeps the server's channel order within a rank.
-    ranked.sort((a, b) => a.rank - b.rank)
+    const activity = byActivity(session)
+    // Stable sort keeps the server's channel order for the rest.
+    ranked.sort(
+        (a, b) =>
+            Number(b.channel.id === pinnedId) -
+                Number(a.channel.id === pinnedId) ||
+            a.rank - b.rank ||
+            activity(a.channel, b.channel),
+    )
     const names = channelMentionNames(channels, byGuild[guild.id] ?? [])
     return ranked.slice(0, MAX_RESULTS).map(({ channel }) => {
         const parent = channel.parent_id

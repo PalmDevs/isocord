@@ -35,7 +35,11 @@ import { splashContentNativeId } from '../../native/IsocordConstants'
 import SpanTextView from '../../native/SpanTextViewNativeComponent'
 import { channelsStore } from '../../stores/channels/channels'
 import { dmPreviewsStore } from '../../stores/channels/dmPreviews'
-import { isUnread, readStatesStore } from '../../stores/readStates'
+import {
+    isUnread,
+    newestMessageId,
+    readStatesStore,
+} from '../../stores/readStates'
 import { settingsStore } from '../../stores/settings/settingsStore'
 import {
     isFavorite,
@@ -272,7 +276,8 @@ function useConversationIds(): string[] {
         useShallow(state => {
             const channels = session.get(channelsStore).getState().channels
             const newest = (id: string) =>
-                state.lastMessageIds[id] ?? channels[id]?.last_message_id ?? id
+                newestMessageId(state.lastMessageIds, channels[id] ?? { id }) ??
+                id
             const pinned = (id: string) =>
                 isFavorite(privateSettings, id) ? 1 : 0
             return [...privateIds].sort(

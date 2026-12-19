@@ -116,6 +116,13 @@ export interface ReadStatesState {
 
 const NO_BADGE: GuildBadge = { unread: false, mentions: 0 }
 
+/** Returns a channel's newest message id: the live one, else the one it was loaded with. */
+export const newestMessageId = (
+    lastMessageIds: Readonly<Record<string, string>>,
+    channel: Pick<Channel, 'id' | 'last_message_id'>,
+): string | undefined =>
+    lastMessageIds[channel.id] ?? channel.last_message_id ?? undefined
+
 const READABLE: ReadonlySet<number> = new Set([
     ChannelType.GUILD_TEXT,
     ChannelType.GUILD_ANNOUNCEMENT,

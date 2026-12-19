@@ -449,6 +449,9 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 - [ ] Edits aren't ended by MESSAGE_DELETE_BULK (nor in the reference); a panel's last-frame keystrokes are lost on unmount (drafts too).
 - [x] Mention autocomplete asks the gateway for members (REQUEST_GUILD_MEMBERS, limit 10, GuildUtils.requestMembers) and matches nickname, display name and username (queryChannelUsers / queryMentionResults); roles show when mentionable or with Mention Everyone.
 - [x] Roles without a colour use the default text colour in the autocomplete.
+- [x] Suggestions follow context, unlike the reference (2026-12-19, untested on device): `@` users who talked in the channel recently come first in each match tier (a bare `@` still lists only recent authors, leaving room for roles), roles always go highest first, and `#` and command channels go active VCs first, then by latest message, within a match tier. A command's channel option lists the current channel first.
+- [x] Select menus (`selectQueries.ts`) list recent authors first, and channels most active first (`byActivity`).
+- [x] A channel's newest message id has one helper, `newestMessageId` in `stores/readStates.ts`.
 - [x] Mention and `:emoji` autocomplete lists animate their height (useAutocompleteAnimatedHeightStyles, TIMING_STANDARD). The target height is computed from the rows (AutocompleteWrapper: rows × 48, section titles, sticker row, hairline), not measured: `onLayout` fired several times or not at all, which made it slow or stuck.
 - [ ] Emoji suggestion bar: report its height so the chat makes room (EmojiSuggestionBarSmall `onOccupiedHeightChange`).
 - [ ] Mention autocomplete: filter out pending members and members who left (isValidGuildMember; needs `joined_at`/`pending` on Member and a CACHE_VERSION bump), StringUtils.normalize (confusable characters), friend nicknames in DMs.

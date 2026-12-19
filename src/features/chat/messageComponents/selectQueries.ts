@@ -4,9 +4,15 @@ import { Permission } from '../../../core/discord/permissions'
 import { channelsStore, isPrivate } from '../../../stores/channels/channels'
 import { guildsStore } from '../../../stores/guilds'
 import { membersStore } from '../../../stores/members'
+import { messagesStore } from '../../../stores/messages/messages'
 import { can } from '../../../stores/permissions'
 import { displayName, usersStore } from '../../../stores/users'
-import { fuzzysearch, queryMemberList } from '../composer/suggestions/search'
+import {
+    byActivity,
+    fuzzysearch,
+    queryMemberList,
+    recentAuthors,
+} from '../composer/suggestions/search'
 import {
     channelAllowed,
     channelOption,
@@ -41,7 +47,7 @@ export function sessionLookup(
     }
 }
 
-/** queryMentionResults' users: the DM's people, or the server's members held here. */
+/** queryMentionResults' users: the DM's people, or the server's members held here. Recent authors first. */
 function queryUsers(
     session: Session,
     channelId: string,
@@ -60,9 +66,15 @@ function queryUsers(
         const user = lookup.users[id]
         return user ? [{ user, nick: members?.[id]?.nick }] : []
     })
-    return queryMemberList(query, candidates, QUERY_LIMIT).map(({ user }) =>
-        userOption(user, lookup),
-    )
+    const messages = session.get(messagesStore).getState().channels[
+        channelId
+    ]?.messages
+    return queryMemberList(
+        query,
+        candidates,
+        QUERY_LIMIT,
+        recentAuthors(messages),
+    ).map(({ user }) => userOption(user, lookup))
 }
 
 /** queryMentionResults' roles with includeNonMentionableRoles: every role but @everyone, highest first. */
@@ -80,7 +92,7 @@ function queryRoles(lookup: SelectLookup, query: string): SelectOption[] {
         .map(role => roleOption(role.id, role.name ?? ''))
 }
 
-/** queryApplicationCommandChannelResults: the server's channels the user can see, of the select's types. */
+/** queryApplicationCommandChannelResults: the server's visible channels of the select's types, most active first. */
 function queryChannels(
     session: Session,
     c: ApiComponent,
@@ -98,10 +110,12 @@ function queryChannels(
                 channelAllowed(c, channel) &&
                 fuzzysearch(query, (channel.name ?? '').toLowerCase()) &&
                 can(session, id, Permission.VIEW_CHANNEL)
-                ? [channelOption(channel, lookup)]
+                ? [channel]
                 : []
         })
+        .sort(byActivity(session))
         .slice(0, QUERY_LIMIT)
+        .map(channel => channelOption(channel, lookup))
 }
 
 /** queryMentionables and queryChannels: the options a user, role, mentionable or channel select lists for `query`. */

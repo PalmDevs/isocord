@@ -19,7 +19,7 @@ import { t } from '../../../i18n'
 import { channelsStore, holdThread } from '../../../stores/channels/channels'
 import { threadsStore } from '../../../stores/channels/threads'
 import { useChannelPermissions } from '../../../stores/permissions'
-import { readStatesStore } from '../../../stores/readStates'
+import { newestMessageId, readStatesStore } from '../../../stores/readStates'
 import { usersStore } from '../../../stores/users'
 import {
     openFromDetails,
@@ -192,7 +192,7 @@ export function ThreadsPage({ context, onDismiss }: SearchTabPageProps) {
     // useActiveThreadIds: the channel's active threads, the most recently active first; useActiveThreads splits off
     // the joined ones.
     const lastMessageId = (thread: Channel) =>
-        lastMessageIds[thread.id] ?? thread.last_message_id ?? thread.id
+        newestMessageId(lastMessageIds, thread) ?? thread.id
     const activeThreads = Object.values(active)
         .filter(thread => thread.parent_id === channelId)
         .sort((a, b) => compareSnowflakes(lastMessageId(b), lastMessageId(a)))

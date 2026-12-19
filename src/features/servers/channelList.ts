@@ -7,7 +7,7 @@ import { compareSnowflakes } from '../../core/discord/snowflake'
 import { autoArchiveTime } from '../../core/discord/threads'
 import { isThread, isVoice } from '../../stores/channels/channels'
 import { can } from '../../stores/permissions'
-import { isUnread } from '../../stores/readStates'
+import { isUnread, newestMessageId } from '../../stores/readStates'
 import { isFavorite } from '../../stores/settings/userGuildSettings'
 import {
     isChannelMuted,
@@ -95,10 +95,7 @@ function isRelevantThread(
     now: number,
 ): boolean {
     const metadata = thread.thread_metadata
-    const lastMessageId =
-        readStates.lastMessageIds[thread.id] ??
-        thread.last_message_id ??
-        undefined
+    const lastMessageId = newestMessageId(readStates.lastMessageIds, thread)
     return (
         (!metadata?.archived &&
             autoArchiveTime(thread.id, metadata, lastMessageId) > now) ||

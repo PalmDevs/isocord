@@ -10,7 +10,7 @@ import {
 } from '../../../stores/channels/channels'
 import { guildsStore } from '../../../stores/guilds'
 import { can } from '../../../stores/permissions'
-import { readStatesStore } from '../../../stores/readStates'
+import { newestMessageId, readStatesStore } from '../../../stores/readStates'
 import type { Channel } from '../../../stores/channels/channels'
 
 export interface GuildChannelResults {
@@ -60,10 +60,7 @@ export function useGuildChannelResults(
             else
                 results.text.push({
                     id,
-                    lastMessageId:
-                        lastMessageIds[id] ??
-                        channel.last_message_id ??
-                        undefined,
+                    lastMessageId: newestMessageId(lastMessageIds, channel),
                 })
         }
         results.text.sort((a, b) =>

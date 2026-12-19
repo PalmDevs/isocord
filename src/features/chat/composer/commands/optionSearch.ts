@@ -54,7 +54,7 @@ function users(scope: SearchScope, query: string): Item[] {
 /** An option without `channel_types` takes any channel, categories included. */
 const ANY_CHANNEL_TYPE: number[] = Object.values(ChannelType)
 
-/** The server's channels of the option's `channel_types`. */
+/** Returns the server's channels of the option's `channel_types`, the current one first. */
 function channels(
     scope: SearchScope,
     option: CommandOption,
@@ -66,6 +66,7 @@ function channels(
         scope.guild,
         query,
         option.channel_types ?? ANY_CHANNEL_TYPE,
+        scope.channelId,
     )
 }
 
