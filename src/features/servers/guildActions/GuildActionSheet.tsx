@@ -9,11 +9,11 @@ import {
 import { useCloseSheet } from '../../../design/components/sheets/sheetContext'
 import { guildsStore } from '../../../stores/guilds'
 import { GuildActionSheetEmojiSection } from './GuildActionSheetEmojiSection'
+import { GuildChannelActions } from './GuildChannelActions'
+import { GuildDangerActions } from './GuildDangerActions'
 import { GuildDeveloperActions } from './GuildDeveloperActions'
-import { GuildLeaveActions } from './GuildLeaveActions'
 import { GuildProfileActions } from './GuildProfileActions'
 import { GuildQuickActions } from './GuildQuickActions'
-import { GuildReadActions } from './GuildReadActions'
 import { GuildActionSheetHeader } from './header/GuildActionSheetHeader'
 import type { GuildActionNavigation } from './types'
 
@@ -22,7 +22,7 @@ const FULL_HEIGHT = Number.POSITIVE_INFINITY
 
 /**
  * GuildActionSheet: server overview, quick action buttons, reading & channel tools,
- * per-server profile/privacy preferences, custom emojis, developer options, and leave server.
+ * per-server profile/privacy preferences, custom emojis, developer options, security actions and leave server.
  */
 export function GuildActionSheet({
     guildId,
@@ -60,11 +60,11 @@ export function GuildActionSheet({
 
             <View style={styles.actionsBody}>
                 <GuildQuickActions guild={guild} />
-                <GuildReadActions guild={guild} navigation={navigation} />
+                <GuildChannelActions guild={guild} navigation={navigation} />
                 <GuildProfileActions guild={guild} />
                 <GuildActionSheetEmojiSection guildId={guild.id} />
+                <GuildDangerActions guild={guild} />
                 <GuildDeveloperActions guild={guild} />
-                <GuildLeaveActions guild={guild} />
             </View>
         </ActionSheet>
     )

@@ -98,6 +98,14 @@ export const MEMBERS_PAGE_PERMISSIONS =
     Permission.MANAGE_ROLES |
     Permission.MANAGE_NICKNAMES
 
+/** IncidentAlertModeratorPermissions: any permission that lets the user change the security actions. */
+export const INCIDENT_MODERATOR_PERMISSIONS =
+    Permission.ADMINISTRATOR |
+    Permission.MANAGE_GUILD |
+    Permission.BAN_MEMBERS |
+    Permission.KICK_MEMBERS |
+    Permission.MODERATE_MEMBERS
+
 const ALL = ~0n
 
 /** Cache key for a call without a channel. */

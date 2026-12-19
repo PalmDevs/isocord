@@ -1,4 +1,3 @@
-import { Permission } from '../../../core/discord/permissions'
 import { useSession, useSessionStore } from '../../../core/react'
 import {
     ActionSheetRow,
@@ -8,18 +7,13 @@ import { hideAllActionSheets } from '../../../design/components/sheets/sheetStor
 import { TableSwitchRow } from '../../../design/components/table/TableControlRows'
 import { TableRowTrailingText } from '../../../design/components/table/TableRow'
 import { t } from '../../../i18n'
-import { channelsStore, isThread } from '../../../stores/channels/channels'
 import { setMyGuildTag } from '../../../stores/guildActions'
 import { membersStore } from '../../../stores/members'
-import { can } from '../../../stores/permissions'
-import { toggleHideMutedChannels } from '../../../stores/settings/notificationActions'
 import {
     setGuildMessageRequestRestricted,
     setGuildRestricted,
-    toggleShowAllChannels,
 } from '../../../stores/settings/settingsActions'
 import { settingsStore } from '../../../stores/settings/settingsStore'
-import { isOptInEnabledForGuild } from '../../../stores/unreadPolicy'
 import { usersStore } from '../../../stores/users'
 import { openEditProfile } from '../../profileEditor/routes'
 import { showToast } from '../../toasts'
@@ -76,52 +70,6 @@ export function ServerTagRow({ guild, tag }: { guild: Guild; tag: string }) {
                 )
             }
             onPress={toggle}
-        />
-    )
-}
-
-/** Show All Channels switch: turns the server's opt-in channel list off. */
-export function ShowAllChannelsRow({ guild }: { guild: Guild }) {
-    const session = useSession()
-    const optInEnabled = useSessionStore(settingsStore, state =>
-        isOptInEnabledForGuild(state, guild),
-    )
-    const viewableIds = () => {
-        const { byGuild, channels } = session.get(channelsStore).getState()
-        return (byGuild[guild.id] ?? []).filter(id => {
-            const channel = channels[id]
-            return (
-                channel !== undefined &&
-                !isThread(channel) &&
-                can(session, id, Permission.VIEW_CHANNEL)
-            )
-        })
-    }
-    return (
-        <TableSwitchRow
-            icon={<ActionSheetRowIcon name="ChannelListIcon" />}
-            label={t('guildActions.showAllChannels')}
-            value={!optInEnabled}
-            onValueChange={() =>
-                toggleShowAllChannels(session, guild, viewableIds())
-            }
-        />
-    )
-}
-
-/** HideMutedChannelsOption. */
-export function HideMutedChannelsRow({ guildId }: { guildId: string }) {
-    const session = useSession()
-    const hideMuted = useSessionStore(
-        settingsStore,
-        state => state.guildSettings[guildId]?.hideMutedChannels === true,
-    )
-    return (
-        <TableSwitchRow
-            icon={<ActionSheetRowIcon name="EyeSlashIcon" />}
-            label={t('guildActions.hideMutedChannels')}
-            value={hideMuted}
-            onValueChange={() => toggleHideMutedChannels(session, guildId)}
         />
     )
 }

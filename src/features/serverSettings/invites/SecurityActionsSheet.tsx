@@ -3,6 +3,7 @@ import { GuildFeature } from '../../../core/discord/guild'
 import { logger } from '../../../core/log'
 import { useSession } from '../../../core/react'
 import { Button } from '../../../design/components/buttons/Button'
+import { ButtonGroup } from '../../../design/components/buttons/ButtonGroup'
 import {
     ActionSheet,
     ActionSheetFooter,
@@ -33,9 +34,15 @@ const TIMEFRAMES = [1, 2, 4, 6, 12, 24]
 /** DEFAULT_LOCKDOWN_DURATION, in hours. */
 const DEFAULT_HOURS = 2
 
+/** initialLockdownDurationHours: the last lockdown's length, else the default. */
+const initialHours = (guild: Guild): number => {
+    const last = guild.incidentsData?.lockdown_duration_hours
+    return last != null && TIMEFRAMES.includes(last) ? last : DEFAULT_HOURS
+}
+
 /**
  * GuildIncidentActionsActionSheet: how long, then Pause Invites and Pause DMs, and Save. Ours: the durations are
- * radios here, not a second sheet. Invites disabled for good can't be paused.
+ * radios here, not a second sheet. Invites disabled for good can't be paused. No beta tag.
  */
 export function SecurityActionsSheet({ guild }: { guild: Guild }) {
     const session = useSession()
@@ -46,12 +53,13 @@ export function SecurityActionsSheet({ guild }: { guild: Guild }) {
         guild.features?.includes(GuildFeature.INVITES_DISABLED) ?? false
     const [pauseInvites, setPauseInvites] = useState(invitesPaused)
     const [pauseDms, setPauseDms] = useState(dmsPaused)
-    const [hours, setHours] = useState(DEFAULT_HOURS)
+    const startHours = initialHours(guild)
+    const [hours, setHours] = useState(startHours)
     const [saving, setSaving] = useState(false)
     const changed =
         pauseInvites !== invitesPaused ||
         pauseDms !== dmsPaused ||
-        hours !== DEFAULT_HOURS
+        hours !== startHours
     const save = async () => {
         setSaving(true)
         try {
@@ -81,12 +89,15 @@ export function SecurityActionsSheet({ guild }: { guild: Guild }) {
             }
             footer={
                 <ActionSheetFooter>
-                    <Button
-                        text={t('settings.save')}
-                        disabled={!changed}
-                        loading={saving}
-                        onPress={save}
-                    />
+                    <ButtonGroup>
+                        <Button
+                            text={t('settings.save')}
+                            disabled={!changed}
+                            loading={saving}
+                            onPress={save}
+                            grow
+                        />
+                    </ButtonGroup>
                 </ActionSheetFooter>
             }
         >

@@ -33,6 +33,8 @@ export interface Role {
 export interface GuildIncidents {
     invites_disabled_until?: string | null
     dms_disabled_until?: string | null
+    /** Length of the last lockdown, in hours. */
+    lockdown_duration_hours?: number | null
 }
 
 export interface Guild {
