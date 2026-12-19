@@ -390,17 +390,19 @@ private fun StyledText(spans: List<Span>, base: TextStyle, jumbo: Boolean, edite
   val emojiSize = if (jumbo) 48.sp else base.fontSize * INLINE_EMOJI_SCALE
   val inline = spanInlineContent(spans, emojiSize, theme, base.lineHeight)
   val layout = remember { arrayOfNulls<TextLayoutResult>(1) }
-  BasicText(
-    text = text,
-    style = base,
-    inlineContent = inline,
-    maxLines = maxLines,
-    overflow = if (maxLines == Int.MAX_VALUE) TextOverflow.Clip else TextOverflow.Ellipsis,
-    onTextLayout = { layout[0] = it },
-    modifier = Modifier
-      .holdsLink { position -> layout[0]?.let { heldLinkAt(text, it, position, with(density) { HELD_LINK_SLOP.toPx() }) } }
-      .emojiTaps(text, { layout[0] }) { if (it == SPOILER_TAG) spoilersRevealed = true else actions.onLinkPress(it) },
-  )
+  ExactLinkTaps {
+    BasicText(
+      text = text,
+      style = base,
+      inlineContent = inline,
+      maxLines = maxLines,
+      overflow = if (maxLines == Int.MAX_VALUE) TextOverflow.Clip else TextOverflow.Ellipsis,
+      onTextLayout = { layout[0] = it },
+      modifier = Modifier
+        .holdsLink { position -> layout[0]?.let { heldLinkAt(text, it, position, with(density) { HELD_LINK_SLOP.toPx() }) } }
+        .emojiTaps(text, { layout[0] }) { if (it == SPOILER_TAG) spoilersRevealed = true else actions.onLinkPress(it) },
+    )
+  }
 }
 
 /** Returns the `inline-code` link of a code span's text. */

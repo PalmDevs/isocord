@@ -80,10 +80,12 @@ private fun IconSystemRow(row: ChatRow.System) {
     }
     Column(Modifier.weight(1f).padding(start = 24.dp, end = 12.dp)) {
       // MessageContentAccessory: PrimaryNormal 16, text-default.
-      BasicText(
-        text = text,
-        style = TextStyle(color = theme.textDefault, fontFamily = fonts.sans, fontSize = 16.sp, lineHeight = 20.sp),
-      )
+      ExactLinkTaps {
+        BasicText(
+          text = text,
+          style = TextStyle(color = theme.textDefault, fontFamily = fonts.sans, fontSize = 16.sp, lineHeight = 20.sp),
+        )
+      }
       // TimestampMessageAccessory: PrimaryMedium, text-muted.
       BasicText(
         text = row.timestamp,
