@@ -5,7 +5,7 @@ import { useSession } from '../../../core/react'
 import { t } from '../../../i18n'
 import { FilterBar } from '../filters/FilterBar'
 import { FilterSuggestions } from '../filters/FilterSuggestions'
-import { FilterPicker } from '../filters/pickers/FilterPicker'
+import { FilterPicker, hasPicker } from '../filters/pickers/FilterPicker'
 import { useSearchInput } from '../filters/useSearchInput'
 import { SearchPreviewHost } from '../preview'
 import { SearchBar } from '../SearchBar'
@@ -59,6 +59,7 @@ export function GlobalSearchScreen() {
                             context={CONTEXT}
                             query={search.queryText.trim()}
                             filters={search.filters}
+                            covered={hasPicker(search)}
                             pages={PAGES}
                             onDismiss={dismiss}
                             overlay={
@@ -66,7 +67,6 @@ export function GlobalSearchScreen() {
                                     <FilterPicker
                                         context={CONTEXT}
                                         search={search}
-                                        background="BACKGROUND_BASE_LOW"
                                     />
                                     <FilterSuggestions
                                         context={CONTEXT}

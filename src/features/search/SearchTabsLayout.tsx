@@ -49,6 +49,8 @@ export interface SearchTabsLayoutProps {
     filters: SearchFilter[]
     /** Drawn over the tabs and their pages, which stay mounted under it (a filter's picker). */
     overlay?: ReactNode
+    /** The overlay covers the pages: they are hidden, not unmounted, so their scroll and state survive. */
+    covered?: boolean
     /**
      * Pages the host provides (members, people, recent). The message tabs (messages, media, pins, links, files)
      * are built in and need not be passed.
@@ -209,6 +211,7 @@ export function SearchTabsLayout({
     query,
     filters,
     overlay,
+    covered = false,
     pages,
     onDismiss,
     header,
@@ -328,23 +331,31 @@ export function SearchTabsLayout({
             <View style={styles.container}>
                 {header}
                 <View style={styles.pages}>
-                    {items.length === 0 ? (
-                        <View style={styles.pages}>
-                            <ErrorScreen text={t('search.noResults')} />
-                        </View>
-                    ) : (
-                        // A different set of tabs is a new strip and pager, opened on the tab that was selected.
-                        <TabsBody
-                            key={ids.join(',')}
-                            items={items}
-                            defaultIndex={defaultIndex}
-                            onSelect={id => {
-                                selected.current = id
-                            }}
-                            holdNeighbours={deferPages}
-                            onPageReady={onPageReady}
-                        />
-                    )}
+                    <View
+                        style={[styles.pages, covered && styles.hidden]}
+                        pointerEvents={covered ? 'none' : 'auto'}
+                        importantForAccessibility={
+                            covered ? 'no-hide-descendants' : 'auto'
+                        }
+                    >
+                        {items.length === 0 ? (
+                            <View style={styles.pages}>
+                                <ErrorScreen text={t('search.noResults')} />
+                            </View>
+                        ) : (
+                            // A different set of tabs is a new strip and pager, opened on the tab that was selected.
+                            <TabsBody
+                                key={ids.join(',')}
+                                items={items}
+                                defaultIndex={defaultIndex}
+                                onSelect={id => {
+                                    selected.current = id
+                                }}
+                                holdNeighbours={deferPages}
+                                onPageReady={onPageReady}
+                            />
+                        )}
+                    </View>
                     {overlay}
                 </View>
             </View>
@@ -355,4 +366,5 @@ export function SearchTabsLayout({
 const styles = StyleSheet.create({
     container: { flex: 1 },
     pages: { flex: 1 },
+    hidden: { opacity: 0 },
 })

@@ -26,7 +26,10 @@ import { useDm } from '../../messages/useDm'
 import { ChannelsPage } from '../../search/channels/ChannelsPage'
 import { FilterBar } from '../../search/filters/FilterBar'
 import { FilterSuggestions } from '../../search/filters/FilterSuggestions'
-import { FilterPicker } from '../../search/filters/pickers/FilterPicker'
+import {
+    FilterPicker,
+    hasPicker,
+} from '../../search/filters/pickers/FilterPicker'
 import { useSearchInput } from '../../search/filters/useSearchInput'
 import { RecentPage } from '../../search/global/RecentPage'
 import { MembersPage } from '../../search/members'
@@ -259,13 +262,10 @@ export function ChannelDetails({
                     context={context}
                     query={search.queryText.trim()}
                     filters={search.filters}
+                    covered={hasPicker(search)}
                     overlay={
                         <>
-                            <FilterPicker
-                                context={context}
-                                search={search}
-                                background="MOBILE_ACTIONSHEET_BACKGROUND"
-                            />
+                            <FilterPicker context={context} search={search} />
                             <FilterSuggestions
                                 context={context}
                                 search={search}

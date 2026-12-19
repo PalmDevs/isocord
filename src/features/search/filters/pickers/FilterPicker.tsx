@@ -14,7 +14,6 @@ import { DatePicker } from './DatePicker'
 import { ChannelPicker, RolePicker, UserPicker } from './EntityPickers'
 import { PickerList } from './PickerList'
 import type { ComponentType, RefObject } from 'react'
-import type { SemanticColor } from '../../../../design/tokens'
 import type { SearchContext } from '../../types'
 import type { FilterInput, FilterKind, SearchFilter } from '../catalog'
 import type { SearchInput } from '../useSearchInput'
@@ -34,15 +33,20 @@ export interface PickerProps {
  * The picker of the filter being chosen, over the tabs (which stay mounted under it). It ends at the filter bar,
  * which rides on the keyboard.
  */
+/** Returns whether a picker is open and drawn, covering the results. */
+export function hasPicker(search: SearchInput): boolean {
+    return (
+        search.picking !== null &&
+        PICKERS[FILTERS[search.picking].input] !== undefined
+    )
+}
+
 export function FilterPicker({
     context,
     search,
-    background,
 }: {
     context: SearchContext
     search: SearchInput
-    /** The screen's own background. */
-    background: SemanticColor
 }) {
     const insets = useSafeAreaInsets()
     const keyboard = useReanimatedKeyboardAnimation()
@@ -55,7 +59,7 @@ export function FilterPicker({
     const Picker = PICKERS[FILTERS[kind].input]
     if (!Picker) return null
     return (
-        <Animated.View style={[styles.overlay(background), lift]}>
+        <Animated.View style={[styles.overlay, lift]}>
             <View style={styles.header}>
                 <Icon name={FILTERS[kind].icon} size="sm" color="TEXT_MUTED" />
                 <Text
@@ -152,10 +156,9 @@ const PICKERS: Partial<Record<FilterInput, ComponentType<PickerProps>>> = {
 }
 
 const styles = StyleSheet.create(theme => ({
-    overlay: (background: SemanticColor) => ({
+    overlay: {
         ...StyleSheet.absoluteFillObject,
-        backgroundColor: theme.colors[background],
-    }),
+    },
     header: {
         flexDirection: 'row',
         alignItems: 'center',
