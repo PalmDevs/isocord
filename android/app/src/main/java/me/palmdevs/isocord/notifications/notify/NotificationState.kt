@@ -90,6 +90,8 @@ class NotificationState(selfId: String = "") {
   val users = HashMap<String, UserInfo>()
   /** RelationshipType by user id. */
   private val relationships = HashMap<String, Int>()
+  /** Users the account ignores (`user_ignored`). */
+  private val ignored = HashSet<String>()
   /** By guild id, null for direct messages. */
   private val guildSettings = HashMap<String?, GuildSettings>()
   /** Events the account has marked Interested during this session. */
@@ -128,18 +130,24 @@ class NotificationState(selfId: String = "") {
   /** READY's relationships, replacing those known. */
   fun onRelationships(list: List<RawRelationship>) {
     relationships.clear()
+    ignored.clear()
     for (relationship in list) onRelationship(relationship)
   }
 
   /** RELATIONSHIP_ADD and RELATIONSHIP_UPDATE. Returns the type the user had before. */
   fun onRelationship(raw: RawRelationship): Int? {
     raw.user?.let { users[it.id] = user(it) }
+    if (raw.user_ignored) ignored.add(raw.id) else ignored.remove(raw.id)
     return relationships.put(raw.id, raw.type)
   }
 
   fun onRelationshipRemove(id: String) {
     relationships.remove(id)
+    ignored.remove(id)
   }
+
+  /** RelationshipStore.isBlockedOrIgnored: whether the account hides a user's messages. */
+  private fun isBlockedOrIgnored(id: String) = relationships[id] == RelationshipType.BLOCKED || id in ignored
 
   /** Tracks the account's own scheduled-event RSVP changes. */
   fun onEventUser(event: ScheduledEventUser, added: Boolean) {
@@ -344,11 +352,13 @@ class NotificationState(selfId: String = "") {
 
   /**
    * NotificationTextUtils.shouldNotify, for both sessions and the in-app notifications. The app checks the channel on
-   * screen first (inAppNotifications/store.ts). Not checked yet: blocked users, message requests, focus mode, thread
-   * notification settings.
+   * screen first (inAppNotifications/store.ts). Not checked yet: message requests, focus mode, thread notification
+   * settings.
    */
   fun shouldNotify(message: RawMessage, channel: ChannelInfo): Boolean {
     if (message.author.id == selfId) return false
+    // RelationshipStore.isBlockedOrIgnoredForMessage, by author only.
+    if (isBlockedOrIgnored(message.author.id)) return false
     if (message.flags and MessageFlags.SUPPRESS_NOTIFICATIONS != 0) return false
     if (message.type !in MESSAGE_TYPES) return false
     if (status == Status.DND) return false

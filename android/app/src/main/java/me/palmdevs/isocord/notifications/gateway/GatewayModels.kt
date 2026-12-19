@@ -136,7 +136,12 @@ class RawReadStates(val entries: List<RawReadState> = emptyList())
 
 /** RelationshipType: 1 friend, 2 blocked, 3 incoming request, 4 outgoing request. */
 @Serializable
-class RawRelationship(val id: String, val type: Int = 0, val user: RawUser? = null)
+class RawRelationship(
+  val id: String,
+  val type: Int = 0,
+  val user: RawUser? = null,
+  val user_ignored: Boolean = false,
+)
 
 @Serializable
 class Ready(

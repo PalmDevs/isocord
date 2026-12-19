@@ -115,6 +115,7 @@ object Permission {
 /** RelationshipType. */
 object RelationshipType {
   const val FRIEND = 1
+  const val BLOCKED = 2
   const val INCOMING_REQUEST = 3
   const val OUTGOING_REQUEST = 4
 }

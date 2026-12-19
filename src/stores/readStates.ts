@@ -340,6 +340,13 @@ export const readStatesStore = defineStore(
         })
 
         dispatch.on('MESSAGE_CREATE', message => {
+            // Isocord's own: the reference marks a hidden author's message unread, without a mention.
+            if (
+                isBlockedOrIgnored(
+                    relationships.getState().byId[message.author.id],
+                )
+            )
+                return
             const state = store.getState()
             const patch: Partial<ReadStatesState> = {
                 lastMessageIds: {
@@ -371,13 +378,6 @@ export const readStatesStore = defineStore(
 
         /** Whether a message counts as a mention, and how important: 'low' for MENTION_ON_ALL_MESSAGES. */
         const mentionsMe = (message: Message): 'high' | 'low' | false => {
-            // RelationshipStore.isBlockedOrIgnoredForMessage: a hidden author never badges.
-            if (
-                isBlockedOrIgnored(
-                    relationships.getState().byId[message.author.id],
-                )
-            )
-                return false
             const guildId = message.guild_id ?? guildOf(message.channel_id)
             const settingsState = settings.getState()
             // Every message in a private channel notifies, unless the conversation is muted.
