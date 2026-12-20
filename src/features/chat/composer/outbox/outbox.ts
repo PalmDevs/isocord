@@ -69,6 +69,8 @@ interface Outgoing {
     flightId?: string
     /** Read out with text-to-speech (the /tts command). */
     tts?: boolean
+    /** Its one file is a recorded voice message (VoiceMessageButton's sendMessage). */
+    voiceMessage?: boolean
 }
 
 interface SendBody {
@@ -233,10 +235,11 @@ function sendBody(
     session: Session,
     channelId: string,
     nonce: string,
-    { content, silent, reply, tts = false }: Outgoing,
+    { content, silent, reply, tts = false, voiceMessage }: Outgoing,
 ): SendBody {
     const body: SendBody = { content, nonce, tts }
     if (silent) body.flags = MessageFlag.SUPPRESS_NOTIFICATIONS
+    if (voiceMessage) body.flags = MessageFlag.IS_VOICE_MESSAGE
     if (!reply) return body
     body.message_reference = {
         message_id: reply.messageId,
@@ -314,6 +317,10 @@ function toPreview(item: PendingAttachment, index: number): Attachment {
         content_type: item.mimeType,
         description: item.description || undefined,
         flags: item.spoiler ? AttachmentFlag.IS_SPOILER : undefined,
+        // A voice message plays in its own player at once.
+        ...(item.waveform
+            ? { duration_secs: item.durationSecs, waveform: item.waveform }
+            : {}),
     }
 }
 

@@ -131,7 +131,7 @@ export function SettingsAccessibilityScreen() {
     )
 }
 
-// SettingsChatScreen's getChatSettings: the Gestures section, plus Isocord's copy gestures.
+// SettingsChatScreen's getChatSettings: the Gestures section, plus Isocord's copy gestures and voice message button.
 export function SettingsChatScreen() {
     return (
         <SettingsScreen
@@ -145,6 +145,7 @@ export function SettingsChatScreen() {
                         'HOLD_EMBED_TO_COPY',
                     ],
                 },
+                { settings: ['VOICE_MESSAGE_BUTTON'] },
             ]}
         />
     )

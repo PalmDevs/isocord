@@ -6,6 +6,7 @@ import {
     useSharedValue,
 } from 'react-native-reanimated'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
+import { VoiceMessageOverlay } from '../../voiceMessages'
 import { useTypingUserIds } from '../useTypingUserIds'
 import './builtins'
 import { ChatInput, ChatInputPlaceholder } from './ChatInput'
@@ -279,6 +280,10 @@ export function Composer({ inputReady }: { inputReady?: boolean }) {
                                 {draw(sided(actionButtons, 'end'))}
                             </View>
                         </View>
+                    )}
+                    {/* A voice message being recorded, over the card (VoiceMessageOverlay). */}
+                    {!guard && canSend && (
+                        <VoiceMessageOverlay channelId={channelId} />
                     )}
                 </View>
             </View>

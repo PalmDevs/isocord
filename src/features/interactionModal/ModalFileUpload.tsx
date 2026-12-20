@@ -7,9 +7,9 @@ import { showAlert } from '../../design/components/modals/showAlert'
 import { TableRow, TableRowIcon } from '../../design/components/table/TableRow'
 import { TableRowGroup } from '../../design/components/table/TableRowGroup'
 import { t } from '../../i18n'
-import { maxFileSize } from '../chat/composer/commands/files'
 import {
     addAttachments,
+    channelMaxFileSize,
     pickFiles,
     removeAttachment,
     useAttachments,
@@ -96,7 +96,7 @@ export function ModalFileUpload({
     const session = useSession()
     const files = useAttachments(uploadKey)
     const { min, max } = fileLimits(component)
-    const maxSize = maxFileSize(session, channelId)
+    const maxSize = channelMaxFileSize(session, channelId)
     const pick = async () => {
         const picked = await pickFiles({ multiple: max > 1 })
         if (picked.length === 0) return

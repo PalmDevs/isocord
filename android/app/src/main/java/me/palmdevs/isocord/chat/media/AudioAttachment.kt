@@ -43,11 +43,14 @@ import me.palmdevs.isocord.chat.rows.Attachment
 
 private const val TAG = "IsocordAttachments"
 
+/** The round play button of audio and voice messages. */
+internal val AUDIO_BUTTON_SIZE = 40.dp
+
 @Composable
 private fun AudioToggleButton(state: MediaState) {
   val theme = LocalChatTheme.current
   Box(
-    Modifier.size(40.dp).clip(CircleShape).background(theme.botTagBackground).clickable { state.toggle() },
+    Modifier.size(AUDIO_BUTTON_SIZE).clip(CircleShape).background(theme.botTagBackground).clickable { state.toggle() },
     contentAlignment = Alignment.Center,
   ) {
     when {
@@ -96,8 +99,9 @@ internal fun AudioAttachment(id: String, a: Attachment, onHold: () -> Unit) {
   }
 }
 
+/** A voice message: play, the waveform and the time. While it uploads, [upload] takes play's place. */
 @Composable
-internal fun VoiceMessage(id: String, a: Attachment) {
+internal fun VoiceMessage(id: String, a: Attachment, upload: (@Composable () -> Unit)? = null) {
   val theme = LocalChatTheme.current
   val fonts = LocalChatFonts.current
   val state = rememberMedia(id, a.url)
@@ -112,7 +116,7 @@ internal fun VoiceMessage(id: String, a: Attachment) {
   }
   val fraction = if (total > 0) (state.positionMs.toFloat() / total).coerceIn(0f, 1f) else 0f
   Row(cardModifier().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-    AudioToggleButton(state)
+    if (upload != null) upload() else AudioToggleButton(state)
     Canvas(
       Modifier
         .weight(1f)

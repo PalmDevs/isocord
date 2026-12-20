@@ -52,7 +52,11 @@ fun AttachmentList(messageId: String, attachments: List<Attachment>, link: Strin
     val hold = { actions.onMediaLongPress(messageId, fileLink) }
     when {
       a.kind == "image" || a.kind == "video" -> Unit
-      a.kind == "voice" -> VoiceMessage(messageId + a.url, a)
+      a.kind == "voice" -> VoiceMessage(
+        messageId + a.url,
+        a,
+        upload = a.uploadId?.let { id -> { UploadButton(messageId, id) } },
+      )
       a.kind == "audio" -> AudioAttachment(messageId + a.url, a, hold)
       else -> FileAttachment(
         a,

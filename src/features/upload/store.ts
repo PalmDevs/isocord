@@ -322,7 +322,8 @@ async function run(session: Session, id: string, task: Task) {
         }
         patch(session, id, {
             filename: prepared.filename,
-            mimeType: prepared.mimeType,
+            // A voice message keeps the type it was recorded as: a file uri has none, and `.ogg` guesses vary.
+            mimeType: item.waveform ? item.mimeType : prepared.mimeType,
             size: prepared.size,
             width: prepared.width || item.width,
             height: prepared.height || item.height,

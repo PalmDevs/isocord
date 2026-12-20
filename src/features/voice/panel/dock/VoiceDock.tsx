@@ -11,6 +11,7 @@ import {
     useReportOverlayInset,
     useTabBarHeight,
 } from '../../../../design/components/layout/overlayInsets'
+import { MorphLayer } from '../../../../design/components/MorphLayer'
 import { MODAL_SPRING } from '../../../../design/tokens/motion'
 import { t } from '../../../../i18n'
 import { PreJoinLayer } from '../../prejoin/PreJoinLayer'
@@ -21,7 +22,7 @@ import { usePanelRequest } from '../panelRequest'
 import { useCollapseOnBack } from '../useCollapseOnBack'
 import { useEndedStreamWatch } from '../useEndedStreamWatch'
 import { useLocalVolumes } from '../useLocalVolumes'
-import { DockCard, MorphLayer } from './DockCard'
+import { DockCard } from './DockCard'
 import {
     CardHandleBar,
     DockBody,

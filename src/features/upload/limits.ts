@@ -1,3 +1,8 @@
+import { channelsStore } from '../../stores/channels/channels'
+import { guildsStore } from '../../stores/guilds'
+import { usersStore } from '../../stores/users'
+import type { Session } from '../../core/session'
+
 /** Most files one message can carry (Constants.MAX_UPLOAD_COUNT in the official client). */
 export const MAX_UPLOAD_COUNT = 10
 /** Most bytes all files of one message can add up to (UploadUtils.MAX_TOTAL_ATTACHMENT_SIZE). */
@@ -40,4 +45,17 @@ export function maxUploadSize(options: {
         userMaxFileSize(options.premiumType),
         guildMaxFileSize(options.guildFeatures),
     )
+}
+
+/** The size limit of one file sent in a channel: maxUploadSize for the user and the channel's guild. */
+export function channelMaxFileSize(session: Session, channelId: string) {
+    const channel = session.get(channelsStore).getState().channels[channelId]
+    const guild = channel?.guild_id
+        ? session.get(guildsStore).getState().guilds[channel.guild_id]
+        : undefined
+    return maxUploadSize({
+        premiumType: session.get(usersStore).getState().users[session.userId]
+            ?.premium_type,
+        guildFeatures: guild?.features,
+    })
 }

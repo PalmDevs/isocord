@@ -88,6 +88,7 @@ export type SettingKey =
     | 'CHAT_GESTURES'
     | 'TAP_INLINE_CODE_TO_COPY'
     | 'HOLD_EMBED_TO_COPY'
+    | 'VOICE_MESSAGE_BUTTON'
     | 'NOTIFICATIONS'
     | 'IN_APP_NOTIFICATIONS'
     | 'NEW_UNREADS'
@@ -442,6 +443,16 @@ export const SETTING_RENDERER_CONFIG: Record<SettingKey, SettingNode> = {
         value: ({ chatGestures }) => chatGestures.holdEmbedToCopy,
         onValueChange: (_context, value) =>
             setChatGesture('holdEmbedToCopy', value),
+    },
+    // Isocord's own: the reference always shows the microphone in an empty composer. Kept on the device.
+    VOICE_MESSAGE_BUTTON: {
+        type: 'toggle',
+        parent: 'CHAT',
+        title: () => t('settings.voiceMessageButton'),
+        description: () => t('settings.voiceMessageButton.description'),
+        value: ({ chatGestures }) => chatGestures.voiceMessageButton,
+        onValueChange: (_context, value) =>
+            setChatGesture('voiceMessageButton', value),
     },
     // NotificationsSetting
     NOTIFICATIONS: {

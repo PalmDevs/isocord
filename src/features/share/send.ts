@@ -4,15 +4,13 @@ import {
     MessageFlag,
 } from '../../core/discord/messages'
 import { channelsStore } from '../../stores/channels/channels'
-import { guildsStore } from '../../stores/guilds'
 import { channelPermissions } from '../../stores/permissions'
-import { usersStore } from '../../stores/users'
 import { createNonce, send } from '../chat/composer/outbox/outbox'
 import { bypassesSlowmode } from '../chat/composer/state/status'
 import {
     addAttachments,
+    channelMaxFileSize,
     clearAttachments,
-    maxUploadSize,
     uploadsStore,
 } from '../upload'
 import type { Session } from '../../core/session'
@@ -90,18 +88,9 @@ export async function sendShares(
     silent: boolean,
 ): Promise<string[]> {
     const files = session.get(uploadsStore).getState().channels[filesKey] ?? []
-    const premiumType = session.get(usersStore).getState().users[
-        session.userId
-    ]?.premium_type
     const results = await Promise.all(
         channelIds.map(async channelId => {
             const key = `${filesKey}.${channelId}`
-            const guildId = session.get(channelsStore).getState().channels[
-                channelId
-            ]?.guild_id
-            const guild = guildId
-                ? session.get(guildsStore).getState().guilds[guildId]
-                : undefined
             addAttachments(
                 session,
                 key,
@@ -113,10 +102,7 @@ export async function sendShares(
                     description: file.description,
                 })),
                 {
-                    maxFileSize: maxUploadSize({
-                        premiumType,
-                        guildFeatures: guild?.features,
-                    }),
+                    maxFileSize: channelMaxFileSize(session, channelId),
                     defer: true,
                 },
             )

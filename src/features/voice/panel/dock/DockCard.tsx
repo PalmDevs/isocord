@@ -1,13 +1,7 @@
-import Animated, {
-    interpolate,
-    useAnimatedStyle,
-} from 'react-native-reanimated'
+import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
-import { MODAL_HIDDEN } from '../../../../design/tokens/motion'
 import { cardFrame } from './dockFrame'
 import { presenceStyle } from './useCardPresence'
-import type { StyleProp, ViewStyle } from 'react-native'
-import type { DerivedValue } from 'react-native-reanimated'
 import type { CardPresence } from './useCardPresence'
 import type { DockMotion } from './useDockMotion'
 
@@ -52,51 +46,6 @@ export function DockCard({
             pointerEvents={hidden ? 'none' : 'box-none'}
             importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
             style={[styles.card, cardStyle]}
-        >
-            {children}
-        </Animated.View>
-    )
-}
-
-/**
- * One state's contents in the card: the pre-join's, the dock's or the PIP's. They fade and shrink away like an
- * alert as `hidden` goes to 1, while the next state's enter the same way. Their children keep fixed sizes, so the
- * card's frame never relayouts them.
- */
-export function MorphLayer({
-    hidden,
-    shown,
-    pointerEvents = 'auto',
-    style,
-    children,
-}: {
-    hidden: DerivedValue<number>
-    /** Whether this state is the card's own: only then it takes touches and is read out. */
-    shown: boolean
-    pointerEvents?: 'auto' | 'box-none'
-    style: StyleProp<ViewStyle>
-    children: React.ReactNode
-}) {
-    const fade = useAnimatedStyle(() => {
-        const progress = hidden.get()
-        return {
-            opacity: interpolate(progress, [0, 1], [1, MODAL_HIDDEN.opacity]),
-            transform: [
-                {
-                    scale: interpolate(
-                        progress,
-                        [0, 1],
-                        [1, MODAL_HIDDEN.scale],
-                    ),
-                },
-            ],
-        }
-    })
-    return (
-        <Animated.View
-            pointerEvents={shown ? pointerEvents : 'none'}
-            importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
-            style={[style, fade]}
         >
             {children}
         </Animated.View>

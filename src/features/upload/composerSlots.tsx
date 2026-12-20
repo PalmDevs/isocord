@@ -25,9 +25,6 @@ import { Text } from '../../design/components/Text'
 import { Icon } from '../../design/icons/Icon'
 import { ICON_TURN_TIMING } from '../../design/tokens/motion'
 import { t } from '../../i18n'
-import { channelsStore } from '../../stores/channels/channels'
-import { guildsStore } from '../../stores/guilds'
-import { usersStore } from '../../stores/users'
 import { ActionSlot } from '../chat/composer/ActionButton'
 import { actionButtonStyles } from '../chat/composer/actionButtonStyles'
 import { useCommandActive } from '../chat/composer/commands/useCommandDraft'
@@ -38,7 +35,7 @@ import {
     useComposerState,
 } from '../chat/composer/state/useComposer'
 import { toast } from '../chat/composer/toast'
-import { MAX_UPLOAD_COUNT, maxUploadSize } from './limits'
+import { channelMaxFileSize, MAX_UPLOAD_COUNT } from './limits'
 import { pickFiles, pickFromCamera, pickFromGallery } from './pickers'
 import {
     addAttachments,
@@ -61,18 +58,8 @@ import type { AttachmentInput, PendingAttachment } from './store'
 function add(target: AttachmentTarget, inputs: AttachmentInput[]) {
     const { session, channelId } = target
     if (inputs.length === 0) return
-    const channel = session.get(channelsStore).getState().channels[channelId]
-    const guild = channel?.guild_id
-        ? session.get(guildsStore).getState().guilds[channel.guild_id]
-        : undefined
-    const premiumType = session.get(usersStore).getState().users[
-        session.userId
-    ]?.premium_type
     const result = addAttachments(session, target.key, inputs, {
-        maxFileSize: maxUploadSize({
-            premiumType,
-            guildFeatures: guild?.features,
-        }),
+        maxFileSize: channelMaxFileSize(session, channelId),
         defer: target.defer,
     })
     if (result.rejected.length > 0)

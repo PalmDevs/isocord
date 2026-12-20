@@ -8,6 +8,10 @@ import { Icon } from '../../../design/icons/Icon'
 import { t } from '../../../i18n'
 import { usersStore } from '../../../stores/users'
 import { useAttachments } from '../../upload'
+import {
+    useVoiceMessagesAllowed,
+    VoiceMessageButton,
+} from '../../voiceMessages'
 import { ActionSlot } from './ActionButton'
 import { ContextBar } from './ContextBar'
 import { useCommandDraft } from './commands/useCommandDraft'
@@ -68,6 +72,24 @@ function SendButton({ channelId }: ComposerSlotProps) {
           : (hasText || hasFiles || creatingThread) && !waiting && !unchanged
     const sending = useComposerState(state => state.sending.includes(channelId))
     const createOnly = creatingThread && !hasText && !command
+    // ChatInputSendButton: the microphone while there is nothing to send. Not for a thread's first message, a
+    // forward's or a share's text, or an edit.
+    const voiceAllowed = useVoiceMessagesAllowed(channelId)
+    if (
+        voiceAllowed &&
+        !hasText &&
+        !hasFiles &&
+        !command &&
+        !editing &&
+        !creatingThread &&
+        !attached &&
+        !sending
+    )
+        return (
+            <ActionSlot>
+                <VoiceMessageButton channelId={channelId} disabled={waiting} />
+            </ActionSlot>
+        )
     return (
         <ActionSlot>
             {/* The reference draws ChatInputActionButton here; Button is used instead so the composer shares the

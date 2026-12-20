@@ -98,6 +98,12 @@
         "language": "kotlin",
         "implementationClassName": "HybridIsocordVoiceOverlay"
       }
+    },
+    "IsocordVoiceRecorder": {
+      "android": {
+        "language": "kotlin",
+        "implementationClassName": "HybridIsocordVoiceRecorder"
+      }
     }
   },
   "ignorePaths": ["**/node_modules", "android", "scripts", "patches"]

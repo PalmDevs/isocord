@@ -27,6 +27,7 @@ import { serverSettingsFeature } from '../features/serverSettings'
 import { systemNotificationsFeature } from '../features/systemNotifications'
 import { onlineStatusFeature } from '../features/userProfile/onlineStatus/feature'
 import { voiceFeature } from '../features/voice/feature'
+import { voiceMessagesFeature } from '../features/voiceMessages'
 import '../features/expressions/picker'
 import '../features/upload/composerSlots'
 import { GalleryPageScreen } from '../features/gallery/GalleryPageScreen'
@@ -68,6 +69,7 @@ registerFeature(forumPostFeature)
 registerFeature(interactionModalFeature)
 registerFeature(onboardingFeature)
 registerFeature(shareFeature)
+registerFeature(voiceMessagesFeature)
 // Before the viewer, alerts, sheets and toasts, which all draw over the voice dock and panel.
 registerFeature(voiceFeature)
 registerFeature(callsFeature)

@@ -35,9 +35,15 @@ function setup(initialState: ConnectionState = 'connected') {
         },
         setInCall() {},
     }
+    // Per-account storage: rtcStore reads the saved mute and deafen from it.
+    const saved = new Map<string, string>()
     const session = {
         userId: '1',
         gateway,
+        storage: {
+            getString: (key: string) => saved.get(key),
+            set: (key: string, value: string) => void saved.set(key, value),
+        },
         get<T>(def: StoreDefinition<T>): T {
             let store = stores.get(def) as T | undefined
             if (!store) {
