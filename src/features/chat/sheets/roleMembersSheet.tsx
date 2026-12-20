@@ -100,7 +100,7 @@ function RoleMembersSheet({ guildId, roleId, channelId }: RoleMembersProps) {
                         />
                     ) : null}
                     <Text
-                        variant="text-sm/semibold"
+                        variant="body-sm/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                         lineClamp={1}
                         style={styles.headerText}
@@ -108,7 +108,7 @@ function RoleMembersSheet({ guildId, roleId, channelId }: RoleMembersProps) {
                         {role?.name ?? ''}
                     </Text>
                     {count != null ? (
-                        <Text variant="text-sm/medium" color="TEXT_MUTED">
+                        <Text variant="body-sm/medium" color="TEXT_MUTED">
                             {count}
                         </Text>
                     ) : null}

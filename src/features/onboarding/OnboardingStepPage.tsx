@@ -33,7 +33,7 @@ function Rules({
                     key={index}
                     icon={
                         <Text
-                            variant="text-md/medium"
+                            variant="body-md/medium"
                             color="TEXT_MUTED"
                             accessibilityLabel={t('onboarding.ruleNumber', {
                                 number: index + 1,
@@ -106,7 +106,10 @@ export function OnboardingStepPage({
             icon={<GuildIcon guild={server} size={ICON_SIZE} />}
             title={
                 prompt ? (
-                    <PromptTitle prompt={prompt} variant="heading-xl/bold" />
+                    <PromptTitle
+                        prompt={prompt}
+                        variant="heading-xl/semibold"
+                    />
                 ) : (
                     t('onboarding.rules')
                 )

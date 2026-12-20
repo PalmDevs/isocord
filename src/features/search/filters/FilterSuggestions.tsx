@@ -89,14 +89,14 @@ export function FilterSuggestions({
                             />
                             <View style={styles.text}>
                                 <Text
-                                    variant="text-md/semibold"
+                                    variant="body-md/semibold"
                                     color="MOBILE_TEXT_HEADING_PRIMARY"
                                     lineClamp={1}
                                 >
                                     {`${filterWord(kind)}:`}
                                 </Text>
                                 <Text
-                                    variant="text-sm/medium"
+                                    variant="body-sm/medium"
                                     color="TEXT_MUTED"
                                     lineClamp={1}
                                 >

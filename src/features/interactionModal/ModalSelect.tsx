@@ -58,7 +58,7 @@ export function ModalSelect({
                 style={styles.press}
             >
                 <Text
-                    variant="text-md/medium"
+                    variant="body-md/medium"
                     color={picked.length > 0 ? 'TEXT_DEFAULT' : 'TEXT_MUTED'}
                     lineClamp={1}
                     style={styles.label}

@@ -62,11 +62,11 @@ function NamedRow({
 }) {
     return (
         <>
-            <Text variant="text-md/medium" lineClamp={1} style={styles.name}>
+            <Text variant="body-md/medium" lineClamp={1} style={styles.name}>
                 {name}
             </Text>
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_MUTED"
                 lineClamp={1}
                 style={styles.description}
@@ -97,7 +97,7 @@ function RowContent({ row }: { row: CommandRow }): ReactNode {
             return <ItemContent item={row.item} />
         case 'choice':
             return (
-                <Text variant="text-md/medium" lineClamp={1}>
+                <Text variant="body-md/medium" lineClamp={1}>
                     {row.choice.name_localized ?? row.choice.name}
                 </Text>
             )
@@ -110,7 +110,7 @@ function RowContent({ row }: { row: CommandRow }): ReactNode {
 function useHeaderHeight(): number {
     const { theme } = useUnistyles()
     return (
-        theme.text['text-sm/semibold'].lineHeight * PixelRatio.getFontScale() +
+        theme.text['body-sm/semibold'].lineHeight * PixelRatio.getFontScale() +
         2 * theme.space.PX_8
     )
 }
@@ -169,7 +169,7 @@ function ListRow({
             return (
                 <View style={styles.header}>
                     <Text
-                        variant="text-sm/semibold"
+                        variant="body-sm/semibold"
                         color="TEXT_MUTED"
                         lineClamp={1}
                     >
@@ -180,7 +180,7 @@ function ListRow({
         case 'note':
             return (
                 <View style={styles.row}>
-                    <Text variant="text-md/medium" color="TEXT_MUTED">
+                    <Text variant="body-md/medium" color="TEXT_MUTED">
                         {row.text}
                     </Text>
                 </View>

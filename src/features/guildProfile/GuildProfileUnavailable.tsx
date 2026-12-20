@@ -51,7 +51,7 @@ export function GuildProfileUnavailable({
                     )}
                 </Text>
                 {restricted ? (
-                    <Text variant="text-md/medium" color="TEXT_SUBTLE">
+                    <Text variant="body-md/medium" color="TEXT_SUBTLE">
                         {t('guildProfile.privateDescription')}
                     </Text>
                 ) : (
@@ -67,7 +67,7 @@ export function GuildProfileUnavailable({
                             color="TEXT_FEEDBACK_WARNING"
                         />
                         <Text
-                            variant="text-sm/normal"
+                            variant="body-sm/normal"
                             color="TEXT_FEEDBACK_WARNING"
                         >
                             {t('guildProfile.loadFailed')}

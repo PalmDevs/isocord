@@ -75,7 +75,7 @@ export function DMHeader({
                 <View style={styles.label}>
                     <View style={styles.nameRow}>
                         <Text
-                            variant="redesign/heading-18/bold"
+                            variant="heading-sm/semibold"
                             color="MOBILE_TEXT_HEADING_PRIMARY"
                             lineClamp={1}
                             style={styles.name}
@@ -91,7 +91,7 @@ export function DMHeader({
                         )}
                     </View>
                     <Text
-                        variant="text-xs/medium"
+                        variant="body-xs/medium"
                         color="TEXT_MUTED"
                         lineClamp={1}
                         style={styles.subtitle}

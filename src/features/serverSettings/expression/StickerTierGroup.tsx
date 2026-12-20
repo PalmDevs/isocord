@@ -108,13 +108,13 @@ export function StickerTierGroup({
 function StickerLabel({ sticker }: { sticker: StickerWithUser }) {
     return (
         <View style={styles.label}>
-            <Text variant="heading-sm/semibold" color="TEXT_STRONG">
+            <Text variant="heading-xs/semibold" color="TEXT_STRONG">
                 {sticker.name}
             </Text>
             {sticker.user && (
                 <View style={styles.user}>
                     <Avatar user={sticker.user} size={AVATAR_SIZE} />
-                    <Text variant="text-sm/medium" color="TEXT_SUBTLE">
+                    <Text variant="body-sm/medium" color="TEXT_SUBTLE">
                         {displayName(sticker.user)}
                     </Text>
                 </View>

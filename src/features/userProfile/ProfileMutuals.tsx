@@ -44,7 +44,7 @@ export function ProfileMutuals({
                 </MutualsRow>
             )}
             {friends.length > 0 && guilds.length > 0 && (
-                <Text variant="text-xs/medium" color="TEXT_DEFAULT">
+                <Text variant="body-xs/medium" color="TEXT_DEFAULT">
                     {BULLET}
                 </Text>
             )}
@@ -89,7 +89,7 @@ function MutualsRow({
             style={styles.row}
         >
             {children}
-            <Text variant="text-sm/medium" color="TEXT_DEFAULT">
+            <Text variant="body-sm/medium" color="TEXT_DEFAULT">
                 {label}
             </Text>
         </RipplePressable>

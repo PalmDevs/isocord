@@ -126,7 +126,7 @@ export function FeatureGuideText({ onOpen }: { onOpen: () => void }) {
                     ),
                 },
             }}
-            variant="text-sm/normal"
+            variant="body-sm/normal"
             color="TEXT_DEFAULT"
             style={styles.guide}
             onLink={url => {

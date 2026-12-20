@@ -36,7 +36,7 @@ export function SharePreviewPanel() {
         <View style={styles.panel}>
             {message && <ForwardPreview message={message} />}
             {warning && (
-                <Text variant="text-sm/normal" color="TEXT_FEEDBACK_WARNING">
+                <Text variant="body-sm/normal" color="TEXT_FEEDBACK_WARNING">
                     {warning}
                 </Text>
             )}

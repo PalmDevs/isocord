@@ -276,7 +276,7 @@ export function GuildHeader({
                 {memberCount > 0 && (
                     <View style={styles.subheader}>
                         <Text
-                            variant="text-sm/medium"
+                            variant="body-sm/medium"
                             color="TEXT_MUTED"
                             lineClamp={1}
                         >
@@ -289,7 +289,7 @@ export function GuildHeader({
                         </Text>
                         <View style={styles.dot} />
                         <Text
-                            variant="text-sm/medium"
+                            variant="body-sm/medium"
                             color="TEXT_MUTED"
                             lineClamp={1}
                         >

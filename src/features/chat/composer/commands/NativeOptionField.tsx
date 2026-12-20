@@ -200,7 +200,7 @@ const styles = StyleSheet.create(theme => ({
     // As wide as its text, so a focused pill does not grow. Alone, as wide as an empty value box.
     input: (size: { width: number; height: number } | undefined) => ({
         width: Math.max(size?.width ?? 0, theme.space.PX_32),
-        height: size?.height ?? theme.text['text-md/medium'].lineHeight,
+        height: size?.height ?? theme.text['body-md/medium'].lineHeight,
         flexShrink: 1,
     }),
 }))

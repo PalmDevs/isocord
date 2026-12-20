@@ -62,7 +62,7 @@ function InsightCard({
 }) {
     return (
         <View style={styles.card}>
-            <Text variant="text-sm/medium" color="TEXT_MUTED">
+            <Text variant="body-sm/medium" color="TEXT_MUTED">
                 {title}
             </Text>
             <Text variant="heading-xl/semibold" color="TEXT_STRONG">
@@ -70,7 +70,7 @@ function InsightCard({
             </Text>
             {insight.change !== undefined && (
                 <Text
-                    variant="text-sm/medium"
+                    variant="body-sm/medium"
                     color={
                         insight.change < 0
                             ? 'TEXT_FEEDBACK_CRITICAL'
@@ -81,7 +81,7 @@ function InsightCard({
                 </Text>
             )}
             {help && (
-                <Text variant="text-xs/normal" color="TEXT_SUBTLE">
+                <Text variant="body-xs/normal" color="TEXT_SUBTLE">
                     {help}
                 </Text>
             )}
@@ -97,7 +97,7 @@ function Insights({ guildId }: { guildId: string }) {
     const { insights, failed } = useInsights(guildId)
     return (
         <SettingsScaffold title={t('serverSettings.community.insights')}>
-            <Text variant="text-sm/medium" color="TEXT_MUTED">
+            <Text variant="body-sm/medium" color="TEXT_MUTED">
                 {t('serverSettings.community.insightsHosted')}
             </Text>
             <TableRowGroup>
@@ -108,7 +108,7 @@ function Insights({ guildId }: { guildId: string }) {
                 />
             </TableRowGroup>
             {failed ? (
-                <Text variant="text-md/medium" color="TEXT_FEEDBACK_CRITICAL">
+                <Text variant="body-md/medium" color="TEXT_FEEDBACK_CRITICAL">
                     {t('serverSettings.saveError')}
                 </Text>
             ) : insights ? (

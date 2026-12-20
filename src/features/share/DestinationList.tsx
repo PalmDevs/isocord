@@ -62,7 +62,7 @@ export function DestinationList({
                 contentContainerStyle={styles.list}
                 ListEmptyComponent={
                     <Text
-                        variant="text-md/medium"
+                        variant="body-md/medium"
                         color="TEXT_MUTED"
                         style={styles.empty}
                     >

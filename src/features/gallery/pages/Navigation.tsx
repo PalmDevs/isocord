@@ -54,7 +54,7 @@ function LazyPage({ title }: { title: string }) {
     const [mountedAt] = useState(() => new Date().toLocaleTimeString())
     return (
         <Card>
-            <Text variant="text-md/semibold">{title}</Text>
+            <Text variant="body-md/semibold">{title}</Text>
             <Text color="TEXT_MUTED">Mounted at {mountedAt}</Text>
         </Card>
     )

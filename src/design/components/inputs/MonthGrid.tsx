@@ -67,7 +67,7 @@ export function MonthGrid({
                     accessibilityLabel={t('search.filter.previousMonth')}
                     onPress={() => onMonth(new Date(year, index - 1, 1))}
                 />
-                <Text variant="text-md/semibold" color="TEXT_STRONG">
+                <Text variant="body-md/semibold" color="TEXT_STRONG">
                     {month.toLocaleDateString(undefined, {
                         month: 'long',
                         year: 'numeric',
@@ -86,7 +86,7 @@ export function MonthGrid({
                     <Text
                         // biome-ignore lint/suspicious/noArrayIndexKey: narrow weekday names repeat (S, T)
                         key={day}
-                        variant="text-xs/medium"
+                        variant="body-xs/medium"
                         color="TEXT_MUTED"
                         style={styles.weekday}
                     >
@@ -103,7 +103,7 @@ export function MonthGrid({
                                 style={styles.day(marked(date), between(date))}
                             >
                                 <Text
-                                    variant="text-sm/medium"
+                                    variant="body-sm/medium"
                                     color={
                                         marked(date) ? 'WHITE' : 'TEXT_DEFAULT'
                                     }

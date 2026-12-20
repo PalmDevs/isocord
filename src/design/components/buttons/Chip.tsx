@@ -34,7 +34,7 @@ export function Chip({
             style={[styles.chip, selected && styles.selected]}
         >
             {icon && <Icon name={icon} size="xs" color={color} />}
-            <Text variant="text-sm/medium" color={color} lineClamp={1}>
+            <Text variant="body-sm/medium" color={color} lineClamp={1}>
                 {label}
             </Text>
             {trailingIcon && (

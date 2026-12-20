@@ -63,7 +63,7 @@ export function TextInputPage() {
                     description="We will never share it."
                     labelTrailing={
                         <Text
-                            variant="text-sm/medium"
+                            variant="body-sm/medium"
                             color="TEXT_LINK"
                             style={styles.trailingLabel}
                         >

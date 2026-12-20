@@ -106,7 +106,7 @@ export function GuildProfileHeader({
                     <MemberCount online={false} count={profile.member_count} />
                 )}
             </View>
-            <Text variant="text-md/medium" color="TEXT_MUTED">
+            <Text variant="body-md/medium" color="TEXT_MUTED">
                 {t('chat.invite.established', {
                     createdAtDate: formatEstablishedDate(
                         snowflakeTimestamp(guildId),

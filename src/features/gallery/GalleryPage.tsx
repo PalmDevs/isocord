@@ -43,7 +43,7 @@ export function PageSection({
 }) {
     return (
         <View style={styles.section}>
-            <Text variant="text-sm/semibold" color="TEXT_MUTED">
+            <Text variant="body-sm/semibold" color="TEXT_MUTED">
                 {title}
             </Text>
             {children}

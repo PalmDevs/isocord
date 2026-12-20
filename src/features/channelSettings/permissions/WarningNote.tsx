@@ -9,7 +9,7 @@ export function WarningNote({ text }: { text: string }) {
         <View style={styles.note}>
             <Icon name="WarningIcon" size="md" color="ICON_FEEDBACK_WARNING" />
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_DEFAULT"
                 style={styles.text}
             >
@@ -26,7 +26,7 @@ const styles = StyleSheet.create(theme => ({
         borderRadius: theme.radii.md,
         borderWidth: 1,
         borderColor: theme.colors.BORDER_FEEDBACK_WARNING,
-        backgroundColor: theme.colors.BACKGROUND_FEEDBACK_WARNING,
+        backgroundColor: theme.colors.BACKGROUND_FEEDBACK_MOD_WARNING,
         padding: theme.space.PX_8,
     },
     text: { marginLeft: theme.space.PX_8, flex: 1 },

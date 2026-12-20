@@ -125,7 +125,7 @@ export function VoiceParticipant({
                     onPress={() => watchStream(session, voice.userId)}
                     style={[styles.trailing, styles.watch]}
                 >
-                    <Text variant="text-xs/semibold" color="TEXT_LINK">
+                    <Text variant="body-xs/semibold" color="TEXT_LINK">
                         {t('voice.watchStream')}
                     </Text>
                 </RipplePressable>

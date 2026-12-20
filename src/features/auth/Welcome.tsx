@@ -36,7 +36,7 @@ export function Welcome({ navigation }: AuthScreenProps<'welcome'>) {
                     {t('auth.welcome.title')}
                 </Text>
                 <Text
-                    variant="text-md/medium"
+                    variant="body-md/medium"
                     color="TEXT_OVERLAY_LIGHT"
                     style={styles.subHeader}
                 >

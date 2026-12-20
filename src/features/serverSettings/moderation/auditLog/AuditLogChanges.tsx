@@ -27,7 +27,7 @@ function Part({ span }: { span: Span }) {
             />
         )
     return span.bold ? (
-        <Text variant="text-sm/semibold">{span.text}</Text>
+        <Text variant="body-sm/semibold">{span.text}</Text>
     ) : (
         span.text
     )
@@ -44,11 +44,15 @@ function Change({
 }) {
     return (
         <View style={styles.change}>
-            <Text variant="text-sm/bold" color={color} style={styles.number}>
+            <Text
+                variant="body-sm/semibold"
+                color={color}
+                style={styles.number}
+            >
                 {`${String(number).padStart(2, '0')} —`}
             </Text>
             <View style={styles.content}>
-                <Text variant="text-sm/normal" color="TEXT_DEFAULT">
+                <Text variant="body-sm/normal" color="TEXT_DEFAULT">
                     {detail.spans.map((span, index) => (
                         // biome-ignore lint/suspicious/noArrayIndexKey: the spans of a fixed message
                         <Part key={index} span={span} />
@@ -65,7 +69,7 @@ function Change({
                     <Text
                         // biome-ignore lint/suspicious/noArrayIndexKey: two roles may share a name
                         key={index}
-                        variant="text-sm/medium"
+                        variant="body-sm/medium"
                         color="TEXT_MUTED"
                     >
                         {item}

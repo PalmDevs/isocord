@@ -115,7 +115,7 @@ function CategoryRow({
             style={styles.category}
         >
             <Text
-                variant="text-sm/semibold"
+                variant="body-sm/semibold"
                 color="CHANNELS_DEFAULT"
                 lineClamp={1}
                 style={styles.categoryText}
@@ -136,7 +136,7 @@ function PinnedHeader() {
     return (
         <View style={styles.category}>
             <Text
-                variant="text-sm/semibold"
+                variant="body-sm/semibold"
                 color="CHANNELS_DEFAULT"
                 lineClamp={1}
                 style={styles.categoryText}
@@ -264,7 +264,7 @@ function ChannelItem({ guildId, id, joinedAck, thread }: ChannelRowProps) {
                     />
                 )}
                 <Text
-                    variant={fullUnread ? 'text-md/semibold' : 'text-md/medium'}
+                    variant={fullUnread ? 'body-md/semibold' : 'body-md/medium'}
                     color={
                         highlighted
                             ? 'INTERACTIVE_TEXT_ACTIVE'
@@ -311,7 +311,7 @@ function BrowseChannelsRow({ guild }: { guild: Guild }) {
                     color="CHANNEL_ICON"
                 />
                 <Text
-                    variant="text-md/medium"
+                    variant="body-md/medium"
                     color="CHANNELS_DEFAULT"
                     lineClamp={1}
                     style={styles.channelName}

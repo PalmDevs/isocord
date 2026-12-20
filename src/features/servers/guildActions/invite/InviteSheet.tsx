@@ -124,7 +124,7 @@ function InviteSheet({ guildId }: { guildId: string }) {
                     <ActivityIndicator />
                 ) : url ? (
                     <Text
-                        variant="text-md/semibold"
+                        variant="body-md/semibold"
                         color="TEXT_LINK"
                         selectable
                         lineClamp={1}
@@ -132,7 +132,7 @@ function InviteSheet({ guildId }: { guildId: string }) {
                         {url}
                     </Text>
                 ) : (
-                    <Text variant="text-sm/medium" color="TEXT_MUTED">
+                    <Text variant="body-sm/medium" color="TEXT_MUTED">
                         {error ?? t('invite.unavailable')}
                     </Text>
                 )}

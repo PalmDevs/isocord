@@ -36,10 +36,10 @@ export function AnnouncementSetting({
         <TableRowGroup
             description={
                 // One Text so the plain parts need no raw text wrapper. Matches TableRowGroup's description style.
-                <Text variant="text-sm/normal" color="TEXT_SUBTLE">
+                <Text variant="body-sm/normal" color="TEXT_SUBTLE">
                     {`${t('channelSettings.announcementFollow')} `}
                     <Text
-                        variant="text-sm/normal"
+                        variant="body-sm/normal"
                         color="TEXT_LINK"
                         onPress={() =>
                             openLink(

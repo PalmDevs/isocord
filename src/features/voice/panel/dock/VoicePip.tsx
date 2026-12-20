@@ -152,7 +152,7 @@ function SpeakerPreview({
             style={styles.info(width)}
         >
             <SpeakerAvatar />
-            <Text variant="text-sm/semibold" lineClamp={1} style={styles.name}>
+            <Text variant="body-sm/semibold" lineClamp={1} style={styles.name}>
                 {channelName}
             </Text>
         </RipplePressable>

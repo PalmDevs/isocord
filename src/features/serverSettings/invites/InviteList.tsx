@@ -32,11 +32,11 @@ export function InviteList({
     if (invites.length === 0)
         return (
             <View style={styles.empty}>
-                <Text variant="heading-md/semibold" color="TEXT_STRONG">
+                <Text variant="heading-xs/semibold" color="TEXT_STRONG">
                     {t('serverSettings.invites.emptyTitle')}
                 </Text>
                 <Text
-                    variant="text-sm/medium"
+                    variant="body-sm/medium"
                     color="TEXT_MUTED"
                     style={styles.emptyBody}
                 >

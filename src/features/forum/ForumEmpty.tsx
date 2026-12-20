@@ -45,7 +45,7 @@ export function ForumEmpty({
                 <Text
                     style={styles.body}
                     maxFontSizeMultiplier={2}
-                    variant="text-sm/medium"
+                    variant="body-sm/medium"
                     color="TEXT_DEFAULT"
                 >
                     {tagCount > 0

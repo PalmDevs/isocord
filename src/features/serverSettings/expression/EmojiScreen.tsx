@@ -52,7 +52,7 @@ function EmojiPage({ guild }: { guild: Guild }) {
         if (item.type === 'section')
             return (
                 <Text
-                    variant="text-xs/bold"
+                    variant="body-xs/semibold"
                     color="TEXT_DEFAULT"
                     style={styles.section}
                 >
@@ -102,10 +102,10 @@ function EmojiPage({ guild }: { guild: Guild }) {
 function NoEmoji() {
     return (
         <View style={styles.empty}>
-            <Text variant="heading-md/semibold" color="TEXT_STRONG">
+            <Text variant="heading-xs/semibold" color="TEXT_STRONG">
                 {t('serverSettings.expression.noEmoji')}
             </Text>
-            <Text variant="text-sm/medium" color="TEXT_MUTED">
+            <Text variant="body-sm/medium" color="TEXT_MUTED">
                 {t('serverSettings.expression.noEmojiBody')}
             </Text>
         </View>

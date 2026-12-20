@@ -104,7 +104,7 @@ export function GifHeader({
                     />
                 ) : (
                     <Text
-                        variant="text-md/semibold"
+                        variant="body-md/semibold"
                         lineClamp={1}
                         style={styles.title}
                     >
@@ -189,7 +189,7 @@ function FavoritesSearch({
         )
     return (
         <>
-            <Text variant="text-md/semibold" lineClamp={1} style={styles.title}>
+            <Text variant="body-md/semibold" lineClamp={1} style={styles.title}>
                 {t('expressions.favorites')}
             </Text>
             <IconButton

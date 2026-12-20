@@ -63,7 +63,7 @@ export function FilterPicker({
             <View style={styles.header}>
                 <Icon name={FILTERS[kind].icon} size="sm" color="TEXT_MUTED" />
                 <Text
-                    variant="text-sm/medium"
+                    variant="body-sm/medium"
                     color="TEXT_MUTED"
                     style={styles.hint}
                 >
@@ -110,7 +110,7 @@ function OptionPicker({ kind, query, onPick, submitRef }: PickerProps) {
                         style={styles.exclude}
                     >
                         <Text
-                            variant="text-sm/medium"
+                            variant="body-sm/medium"
                             color="CONTROL_SECONDARY_TEXT_DEFAULT"
                         >
                             {t('search.filter.exclude')}

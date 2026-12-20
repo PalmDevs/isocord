@@ -198,7 +198,7 @@ function TabButton({
             </View>
             {/* modules.mobile.TAB_LABEL_TEXT_STYLE */}
             <Text
-                variant="text-xs/medium"
+                variant="body-xs/medium"
                 color={
                     focused
                         ? 'TAB_LABEL_TEXT_FOCUSED'

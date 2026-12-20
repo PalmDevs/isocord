@@ -36,12 +36,12 @@ function HelpText({ follower }: { follower: boolean }) {
               values: { articleURL: { url } },
           })
     return (
-        <Text variant="text-sm/medium" color="TEXT_MUTED">
+        <Text variant="body-sm/medium" color="TEXT_MUTED">
             {spans.map(span =>
                 span.link ? (
                     <Text
                         key={span.text}
-                        variant="text-sm/medium"
+                        variant="body-sm/medium"
                         color="TEXT_LINK"
                         onPress={() => void openLink(url)}
                     >
@@ -67,7 +67,7 @@ function WebhookList({
     if (webhooks.length === 0)
         return (
             <Text
-                variant="heading-md/semibold"
+                variant="heading-xs/semibold"
                 color="TEXT_STRONG"
                 style={styles.empty}
             >

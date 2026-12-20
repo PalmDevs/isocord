@@ -219,7 +219,7 @@ export function AttachmentPreview({ item }: { item: PendingAttachment }) {
                 <View style={styles.file}>
                     <Icon name="FileIcon" size="lg" color="TEXT_MUTED" />
                     <Text
-                        variant="text-xs/medium"
+                        variant="body-xs/medium"
                         color="TEXT_DEFAULT"
                         lineClamp={2}
                         style={styles.fileName}
@@ -292,7 +292,7 @@ function AttachmentItem({
                             <ActivityIndicator />
                             {item.state === 'uploading' && (
                                 <Text
-                                    variant="text-xs/semibold"
+                                    variant="body-xs/semibold"
                                     color="TEXT_STRONG"
                                     tabularNumbers
                                 >

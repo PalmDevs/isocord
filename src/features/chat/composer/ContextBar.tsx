@@ -118,7 +118,7 @@ export function ContextBar() {
                 <View style={styles.bar}>
                     {shown.editing ? (
                         <Text
-                            variant="text-sm/medium"
+                            variant="body-sm/medium"
                             color="TEXT_MUTED"
                             lineClamp={1}
                             style={styles.label}
@@ -170,7 +170,7 @@ export function ContextBar() {
                                         }
                                     />
                                     <Text
-                                        variant="text-sm/semibold"
+                                        variant="body-sm/semibold"
                                         color={
                                             shown.reply.shouldMention
                                                 ? 'CONTROL_BRAND_FOREGROUND'
@@ -223,14 +223,14 @@ function ReplyLabel({
     const [before, after] = t('composer.replyingTo').split('{name}')
     return (
         <Text
-            variant="text-sm/medium"
+            variant="body-sm/medium"
             color="TEXT_MUTED"
             lineClamp={1}
             style={styles.label}
         >
             {before}
             <Text
-                variant="text-sm/semibold"
+                variant="body-sm/semibold"
                 color="TEXT_STRONG"
                 onPress={onPressName}
                 style={

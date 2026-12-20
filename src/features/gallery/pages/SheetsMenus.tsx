@@ -214,7 +214,7 @@ export function ContextMenuPage() {
                 ]}
             >
                 <View style={styles.contextTarget}>
-                    <Text variant="text-sm/medium" color="TEXT_DEFAULT">
+                    <Text variant="body-sm/medium" color="TEXT_DEFAULT">
                         Long press or tap me
                     </Text>
                 </View>

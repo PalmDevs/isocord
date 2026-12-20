@@ -84,7 +84,7 @@ export function DmRow({
             )}
             <View style={styles.label}>
                 <Text
-                    variant="text-md/medium"
+                    variant="body-md/medium"
                     color="MOBILE_TEXT_HEADING_PRIMARY"
                     lineClamp={1}
                 >
@@ -93,7 +93,7 @@ export function DmRow({
                 {dm.isGroup ? (
                     recipients ? (
                         <Text
-                            variant="text-sm/medium"
+                            variant="body-sm/medium"
                             color="TEXT_MUTED"
                             lineClamp={1}
                         >
@@ -102,7 +102,7 @@ export function DmRow({
                     ) : null
                 ) : dm.recipient && dm.recipient.username !== dm.name ? (
                     <Text
-                        variant="text-sm/medium"
+                        variant="body-sm/medium"
                         color="TEXT_MUTED"
                         lineClamp={1}
                     >
@@ -137,7 +137,7 @@ export function TextRow({
             </View>
             <View style={styles.label}>
                 <Text
-                    variant="text-md/semibold"
+                    variant="body-md/semibold"
                     color="MOBILE_TEXT_HEADING_PRIMARY"
                     lineClamp={1}
                 >
@@ -159,7 +159,7 @@ export function SectionHeader({
 }) {
     return (
         <View style={styles.section}>
-            <Text variant="text-sm/semibold" color="TEXT_MUTED">
+            <Text variant="body-sm/semibold" color="TEXT_MUTED">
                 {title}
             </Text>
             {trailing}

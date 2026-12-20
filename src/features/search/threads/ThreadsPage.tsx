@@ -142,7 +142,7 @@ function ThreadListEmpty({
             <Text
                 style={styles.emptyBody}
                 maxFontSizeMultiplier={2}
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_DEFAULT"
             >
                 {t('threads.empty.body')}
@@ -261,7 +261,7 @@ export function ThreadsPage({ context, onDismiss }: SearchTabPageProps) {
                         <Text
                             style={styles.section}
                             accessibilityRole="header"
-                            variant="text-xs/bold"
+                            variant="body-xs/semibold"
                             color="TEXT_DEFAULT"
                         >
                             {row.title}

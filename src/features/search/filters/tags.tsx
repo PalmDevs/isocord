@@ -15,17 +15,17 @@ const filterKey = (kind: FilterKind) => `${filterWord(kind)}:`
 function FilterTagText({ filter }: { filter: SearchFilter }) {
     if (filter.label === '')
         return (
-            <Text variant="text-sm/medium" color="TEXT_DEFAULT">
+            <Text variant="body-sm/medium" color="TEXT_DEFAULT">
                 {t(`search.filter.${filter.kind}`)}
             </Text>
         )
     return (
         <View style={styles.row}>
-            <Text variant="text-sm/medium" color="TEXT_MUTED">
+            <Text variant="body-sm/medium" color="TEXT_MUTED">
                 {filterKey(filter.kind)}
             </Text>
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_STRONG"
                 lineClamp={1}
                 style={styles.value}
@@ -39,7 +39,7 @@ function FilterTagText({ filter }: { filter: SearchFilter }) {
 /** The key of the filter being picked, in the brand colour (the reference's prefix tag). */
 function PickingTagText({ kind }: { kind: FilterKind }) {
     return (
-        <Text variant="text-sm/medium" color="TEXT_BRAND">
+        <Text variant="body-sm/medium" color="TEXT_BRAND">
             {filterKey(kind)}
         </Text>
     )

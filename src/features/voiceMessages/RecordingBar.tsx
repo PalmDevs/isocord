@@ -111,7 +111,7 @@ function RecordingTimer() {
         <View style={styles.timer}>
             <View style={styles.dot(startedAt !== null && !stopped)} />
             <Text
-                variant="text-sm/semibold"
+                variant="body-sm/semibold"
                 color={critical ? 'TEXT_FEEDBACK_CRITICAL' : 'TEXT_DEFAULT'}
                 tabularNumbers
             >

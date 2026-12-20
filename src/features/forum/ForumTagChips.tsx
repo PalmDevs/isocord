@@ -51,7 +51,7 @@ export function ForumTagChips({
                     >
                         <TagEmoji tag={tag} />
                         <Text
-                            variant="text-sm/medium"
+                            variant="body-sm/medium"
                             color={
                                 selected
                                     ? 'CONTROL_PRIMARY_TEXT_DEFAULT'
@@ -85,7 +85,7 @@ export function ForumTagAddChip({ onPress }: { onPress: () => void }) {
                 color="CONTROL_SECONDARY_TEXT_DEFAULT"
             />
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="CONTROL_SECONDARY_TEXT_DEFAULT"
                 lineClamp={1}
                 style={styles.label}

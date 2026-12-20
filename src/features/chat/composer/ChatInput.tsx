@@ -75,7 +75,7 @@ export function ChatInputPlaceholder() {
     const height = useSingleLineHeight()
     return (
         <Text
-            variant="text-md/medium"
+            variant="body-md/medium"
             color={draft ? 'TEXT_DEFAULT' : 'TEXT_MUTED'}
             lineClamp={1}
             style={[styles.placeholder, { height }]}

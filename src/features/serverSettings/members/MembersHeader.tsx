@@ -74,7 +74,7 @@ const styles = StyleSheet.create(theme => ({
     // TableRowGroupTitle's height and bottom margin.
     countLoading: {
         marginBottom: theme.space.PX_8,
-        height: theme.text['text-md/medium'].lineHeight,
+        height: theme.text['body-md/medium'].lineHeight,
         justifyContent: 'center',
     },
 }))

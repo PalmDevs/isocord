@@ -77,7 +77,7 @@ function InviteDetails({ invite }: { invite: GuildInvite }) {
                         color="ICON_SUBTLE"
                     />
                     <Text
-                        variant="text-md/semibold"
+                        variant="body-md/semibold"
                         color="TEXT_SUBTLE"
                         lineClamp={1}
                     >
@@ -88,7 +88,7 @@ function InviteDetails({ invite }: { invite: GuildInvite }) {
             {expires !== null && (
                 <View style={styles.line}>
                     <Icon name="ClockIcon" size="xs" color="ICON_SUBTLE" />
-                    <Text variant="text-md/semibold" color="TEXT_SUBTLE">
+                    <Text variant="body-md/semibold" color="TEXT_SUBTLE">
                         {t('serverSettings.invites.expiresIn')}
                     </Text>
                     <CountDown
@@ -108,13 +108,13 @@ function InviteCreator({ user }: { user: User }) {
             <Avatar user={user} size={24} />
             <View style={styles.identity}>
                 <Text
-                    variant="text-md/semibold"
+                    variant="body-md/semibold"
                     color="TEXT_STRONG"
                     lineClamp={1}
                 >
                     {displayName(user)}
                 </Text>
-                <Text variant="text-xs/medium" color="TEXT_MUTED" lineClamp={1}>
+                <Text variant="body-xs/medium" color="TEXT_MUTED" lineClamp={1}>
                     {user.username}
                 </Text>
             </View>
@@ -141,7 +141,11 @@ export function InviteCard({
     return (
         <Card style={styles.card}>
             <View style={styles.header}>
-                <Text variant="text-lg/bold" color="TEXT_STRONG" tabularNumbers>
+                <Text
+                    variant="body-lg/semibold"
+                    color="TEXT_STRONG"
+                    tabularNumbers
+                >
                     {invite.code}
                 </Text>
                 <ContextMenu
@@ -167,7 +171,7 @@ export function InviteCard({
                 <View style={styles.identity}>
                     {invite.inviter && <InviteCreator user={invite.inviter} />}
                 </View>
-                <Text variant="text-md/semibold" color="TEXT_DEFAULT">
+                <Text variant="body-md/semibold" color="TEXT_DEFAULT">
                     {t('serverSettings.invites.uses', { uses })}
                 </Text>
             </View>

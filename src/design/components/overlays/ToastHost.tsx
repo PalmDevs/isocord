@@ -389,7 +389,7 @@ function ToastCard({
                         <Animated.View style={[styles.content, contentStyle]}>
                             {leading}
                             <Text
-                                variant="text-md/normal"
+                                variant="body-md/normal"
                                 color="TEXT_STRONG"
                                 lineClamp={LINE_COUNT}
                                 style={styles.text}

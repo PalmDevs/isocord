@@ -241,7 +241,7 @@ function Pills({
             style={styles.scroll}
             contentContainerStyle={styles.content}
         >
-            <Text variant="text-md/semibold" style={styles.name}>
+            <Text variant="body-md/semibold" style={styles.name}>
                 /{draft.command.name}
             </Text>
             {draft.shown.map(name => {
@@ -298,7 +298,7 @@ function Pills({
                     onPress={() => fields.get(null)?.focus()}
                     style={styles.more}
                 >
-                    <Text variant="text-sm/medium" color="TEXT_MUTED">
+                    <Text variant="body-sm/medium" color="TEXT_MUTED">
                         {t('commands.more', { count: more })}
                     </Text>
                 </RipplePressable>
@@ -320,7 +320,7 @@ const styles = StyleSheet.create(theme => ({
     name: { paddingHorizontal: theme.space.PX_4 },
     queryWrap: { flexGrow: 1, minWidth: theme.space.PX_48 },
     query: {
-        ...theme.text['text-md/medium'],
+        ...theme.text['body-md/medium'],
         lineHeight: undefined,
         minHeight: theme.space.PX_32,
         padding: 0,

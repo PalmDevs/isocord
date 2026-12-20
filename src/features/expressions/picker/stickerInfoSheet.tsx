@@ -36,14 +36,14 @@ function StickerInfoSheet({ sticker }: { sticker: Sticker }) {
                 <Image source={stickerUrl(sticker)} style={styles.sticker} />
                 <View style={styles.text}>
                     <Text
-                        variant="heading-md/extrabold"
+                        variant="heading-xs/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                     >
                         {sticker.name}
                     </Text>
                     {packName ? (
                         <Text
-                            variant="text-sm/medium"
+                            variant="body-sm/medium"
                             style={styles.description}
                         >
                             {t('expressions.stickerInfo.pack', {
@@ -57,7 +57,7 @@ function StickerInfoSheet({ sticker }: { sticker: Sticker }) {
                 <View style={styles.guild}>
                     <GuildIcon guild={guild} size={40} />
                     <Text
-                        variant="text-md/semibold"
+                        variant="body-md/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                         lineClamp={1}
                         style={styles.text}

@@ -76,7 +76,7 @@ export function ChannelRow({
             />
             <View style={styles.label}>
                 <Text
-                    variant="text-md/medium"
+                    variant="body-md/medium"
                     color="INTERACTIVE_TEXT_DEFAULT"
                     lineClamp={1}
                 >
@@ -84,7 +84,7 @@ export function ChannelRow({
                 </Text>
                 {lastMessageId ? (
                     <Text
-                        variant="text-xs/medium"
+                        variant="body-xs/medium"
                         color="TEXT_MUTED"
                         lineClamp={1}
                     >

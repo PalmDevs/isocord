@@ -76,7 +76,7 @@ export function ManageAccounts({ navigation }: Props) {
                         hitSlop={12}
                         onPress={() => setEditing(value => !value)}
                     >
-                        <Text variant="text-md/medium" color="TEXT_BRAND">
+                        <Text variant="body-md/medium" color="TEXT_BRAND">
                             {t(editing ? 'common.done' : 'common.edit')}
                         </Text>
                     </RipplePressable>
@@ -130,7 +130,7 @@ export function ManageAccounts({ navigation }: Props) {
                                 subLabel={
                                     active ? (
                                         <Text
-                                            variant="text-sm/semibold"
+                                            variant="body-sm/semibold"
                                             color="TEXT_BRAND"
                                         >
                                             {t('accounts.active')}
@@ -158,7 +158,7 @@ export function ManageAccounts({ navigation }: Props) {
                             }
                             label={
                                 <Text
-                                    variant="text-md/medium"
+                                    variant="body-md/medium"
                                     color="TEXT_LINK"
                                 >
                                     {t('accounts.add')}

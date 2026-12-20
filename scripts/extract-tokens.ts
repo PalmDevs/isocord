@@ -6,7 +6,7 @@
  * The datamined files are decompiled but evaluable data modules. They are run
  * inside an empty `node:vm` context with their imports replaced by stubs.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import vm from 'node:vm'
 
@@ -203,10 +203,14 @@ const textStyles = Object.fromEntries(
 // The client remaps every Text, Heading and username variant through the enabled
 // experiments' tables (useTypographyVariantRemap). Bake that in: a remapped name carries
 // the style of its target, so app code keeps using the original names.
+// Newer datamines have no remap tables: the experiments shipped into TextVariants.
 type VariantRemap = { text: Map<string, string>; heading: Map<string, string> }
-const typographyRemaps: Map<string, VariantRemap> = load(
-    'typography/generated/TypographyVariantRemap.tsx',
-).TYPOGRAPHY_EXPERIMENT_REMAPS
+const REMAP_FILE = 'typography/generated/TypographyVariantRemap.tsx'
+const typographyRemaps: Map<string, VariantRemap> = existsSync(
+    join(tokensDir, REMAP_FILE),
+)
+    ? load(REMAP_FILE).TYPOGRAPHY_EXPERIMENT_REMAPS
+    : new Map()
 const activeRemaps = [...typographyRemaps].filter(([experiment]) =>
     ENABLED_EXPERIMENTS.includes(experiment),
 )

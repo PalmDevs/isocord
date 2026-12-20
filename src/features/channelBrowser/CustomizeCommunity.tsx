@@ -56,10 +56,10 @@ function EmptyCustomize({ onBrowse }: { onBrowse: () => void }) {
             >
                 {t('channelsAndRoles.empty')}
             </Text>
-            <Text variant="text-sm/medium" color="TEXT_SUBTLE">
+            <Text variant="body-sm/medium" color="TEXT_SUBTLE">
                 {before}
                 <Text
-                    variant="text-sm/medium"
+                    variant="body-sm/medium"
                     color="TEXT_LINK"
                     accessibilityRole="link"
                     onPress={onBrowse}
@@ -109,12 +109,12 @@ export function CustomizeCommunity({
                 <>
                     <View>
                         <Text
-                            variant="text-md/medium"
+                            variant="body-md/medium"
                             color="MOBILE_TEXT_HEADING_PRIMARY"
                         >
                             {t('channelsAndRoles.questions')}
                         </Text>
-                        <Text variant="text-xs/medium" color="TEXT_MUTED">
+                        <Text variant="body-xs/medium" color="TEXT_MUTED">
                             {t('channelsAndRoles.questionsHelp')}
                         </Text>
                     </View>

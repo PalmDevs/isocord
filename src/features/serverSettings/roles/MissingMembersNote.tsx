@@ -29,7 +29,7 @@ export function MissingMembersNote({
         <View style={styles.note}>
             <Icon name="CircleInformationIcon" size="md" color="TEXT_LINK" />
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_DEFAULT"
                 style={styles.text}
             >
@@ -46,7 +46,7 @@ const styles = StyleSheet.create(theme => ({
         borderRadius: theme.radii.md,
         borderWidth: 1,
         borderColor: theme.colors.ICON_FEEDBACK_INFO,
-        backgroundColor: theme.colors.BACKGROUND_FEEDBACK_INFO,
+        backgroundColor: theme.colors.BACKGROUND_FEEDBACK_MOD_INFO,
         padding: theme.space.PX_8,
     },
     text: { marginLeft: theme.space.PX_8, flex: 1 },

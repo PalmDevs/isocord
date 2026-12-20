@@ -42,7 +42,7 @@ export function RequestNote({ userId }: { userId: string }) {
         )
     return (
         <View style={styles.note}>
-            <Text variant="redesign/message-preview/normal">{note}</Text>
+            <Text variant="body-md/medium">{note}</Text>
         </View>
     )
 }

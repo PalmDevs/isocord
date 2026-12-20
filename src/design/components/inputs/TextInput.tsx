@@ -202,7 +202,7 @@ const styles = StyleSheet.create(theme => {
                 : { paddingEnd: pad(size), paddingStart: theme.space.PX_8 }),
         }),
         input: (size: InputSize, hasLeading: boolean) => ({
-            ...theme.text[size === 'sm' ? 'text-xs/normal' : 'text-md/normal'],
+            ...theme.text[size === 'sm' ? 'body-xs/normal' : 'body-md/normal'],
             lineHeight: undefined,
             flexGrow: 1,
             flexShrink: 1,

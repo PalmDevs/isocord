@@ -233,7 +233,7 @@ export function ChatPreview({
                     onPress={() => onJump(channelId, messageId)}
                 >
                     <Text
-                        variant="text-md/medium"
+                        variant="body-md/medium"
                         color="INTERACTIVE_TEXT_DEFAULT"
                         style={styles.jumpText}
                     >

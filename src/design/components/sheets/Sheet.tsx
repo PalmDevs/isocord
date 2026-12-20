@@ -633,7 +633,7 @@ export function BottomSheetTitleHeader({
                 {typeof title === 'string' ? (
                     <Text
                         accessibilityRole="header"
-                        variant="redesign/heading-18/semibold"
+                        variant="heading-sm/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                         lineClamp={2}
                         style={styles.centered}
@@ -646,7 +646,7 @@ export function BottomSheetTitleHeader({
                 {subtitle != null &&
                     (typeof subtitle === 'string' ? (
                         <Text
-                            variant="text-sm/medium"
+                            variant="body-sm/medium"
                             color="TEXT_MUTED"
                             style={styles.centered}
                         >
@@ -689,14 +689,14 @@ export function ActionSheetIconHeader({
             <View style={styles.iconHeaderTitles}>
                 <Text
                     accessibilityRole="header"
-                    variant="redesign/heading-18/bold"
+                    variant="heading-sm/semibold"
                     color="MOBILE_TEXT_HEADING_PRIMARY"
                     lineClamp={2}
                 >
                     {title}
                 </Text>
                 {subtitle != null && (
-                    <Text variant="text-xs/medium" color="TEXT_DEFAULT">
+                    <Text variant="body-xs/medium" color="TEXT_DEFAULT">
                         {subtitle}
                     </Text>
                 )}

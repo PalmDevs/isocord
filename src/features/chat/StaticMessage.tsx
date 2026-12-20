@@ -34,7 +34,7 @@ export function StaticMessage({
             <Avatar user={author} size={40} />
             <View style={styles.body}>
                 <Text
-                    variant="text-md/semibold"
+                    variant="body-md/semibold"
                     color="MOBILE_TEXT_HEADING_PRIMARY"
                     lineClamp={1}
                     style={authorColor ? { color: authorColor } : undefined}

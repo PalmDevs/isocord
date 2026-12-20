@@ -31,7 +31,7 @@ export function QrSheet({ url }: { url: string }) {
                     size={QR_SIZE}
                     accessibilityLabel={description}
                 />
-                <Text variant="text-md/normal" style={styles.description}>
+                <Text variant="body-md/normal" style={styles.description}>
                     {description}
                 </Text>
             </View>

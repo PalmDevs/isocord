@@ -82,7 +82,7 @@ export function GuildProfileGames({ profile }: { profile: GuildProfile }) {
             <View style={styles.row}>
                 <GameIcon game={only} />
                 <Text
-                    variant="text-sm/medium"
+                    variant="body-sm/medium"
                     color="TEXT_SUBTLE"
                     style={styles.name}
                 >
@@ -103,7 +103,7 @@ export function GuildProfileGames({ profile }: { profile: GuildProfile }) {
                         <GameIcon game={last} />
                         <View pointerEvents="none" style={styles.more}>
                             <Text
-                                variant="text-xs/medium"
+                                variant="body-xs/medium"
                                 color="TEXT_OVERLAY_LIGHT"
                             >
                                 {`+${rest}`}

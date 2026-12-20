@@ -17,7 +17,7 @@ export function CountDown({
         return () => clearInterval(timer)
     }, [])
     return (
-        <Text variant="text-md/semibold" color={color} tabularNumbers>
+        <Text variant="body-md/semibold" color={color} tabularNumbers>
             {formatCountDown(deadline - now)}
         </Text>
     )

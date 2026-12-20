@@ -38,18 +38,18 @@ export function CommandRowContent({
             )}
             <View style={styles.text}>
                 <Text
-                    variant="text-md/semibold"
+                    variant="body-md/semibold"
                     color="MOBILE_TEXT_HEADING_PRIMARY"
                     lineClamp={1}
                 >
                     {slashed(command) ? `/${command.name}` : command.name}
                 </Text>
-                <Text variant="text-xs/medium" lineClamp={1}>
+                <Text variant="body-xs/medium" lineClamp={1}>
                     {command.description}
                 </Text>
             </View>
             <Text
-                variant="eyebrow"
+                variant="heading-xs/medium"
                 color="TEXT_MUTED"
                 lineClamp={1}
                 style={styles.section}

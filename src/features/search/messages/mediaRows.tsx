@@ -159,7 +159,7 @@ export function RecentsMediaGridPlaceholder({
             <View style={styles.gridPlaceholderSection}>
                 <View style={styles.gridPlaceholderLabel}>
                     <Text
-                        variant="text-sm/semibold"
+                        variant="body-sm/semibold"
                         color="INTERACTIVE_TEXT_DEFAULT"
                         style={styles.hidden}
                     >
@@ -168,7 +168,7 @@ export function RecentsMediaGridPlaceholder({
                 </View>
                 <View style={styles.gridPlaceholderLabel}>
                     <Text
-                        variant="text-sm/semibold"
+                        variant="body-sm/semibold"
                         color="TEXT_BRAND"
                         style={styles.hidden}
                     >

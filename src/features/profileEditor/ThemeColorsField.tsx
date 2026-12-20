@@ -83,7 +83,7 @@ function ColorButton({
                     })
                 }
             />
-            <Text variant="text-xs/medium" color="TEXT_MUTED">
+            <Text variant="body-xs/medium" color="TEXT_MUTED">
                 {label}
             </Text>
         </View>

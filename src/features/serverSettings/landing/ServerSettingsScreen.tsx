@@ -41,7 +41,7 @@ function Landing({ guild }: { guild: Guild }) {
             <View style={styles.header}>
                 <GuildIcon guild={guild} size={ICON_SIZE} />
                 <Text
-                    variant="heading-lg/bold"
+                    variant="heading-lg/semibold"
                     color="TEXT_STRONG"
                     accessibilityRole="header"
                     style={styles.name}

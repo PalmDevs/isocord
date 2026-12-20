@@ -64,7 +64,7 @@ export function GuildProfileTraits({ profile }: { profile: GuildProfile }) {
             {traits.map(trait => (
                 <View key={trait.position} style={styles.trait}>
                     <TraitEmoji trait={trait} />
-                    <Text variant="text-sm/medium" color="TEXT_DEFAULT">
+                    <Text variant="body-sm/medium" color="TEXT_DEFAULT">
                         {trait.label}
                     </Text>
                 </View>

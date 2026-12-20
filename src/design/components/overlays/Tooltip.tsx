@@ -67,7 +67,7 @@ export function Tooltip({
                 >
                     <View accessibilityRole="alert" style={styles.body}>
                         <Text
-                            variant="text-xs/bold"
+                            variant="body-xs/semibold"
                             color="TEXT_OVERLAY_LIGHT"
                             style={styles.text}
                         >

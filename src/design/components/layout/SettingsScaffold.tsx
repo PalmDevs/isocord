@@ -82,7 +82,7 @@ export function HeaderSubmit({
             onPress={onPress}
         >
             <Text
-                variant="text-md/medium"
+                variant="body-md/medium"
                 color={enabled ? 'TEXT_BRAND' : 'TEXT_MUTED'}
             >
                 {label}

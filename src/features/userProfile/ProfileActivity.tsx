@@ -68,18 +68,18 @@ export function ProfileActivity({ userId }: { userId: string }) {
             <View style={styles.activity}>
                 <ActivityImage activity={activity} appIcon={appIcon} />
                 <View style={styles.activityText}>
-                    <Text variant="text-sm/semibold" color="TEXT_DEFAULT">
+                    <Text variant="body-sm/semibold" color="TEXT_DEFAULT">
                         {t(activityKey, {
                             name: application?.name ?? activity.name,
                         })}
                     </Text>
                     {activity.details && (
-                        <Text variant="text-sm/medium" color="TEXT_DEFAULT">
+                        <Text variant="body-sm/medium" color="TEXT_DEFAULT">
                             {activity.details}
                         </Text>
                     )}
                     {activity.state && (
-                        <Text variant="text-sm/medium" color="TEXT_MUTED">
+                        <Text variant="body-sm/medium" color="TEXT_MUTED">
                             {activity.state}
                         </Text>
                     )}
@@ -137,7 +137,7 @@ function Elapsed({ icon, start }: { icon: IconName; start: number }) {
         <View style={styles.elapsed}>
             <Icon name={icon} size="xxs" color="TEXT_FEEDBACK_POSITIVE" />
             <Text
-                variant="text-sm/bold"
+                variant="body-sm/semibold"
                 color="TEXT_FEEDBACK_POSITIVE"
                 tabularNumbers
             >

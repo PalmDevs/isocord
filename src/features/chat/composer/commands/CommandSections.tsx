@@ -52,7 +52,7 @@ export function SectionHeader({ section }: { section: CommandSection }) {
                 fallbackSize="xxs"
             />
             <Text
-                variant="eyebrow"
+                variant="heading-xs/medium"
                 color="INTERACTIVE_TEXT_DEFAULT"
                 lineClamp={1}
             >

@@ -47,7 +47,7 @@ export function VoiceUserName({
             style={[styles.container, measuring && styles.measuring]}
         >
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="REDESIGN_CHANNEL_NAME_MUTED_TEXT"
                 lineClamp={1}
                 onLayout={event => setNameWidth(width(event))}
@@ -70,7 +70,7 @@ export function VoiceUserName({
                                 />
                             )}
                             <Text
-                                variant="text-xs/semibold"
+                                variant="body-xs/semibold"
                                 color="TEXT_DEFAULT"
                                 style={styles.tagText}
                             >

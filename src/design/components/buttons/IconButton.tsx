@@ -29,7 +29,7 @@ export type ToggleIconButtonVariant = 'default' | 'critical' | 'icon-only'
 export interface IconButtonProps {
     /** An icon, or an element drawn as-is in its place, untinted and sized by the caller (BaseIconButton). */
     icon: IconName | ReactElement
-    /** Optional caption rendered under the button (text-xs/medium). */
+    /** Optional caption rendered under the button (body-xs/medium). */
     label?: string
     accessibilityLabel?: string
     accessibilityHint?: string
@@ -307,7 +307,7 @@ export function IconButton({
         <View style={[styles.labelWrapper(grow), style]}>
             {button}
             <Text
-                variant="text-xs/medium"
+                variant="body-xs/medium"
                 color="INTERACTIVE_TEXT_DEFAULT"
                 style={styles.label}
             >

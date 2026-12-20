@@ -77,7 +77,7 @@ export function GuildActionSheetHeader({ guild }: { guild: Guild }) {
 
                 {Boolean(description) && (
                     <Text
-                        variant="text-sm/medium"
+                        variant="body-sm/medium"
                         color="TEXT_DEFAULT"
                         style={styles.description}
                     >

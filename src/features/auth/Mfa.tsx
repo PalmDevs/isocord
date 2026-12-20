@@ -131,7 +131,7 @@ function LinkButton({ text, onPress }: { text: string; onPress: () => void }) {
             onPress={onPress}
             style={styles.link}
         >
-            <Text variant="text-xs/medium" color="TEXT_LINK">
+            <Text variant="body-xs/medium" color="TEXT_LINK">
                 {text}
             </Text>
         </Pressable>

@@ -31,7 +31,7 @@ export function IncomingRequestNotice({ user }: { user: User }) {
             <MarkupText
                 textKey="userProfile.incomingRequest"
                 values={{ username: displayName(user) }}
-                variant="text-sm/semibold"
+                variant="body-sm/semibold"
                 color="TEXT_DEFAULT"
             />
             <RequestNote userId={user.id} />

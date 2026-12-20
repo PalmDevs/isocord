@@ -38,7 +38,7 @@ export function TokenLogin() {
     return (
         <AuthFormView headerText={t('auth.login.withToken')}>
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_FEEDBACK_WARNING"
                 style={styles.warning}
             >

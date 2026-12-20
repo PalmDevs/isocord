@@ -51,7 +51,7 @@ function Swatch({
                 <View style={[styles.swatch, background]} />
             </View>
             <Text
-                variant="text-xs/medium"
+                variant="body-xs/medium"
                 color={selected ? 'TEXT_DEFAULT' : 'TEXT_MUTED'}
                 numberOfLines={NAME_LINES}
                 style={styles.name}

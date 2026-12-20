@@ -13,7 +13,7 @@ export function ProfileSection({
 }) {
     return (
         <View style={styles.section}>
-            <Text variant="text-sm/semibold" color="TEXT_DEFAULT">
+            <Text variant="body-sm/semibold" color="TEXT_DEFAULT">
                 {title}
             </Text>
             {children}

@@ -239,7 +239,7 @@ export function RichTextField({
                     </View>
                     <View style={styles.counter} pointerEvents="none">
                         <Text
-                            variant="text-xs/semibold"
+                            variant="body-xs/semibold"
                             color={counterColor(remaining, maxLength)}
                         >
                             {remaining}

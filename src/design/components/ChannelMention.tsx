@@ -21,7 +21,7 @@ export function ChannelMention({
         <Pressable onPress={onPress} style={styles.pill}>
             <Icon name={icon} size="xs" color="MENTION_FOREGROUND" />
             <Text
-                variant="text-sm/semibold"
+                variant="body-sm/semibold"
                 color="MENTION_FOREGROUND"
                 lineClamp={1}
                 style={styles.name}

@@ -158,7 +158,7 @@ function BannerColorRow({
                 <View style={styles.color}>
                     <View style={[styles.swatch, { backgroundColor: hex }]} />
                     <Text
-                        variant="text-md/medium"
+                        variant="body-md/medium"
                         color="INTERACTIVE_TEXT_DEFAULT"
                     >
                         {hex}

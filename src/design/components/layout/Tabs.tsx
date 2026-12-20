@@ -196,7 +196,7 @@ function TabStrip({
                                     index={index}
                                     position={position}
                                     activeColor={activeColor}
-                                    variant="text-sm/semibold"
+                                    variant="body-sm/semibold"
                                     lineClamp={1}
                                 >
                                     {item.label}
@@ -206,7 +206,7 @@ function TabStrip({
                                         index={index}
                                         position={position}
                                         activeColor={activeColor}
-                                        variant="text-sm/medium"
+                                        variant="body-sm/medium"
                                         lineClamp={1}
                                         style={styles.count}
                                     >

@@ -144,7 +144,7 @@ function CharCounter() {
                 style={styles.counterButton}
             >
                 <Text
-                    variant="text-xxs/semibold"
+                    variant="footnote/semibold"
                     lineClamp={1}
                     color={
                         remaining < 0

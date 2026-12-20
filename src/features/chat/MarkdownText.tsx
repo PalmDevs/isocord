@@ -36,7 +36,7 @@ export function MarkdownText({
     const spans = useSessionStore(usersStore, ({ users }) =>
         resolve(session, nodes, users, guildId),
     )
-    const variant = theme.text['text-md/normal']
+    const variant = theme.text['body-md/normal']
     return (
         <SpanTextView
             markdown

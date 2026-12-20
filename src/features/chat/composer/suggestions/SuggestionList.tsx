@@ -68,7 +68,7 @@ function EmojiGlyph({ emoji }: { emoji: SearchEmoji }) {
     return emoji.type === 'custom' ? (
         <Emoji emoji={emoji} style={styles.emoji} />
     ) : (
-        <Text variant="text-lg/normal">{emoji.surrogates}</Text>
+        <Text variant="body-lg/normal">{emoji.surrogates}</Text>
     )
 }
 
@@ -101,7 +101,7 @@ export function ItemContent({ item }: { item: Item }) {
             return (
                 <>
                     <EmojiGlyph emoji={item.emoji} />
-                    <Text variant="text-md/medium" lineClamp={1}>
+                    <Text variant="body-md/medium" lineClamp={1}>
                         :{emojiName(item.emoji)}:
                     </Text>
                 </>
@@ -110,11 +110,11 @@ export function ItemContent({ item }: { item: Item }) {
             return (
                 <>
                     <UserAvatar user={item.user} />
-                    <Text variant="text-md/medium" lineClamp={1}>
+                    <Text variant="body-md/medium" lineClamp={1}>
                         {item.name}
                     </Text>
                     <Text
-                        variant="text-sm/medium"
+                        variant="body-sm/medium"
                         color="TEXT_MUTED"
                         lineClamp={1}
                     >
@@ -127,7 +127,7 @@ export function ItemContent({ item }: { item: Item }) {
             // style with an undefined colour would override the Text's own and draw it black.
             return (
                 <Text
-                    variant="text-md/medium"
+                    variant="body-md/medium"
                     color="INTERACTIVE_TEXT_ACTIVE"
                     lineClamp={1}
                     style={item.color ? { color: hexColor(item.color) } : null}
@@ -138,8 +138,8 @@ export function ItemContent({ item }: { item: Item }) {
         case 'special':
             return (
                 <>
-                    <Text variant="text-md/medium">@{item.name}</Text>
-                    <Text variant="text-sm/medium" color="TEXT_MUTED">
+                    <Text variant="body-md/medium">@{item.name}</Text>
+                    <Text variant="body-sm/medium" color="TEXT_MUTED">
                         {item.name === 'everyone'
                             ? t('composer.autocomplete.mention.everyone')
                             : t('composer.autocomplete.mention.here')}
@@ -151,7 +151,7 @@ export function ItemContent({ item }: { item: Item }) {
                 <>
                     <ChannelSuggestionIcon channel={item.channel} />
                     <Text
-                        variant="text-md/medium"
+                        variant="body-md/medium"
                         lineClamp={1}
                         style={styles.channelName}
                     >
@@ -159,7 +159,7 @@ export function ItemContent({ item }: { item: Item }) {
                     </Text>
                     {item.category != null && (
                         <Text
-                            variant="text-sm/medium"
+                            variant="body-sm/medium"
                             color="TEXT_MUTED"
                             lineClamp={1}
                         >
@@ -182,9 +182,9 @@ function SectionTitle({
     const [before, after] = message.split('{prefix}')
     return (
         <View style={styles.sectionTitle}>
-            <Text variant="text-sm/semibold" lineClamp={1}>
+            <Text variant="body-sm/semibold" lineClamp={1}>
                 {before}
-                <Text variant="text-sm/bold">{prefix}</Text>
+                <Text variant="body-sm/semibold">{prefix}</Text>
                 {after}
             </Text>
         </View>
@@ -210,7 +210,7 @@ export function useSuggestionRows(
     )
     const stickers = suggestion?.stickers ?? []
     const titleHeight =
-        theme.text['text-sm/semibold'].lineHeight * PixelRatio.getFontScale() +
+        theme.text['body-sm/semibold'].lineHeight * PixelRatio.getFontScale() +
         TITLE_MARGINS
     let height = 0
     if (list && query === undefined)

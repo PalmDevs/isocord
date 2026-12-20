@@ -178,7 +178,7 @@ function ForumPostFooter({
             <View style={styles.footerPart}>
                 {user && <Avatar user={user} size={AVATAR_SIZE} />}
                 <Text
-                    variant="text-sm/semibold"
+                    variant="body-sm/semibold"
                     color="TEXT_DEFAULT"
                     lineClamp={1}
                     style={[
@@ -194,7 +194,7 @@ function ForumPostFooter({
             <View style={styles.footerPart}>
                 {unread && <View style={styles.unread} />}
                 <Text
-                    variant="text-sm/semibold"
+                    variant="body-sm/semibold"
                     color="TEXT_MUTED"
                     lineClamp={1}
                     style={styles.shrink}
@@ -282,7 +282,7 @@ export function ForumPostCard({
                                 </View>
                             )}
                             <Text
-                                variant="text-lg/medium"
+                                variant="body-lg/medium"
                                 // ForumPostTitle.
                                 color={
                                     unread

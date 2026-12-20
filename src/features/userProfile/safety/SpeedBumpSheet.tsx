@@ -53,7 +53,7 @@ export function SpeedBumpSheet({
                     <RestrictedAvatar user={user} restriction={restriction} />
                 </View>
                 <Text
-                    variant="heading-xl/bold"
+                    variant="heading-xl/semibold"
                     color="MOBILE_TEXT_HEADING_PRIMARY"
                     accessibilityRole="header"
                     style={styles.centered}
@@ -67,7 +67,7 @@ export function SpeedBumpSheet({
                             : 'safety.speedBump.ignoredBody'
                     }
                     values={{ username: name }}
-                    variant="text-md/medium"
+                    variant="body-md/medium"
                     color="MOBILE_TEXT_HEADING_PRIMARY"
                     style={styles.centered}
                 />
@@ -93,7 +93,7 @@ export function SpeedBumpSheet({
                             onShow()
                         }}
                     >
-                        <Text variant="text-sm/normal" color="TEXT_LINK">
+                        <Text variant="body-sm/normal" color="TEXT_LINK">
                             {t('safety.speedBump.dontShowAgain')}
                         </Text>
                     </RipplePressable>

@@ -37,7 +37,7 @@ function OlderPostsHeader() {
     return (
         <Text
             accessibilityRole="header"
-            variant="text-xs/bold"
+            variant="body-xs/semibold"
             color="TEXT_MUTED"
             style={styles.older}
         >
@@ -207,7 +207,7 @@ export function ForumPanel({
                         <ForumSkeleton />
                     ) : feed.failed ? (
                         <View style={styles.message}>
-                            <Text variant="text-md/medium" color="TEXT_DEFAULT">
+                            <Text variant="body-md/medium" color="TEXT_DEFAULT">
                                 {t('error.generic')}
                             </Text>
                             <Button

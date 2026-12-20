@@ -45,7 +45,7 @@ function Username({ user, guildId }: { user: User; guildId?: string }) {
     const color = authorStyle(guild, member).color
     return (
         <Text
-            variant="text-sm/semibold"
+            variant="body-sm/semibold"
             color="MOBILE_TEXT_HEADING_PRIMARY"
             style={color !== undefined && { color: hexColor(color) }}
         >
@@ -68,7 +68,7 @@ function SubstringRow({
         return (
             <View style={styles.row}>
                 <Text
-                    variant="text-sm/medium"
+                    variant="body-sm/medium"
                     color="TEXT_MUTED"
                     style={styles.timestamp}
                 >
@@ -81,7 +81,7 @@ function SubstringRow({
             {children}
             <View style={styles.dividerDot} />
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_MUTED"
                 style={styles.timestamp}
             >
@@ -115,7 +115,7 @@ function CreatedBy({ thread }: { thread: Channel }) {
     return (
         <SubstringRow user={user} timestamp={timestampString(time)}>
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_DEFAULT"
                 lineClamp={1}
                 ellipsizeMode="tail"
@@ -160,7 +160,7 @@ function MessageContent({
             timestamp={timestampString(snowflakeTimestamp(message.id))}
         >
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_DEFAULT"
                 lineClamp={1}
                 ellipsizeMode="tail"

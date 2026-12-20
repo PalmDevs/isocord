@@ -32,7 +32,7 @@ export function HelpMessage({
         <View style={styles.container(look.color)}>
             <Icon name={look.icon} size="md" style={styles.icon(look.color)} />
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_DEFAULT"
                 style={styles.content}
             >

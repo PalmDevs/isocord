@@ -31,7 +31,7 @@ export function Input({
             {label !== undefined && (
                 <View style={styles.labelRow}>
                     <Text
-                        variant="text-sm/semibold"
+                        variant="body-sm/semibold"
                         color="TEXT_SUBTLE"
                         accessibilityLabel={
                             required ? `${label}, required` : label
@@ -40,7 +40,7 @@ export function Input({
                         {label}
                         {required && (
                             <Text
-                                variant="text-sm/bold"
+                                variant="body-sm/semibold"
                                 color="TEXT_FEEDBACK_CRITICAL"
                                 aria-hidden
                             >
@@ -54,7 +54,7 @@ export function Input({
             <View style={styles.field}>{children}</View>
             {description !== undefined && (
                 <Text
-                    variant="text-xs/medium"
+                    variant="body-xs/medium"
                     color="TEXT_MUTED"
                     style={styles.below}
                 >

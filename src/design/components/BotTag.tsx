@@ -7,7 +7,7 @@ import { Text } from './Text'
 export function BotTag() {
     return (
         <View style={styles.tag}>
-            <Text variant="text-xs/semibold" color="WHITE">
+            <Text variant="body-xs/semibold" color="WHITE">
                 {t('members.appTag')}
             </Text>
         </View>

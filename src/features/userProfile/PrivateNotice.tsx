@@ -7,7 +7,7 @@ import { t } from '../../i18n'
 export function PrivateNotice({ username }: { username: string }) {
     return (
         <View style={styles.card}>
-            <Text variant="text-sm/normal" color="TEXT_DEFAULT">
+            <Text variant="body-sm/normal" color="TEXT_DEFAULT">
                 {t('userProfile.private', { username })}
             </Text>
         </View>

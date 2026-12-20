@@ -40,7 +40,7 @@ export function AlertModal({
                 <View style={styles.body}>
                     <Text
                         accessibilityRole="header"
-                        variant="heading-lg/bold"
+                        variant="heading-lg/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                     >
                         {title}
@@ -48,7 +48,7 @@ export function AlertModal({
                     {typeof content === 'string'
                         ? content !== '' && (
                               <Text
-                                  variant="text-md/medium"
+                                  variant="body-md/medium"
                                   color="TEXT_DEFAULT"
                                   style={styles.contentText}
                               >

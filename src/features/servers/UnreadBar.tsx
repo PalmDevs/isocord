@@ -93,7 +93,7 @@ export function UnreadBar({
                 />
                 <Icon name={iconName} size="xxs" color={textColor} />
                 <Text
-                    variant="text-xs/bold"
+                    variant="body-xs/semibold"
                     color={textColor}
                     style={styles.text}
                 >

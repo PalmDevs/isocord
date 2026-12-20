@@ -93,7 +93,7 @@ export function TextAreaField({
                 {remaining !== undefined && (
                     <View style={styles.counter} pointerEvents="none">
                         <Text
-                            variant="text-xs/semibold"
+                            variant="body-xs/semibold"
                             color={counterColor(remaining, maxLength)}
                         >
                             {remaining}
@@ -107,7 +107,7 @@ export function TextAreaField({
 
 const styles = StyleSheet.create(theme => ({
     input: {
-        ...theme.text['text-md/normal'],
+        ...theme.text['body-md/normal'],
         lineHeight: undefined,
         flex: 1,
         alignSelf: 'stretch',

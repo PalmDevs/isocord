@@ -51,11 +51,11 @@ export function CommandBarContent({
         <>
             {/* The error takes the description's place, in red. */}
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_MUTED"
                 style={styles.text}
             >
-                <Text variant="text-sm/semibold" color="TEXT_STRONG">
+                <Text variant="body-sm/semibold" color="TEXT_STRONG">
                     {info.title}
                 </Text>
                 {'  '}
@@ -63,7 +63,7 @@ export function CommandBarContent({
                     info.description
                 ) : (
                     <Text
-                        variant="text-sm/medium"
+                        variant="body-sm/medium"
                         color="TEXT_FEEDBACK_CRITICAL"
                     >
                         {info.error}

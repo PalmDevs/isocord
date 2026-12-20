@@ -75,7 +75,7 @@ export function DatePicker({ kind, query, onPick, submitRef }: PickerProps) {
                 />
             ))}
             <Text
-                variant="text-xs/medium"
+                variant="body-xs/medium"
                 color="TEXT_MUTED"
                 style={styles.hint}
             >

@@ -69,7 +69,7 @@ function VoiceChannelUserLimit({
                     />
                 )}
                 <Text
-                    variant="text-xs/medium"
+                    variant="body-xs/medium"
                     color="VOICE_CHANNEL_USER_LIMIT_TEXT"
                     lineClamp={1}
                 >
@@ -79,7 +79,7 @@ function VoiceChannelUserLimit({
             <View style={styles.mid} />
             <View style={styles.right}>
                 <Text
-                    variant="text-xs/medium"
+                    variant="body-xs/medium"
                     color="VOICE_CHANNEL_USER_LIMIT_TEXT"
                     lineClamp={1}
                 >

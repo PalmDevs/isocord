@@ -139,7 +139,7 @@ export function PushToTalkButton({
                     color={color}
                 />
                 {!compact && (
-                    <Text variant="text-md/semibold" color={color}>
+                    <Text variant="body-md/semibold" color={color}>
                         {t('voice.pushToTalk')}
                     </Text>
                 )}

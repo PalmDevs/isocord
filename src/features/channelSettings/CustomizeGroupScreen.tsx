@@ -134,7 +134,7 @@ function CustomizeGroupForm({ channel }: { channel: Channel }) {
                     accessibilityRole="button"
                     onPress={() => setIcon('cleared')}
                 >
-                    <Text variant="text-sm/semibold" color="TEXT_LINK">
+                    <Text variant="body-sm/semibold" color="TEXT_LINK">
                         {t('groupCustomize.removeIcon')}
                     </Text>
                 </RipplePressable>
@@ -156,7 +156,7 @@ function CustomizeGroupForm({ channel }: { channel: Channel }) {
                 onPress={save}
             />
             {rateLimited && (
-                <Text variant="text-sm/semibold" color="TEXT_FEEDBACK_CRITICAL">
+                <Text variant="body-sm/semibold" color="TEXT_FEEDBACK_CRITICAL">
                     {t('groupCustomize.rateLimited')}
                 </Text>
             )}

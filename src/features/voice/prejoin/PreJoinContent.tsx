@@ -36,13 +36,13 @@ export function PreJoinHeader({
     return (
         <View style={styles.header}>
             <Text
-                variant="heading-md/semibold"
+                variant="heading-xs/semibold"
                 lineClamp={1}
                 accessibilityRole="header"
             >
                 {channelName}
             </Text>
-            <Text variant="text-sm/medium" color="TEXT_MUTED" lineClamp={1}>
+            <Text variant="body-sm/medium" color="TEXT_MUTED" lineClamp={1}>
                 {guildName}
             </Text>
         </View>
@@ -54,7 +54,7 @@ function ChannelInfo() {
     return (
         <View style={styles.channelInfo}>
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_DEFAULT"
                 style={styles.subheading}
             >

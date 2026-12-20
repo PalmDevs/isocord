@@ -66,7 +66,7 @@ export function GuildProfileView({
             <GuildProfileHeader guildId={guildId} profile={profile} />
             <View style={styles.body}>
                 {Boolean(profile.description) && (
-                    <Text variant="text-md/medium" color="TEXT_SUBTLE">
+                    <Text variant="body-md/medium" color="TEXT_SUBTLE">
                         {profile.description}
                     </Text>
                 )}

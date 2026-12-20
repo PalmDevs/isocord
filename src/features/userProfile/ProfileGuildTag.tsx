@@ -23,7 +23,7 @@ export function ProfileGuildTag({ user }: { user: User }) {
             {tag.badgeUrl && (
                 <Image source={tag.badgeUrl} style={styles.badge} />
             )}
-            <Text variant="text-sm/medium" color="TEXT_DEFAULT">
+            <Text variant="body-sm/medium" color="TEXT_DEFAULT">
                 {tag.tag}
             </Text>
         </RipplePressable>

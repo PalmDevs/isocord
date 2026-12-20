@@ -154,7 +154,7 @@ function OptionIcon({ option }: { option: SelectOption }) {
             />
         )
     return option.emoji ? (
-        <Text variant="text-md/normal">{option.emoji}</Text>
+        <Text variant="body-md/normal">{option.emoji}</Text>
     ) : null
 }
 

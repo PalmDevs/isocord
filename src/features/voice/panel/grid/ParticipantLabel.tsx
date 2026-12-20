@@ -27,7 +27,7 @@ export function ParticipantLabel({
                 style={styles.pill}
             >
                 <Text
-                    variant="text-sm/semibold"
+                    variant="body-sm/semibold"
                     color="WHITE"
                     lineClamp={1}
                     style={styles.name}

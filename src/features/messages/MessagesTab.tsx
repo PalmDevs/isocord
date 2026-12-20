@@ -108,7 +108,7 @@ function ConversationPreview({
     const chatTheme = useChatTheme('transparent')
     const spans = usePreviewSpans(message, userId)
     const { theme } = useUnistyles()
-    const variant = theme.text['text-sm/medium']
+    const variant = theme.text['body-sm/medium']
     const typing = typingUserIds.length > 0
     const preview = !typing && spans && message ? { spans, message } : undefined
     return (
@@ -120,8 +120,8 @@ function ConversationPreview({
                     <TypingText
                         channelId={id}
                         userIds={typingUserIds}
-                        variant="text-sm/medium"
-                        boldVariant="text-sm/bold"
+                        variant="body-sm/medium"
+                        boldVariant="body-sm/semibold"
                         color={showUnread ? 'TEXT_DEFAULT' : 'TEXT_MUTED'}
                     />
                 </View>
@@ -213,7 +213,7 @@ function ConversationRow({ id }: { id: string }) {
             <View style={styles.label}>
                 {/* modules.mobile.MESSAGES_ITEM_CHANNEL_NAME_TEXT_STYLE in every state; only the colour changes. */}
                 <Text
-                    variant="text-md/medium"
+                    variant="body-md/medium"
                     color={
                         highlighted
                             ? 'TEXT_STRONG'
@@ -235,7 +235,7 @@ function ConversationRow({ id }: { id: string }) {
             <View style={styles.trailing}>
                 {lastMessageId ? (
                     <Text
-                        variant="text-xs/medium"
+                        variant="body-xs/medium"
                         color={showUnread ? 'TEXT_DEFAULT' : 'TEXT_MUTED'}
                     >
                         {relativeTime(snowflakeTimestamp(lastMessageId), now)}
@@ -393,7 +393,7 @@ export function MessagesTab() {
         <View nativeID={splashContentNativeId} style={styles.container}>
             <View style={styles.header}>
                 <Text
-                    variant="heading-xl/bold"
+                    variant="heading-xl/semibold"
                     color="MOBILE_TEXT_HEADING_PRIMARY"
                 >
                     {t('messages.title')}
@@ -414,7 +414,7 @@ export function MessagesTab() {
                 style={styles.search}
             >
                 <Icon name="MagnifyingGlassIcon" size="sm" color="TEXT_MUTED" />
-                <Text variant="text-md/medium" color="TEXT_MUTED">
+                <Text variant="body-md/medium" color="TEXT_MUTED">
                     {t('messages.search')}
                 </Text>
             </RipplePressable>

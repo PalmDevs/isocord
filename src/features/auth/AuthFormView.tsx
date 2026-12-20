@@ -46,7 +46,7 @@ export function AuthFormView({
                 </Text>
                 {subHeader !== undefined && (
                     <View style={styles.subHeader}>
-                        <Text variant="text-sm/medium">{subHeader}</Text>
+                        <Text variant="body-sm/medium">{subHeader}</Text>
                     </View>
                 )}
                 {children}

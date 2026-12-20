@@ -285,7 +285,7 @@ function Header({ notification }: { notification: InAppNotification }) {
     return (
         <View style={styles.header}>
             <Text
-                variant="text-md/semibold"
+                variant="body-md/semibold"
                 color="MOBILE_TEXT_HEADING_PRIMARY"
                 lineClamp={1}
                 style={[
@@ -298,7 +298,7 @@ function Header({ notification }: { notification: InAppNotification }) {
             {location !== undefined && (
                 <View style={styles.location}>
                     <Text
-                        variant="text-md/bold"
+                        variant="body-md/semibold"
                         color="TEXT_MUTED"
                         maxFontSizeMultiplier={1.75}
                         style={styles.separator}
@@ -313,7 +313,7 @@ function Header({ notification }: { notification: InAppNotification }) {
                         />
                     )}
                     <Text
-                        variant="text-md/semibold"
+                        variant="body-md/semibold"
                         color="TEXT_MUTED"
                         lineClamp={1}
                         style={styles.locationText}

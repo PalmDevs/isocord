@@ -79,7 +79,7 @@ export function SelectionBar({
     return (
         <View style={styles.bar}>
             <Text
-                variant="text-md/semibold"
+                variant="body-md/semibold"
                 color="TEXT_STRONG"
                 style={styles.count}
             >

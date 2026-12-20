@@ -40,7 +40,7 @@ export function NewMessagesBar({
                 style={styles.text}
                 onPress={onPress}
             >
-                <Text variant="text-sm/semibold" color="TEXT_OVERLAY_LIGHT">
+                <Text variant="body-sm/semibold" color="TEXT_OVERLAY_LIGHT">
                     {t(
                         estimated
                             ? 'chat.newMessages.estimated'

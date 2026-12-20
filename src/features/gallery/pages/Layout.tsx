@@ -162,7 +162,7 @@ export function StickyWrapperPage() {
             <View style={styles.sticky}>
                 <StickyWrapper
                     header={
-                        <Text variant="text-sm/semibold">Pinned header</Text>
+                        <Text variant="body-sm/semibold">Pinned header</Text>
                     }
                 >
                     <View style={styles.stickyBody}>

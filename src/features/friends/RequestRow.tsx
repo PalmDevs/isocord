@@ -53,7 +53,7 @@ export function RequestRow({
             subLabel={
                 <>
                     <Text
-                        variant="text-xs/medium"
+                        variant="body-xs/medium"
                         color="TEXT_SUBTLE"
                         lineClamp={1}
                     >

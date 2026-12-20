@@ -106,7 +106,7 @@ function PreviewButton({
             }
             style={styles.preview}
         >
-            <Text variant="text-sm/semibold" color="TEXT_OVERLAY_LIGHT">
+            <Text variant="body-sm/semibold" color="TEXT_OVERLAY_LIGHT">
                 {t('profileEditor.previewProfile')}
             </Text>
         </RipplePressable>

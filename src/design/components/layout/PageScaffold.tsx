@@ -58,7 +58,7 @@ export function PageScaffold({
                         {icon}
                         <Text
                             accessibilityRole="header"
-                            variant="heading-xl/bold"
+                            variant="heading-xl/semibold"
                             color="MOBILE_TEXT_HEADING_PRIMARY"
                             style={styles.centeredText}
                         >
@@ -66,7 +66,7 @@ export function PageScaffold({
                         </Text>
                         {description !== undefined && (
                             <Text
-                                variant="text-sm/medium"
+                                variant="body-sm/medium"
                                 color="TEXT_SUBTLE"
                                 style={styles.centeredText}
                             >

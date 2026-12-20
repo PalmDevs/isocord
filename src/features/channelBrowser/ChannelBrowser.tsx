@@ -53,7 +53,7 @@ function CategoryHeader({ guild, id }: { guild: Guild; id: string | null }) {
                     <FormCheckbox checked={checked} />
                 </View>
                 <Text
-                    variant="text-xs/semibold"
+                    variant="body-xs/semibold"
                     color="INTERACTIVE_TEXT_DEFAULT"
                 >
                     {t('channelBrowser.followCategory')}

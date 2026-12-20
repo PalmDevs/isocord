@@ -27,7 +27,7 @@ function OptionEmoji({ emoji }: { emoji: OnboardingOption['emoji'] }) {
                 style={styles.emojiImage}
             />
         )
-    if (emoji?.name) return <Text variant="text-lg/normal">{emoji.name}</Text>
+    if (emoji?.name) return <Text variant="body-lg/normal">{emoji.name}</Text>
     return null
 }
 
@@ -37,7 +37,7 @@ const hasEmoji = (option: OnboardingOption) =>
 /** PromptTitle: a required prompt gets a red star. */
 export function PromptTitle({
     prompt,
-    variant = 'text-md/bold',
+    variant = 'body-md/semibold',
 }: {
     prompt: OnboardingPrompt
     /** The star's, with the title's line height. A smaller one cuts off the title's last line. */

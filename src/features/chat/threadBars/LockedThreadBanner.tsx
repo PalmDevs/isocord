@@ -20,7 +20,7 @@ export function LockedThreadBanner({
     return (
         <View style={styles.banner}>
             <Icon name="LockIcon" size="xs" color="ICON_MUTED" />
-            <Text variant="text-sm/medium" lineClamp={4} style={styles.text}>
+            <Text variant="body-sm/medium" lineClamp={4} style={styles.text}>
                 {t(
                     forumPost
                         ? 'chat.threadBar.lockedPost'

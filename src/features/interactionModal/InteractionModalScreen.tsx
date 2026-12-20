@@ -36,7 +36,7 @@ function SubmitWarning({ name }: { name: string }) {
     return (
         <HelpMessage type="warning">
             {before}
-            <Text variant="text-sm/bold">{name}</Text>
+            <Text variant="body-sm/semibold">{name}</Text>
             {after}
         </HelpMessage>
     )

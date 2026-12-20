@@ -24,7 +24,7 @@ export function RemediatedNotice({ userId }: { userId: string }) {
         <View style={styles.card}>
             {blocked && (
                 <Text
-                    variant="text-sm/semibold"
+                    variant="body-sm/semibold"
                     color="TEXT_DEFAULT"
                     lineClamp={1}
                 >
@@ -34,14 +34,14 @@ export function RemediatedNotice({ userId }: { userId: string }) {
             {ignored && (
                 <>
                     <Text
-                        variant="text-sm/semibold"
+                        variant="body-sm/semibold"
                         color="TEXT_DEFAULT"
                         lineClamp={1}
                     >
                         {t('safety.notice.ignored')}
                     </Text>
                     <Text
-                        variant="text-sm/semibold"
+                        variant="body-sm/semibold"
                         color="TEXT_DEFAULT"
                         importantForAccessibility="no"
                     >
@@ -54,7 +54,7 @@ export function RemediatedNotice({ userId }: { userId: string }) {
                             void unignoreUser(session, userId).catch(() => {})
                         }
                     >
-                        <Text variant="heading-sm/medium" color="TEXT_LINK">
+                        <Text variant="heading-xs/medium" color="TEXT_LINK">
                             {t('userProfile.unignore')}
                         </Text>
                     </RipplePressable>

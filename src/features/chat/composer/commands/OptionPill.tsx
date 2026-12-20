@@ -42,7 +42,7 @@ function PickedContent({ picked }: { picked: PickedValue }) {
                 <View style={styles.mention}>
                     {user && <Avatar user={user} size={PICKED_AVATAR_SIZE} />}
                     <Text
-                        variant="text-md/medium"
+                        variant="body-md/medium"
                         color="MENTION_FOREGROUND"
                         lineClamp={1}
                     >
@@ -54,7 +54,7 @@ function PickedContent({ picked }: { picked: PickedValue }) {
             return (
                 <View style={styles.mention}>
                     <Text
-                        variant="text-md/medium"
+                        variant="body-md/medium"
                         color="MENTION_FOREGROUND"
                         lineClamp={1}
                         style={
@@ -71,7 +71,7 @@ function PickedContent({ picked }: { picked: PickedValue }) {
             return (
                 <View style={styles.mention}>
                     <Text
-                        variant="text-md/medium"
+                        variant="body-md/medium"
                         color="MENTION_FOREGROUND"
                         lineClamp={1}
                     >
@@ -81,7 +81,7 @@ function PickedContent({ picked }: { picked: PickedValue }) {
             )
         case 'choice':
             return (
-                <Text variant="text-md/medium" lineClamp={1}>
+                <Text variant="body-md/medium" lineClamp={1}>
                     {picked.name}
                 </Text>
             )
@@ -102,7 +102,7 @@ function FileValue({
     return (
         <View style={styles.value(focused)}>
             <Text
-                variant="text-md/medium"
+                variant="body-md/medium"
                 color={file ? 'TEXT_DEFAULT' : 'TEXT_MUTED'}
                 lineClamp={1}
             >
@@ -171,7 +171,7 @@ export function OptionPill({
             style={styles.pill(invalid)}
         >
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_MUTED"
                 style={styles.label}
             >
@@ -279,7 +279,7 @@ const styles = StyleSheet.create(theme => ({
     // Sized by what is typed, focused or not, so focusing a pill never wraps the row. Alone, as wide as an empty
     // value box. After a picked value, a sliver, so a tap can focus it (a field without width may not take focus).
     input: (picked: boolean) => ({
-        ...theme.text['text-md/medium'],
+        ...theme.text['body-md/medium'],
         lineHeight: undefined,
         padding: 0,
         color: theme.colors.TEXT_DEFAULT,

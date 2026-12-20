@@ -111,7 +111,7 @@ export function ForumChannelTagsSetting({
                     )
                 }
             />
-            <Text variant="text-sm/normal" color="TEXT_SUBTLE">
+            <Text variant="body-sm/normal" color="TEXT_SUBTLE">
                 {t('channelSettings.tagsHelper', { count: MAX_FORUM_TAGS })}
             </Text>
         </View>
@@ -210,7 +210,7 @@ export function ForumPostTagsSetting({
                 onToggle={toggleTag}
                 trailing={canAddTag && <ForumTagAddChip onPress={addTag} />}
             />
-            <Text variant="text-sm/normal" color="TEXT_SUBTLE">
+            <Text variant="body-sm/normal" color="TEXT_SUBTLE">
                 {t('channelSettings.postTagsHelper', {
                     count: MAX_APPLIED_TAGS,
                 })}

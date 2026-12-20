@@ -25,7 +25,7 @@ export function ErrorText({ children, style }: ErrorTextProps) {
                 color="TEXT_FEEDBACK_CRITICAL"
             />
             <Text
-                variant="text-xs/medium"
+                variant="body-xs/medium"
                 color="TEXT_FEEDBACK_CRITICAL"
                 style={styles.text}
             >

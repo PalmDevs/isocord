@@ -54,7 +54,7 @@ export function InviteCard({
                 style={styles.banner}
             />
             <View style={styles.content}>
-                <Text variant="text-sm/medium" color="TEXT_SUBTLE">
+                <Text variant="body-sm/medium" color="TEXT_SUBTLE">
                     {t(member ? 'invite.alreadyMember' : 'invite.invited')}
                 </Text>
                 <View style={styles.identity}>

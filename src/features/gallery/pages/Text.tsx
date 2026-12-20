@@ -2,13 +2,13 @@ import { Text } from '../../../design/components/Text'
 import { PageSection } from '../GalleryPage'
 
 const VARIANTS = [
-    'heading-xl/bold',
-    'heading-lg/bold',
-    'heading-md/semibold',
-    'text-md/semibold',
-    'text-md/normal',
-    'text-sm/medium',
-    'text-xs/normal',
+    'heading-xl/semibold',
+    'heading-lg/semibold',
+    'heading-xs/semibold',
+    'body-md/semibold',
+    'body-md/normal',
+    'body-sm/medium',
+    'body-xs/normal',
 ] as const
 
 export function TextPage() {
@@ -28,14 +28,14 @@ export function TextPage() {
                 <Text color="TEXT_LINK">TEXT_LINK</Text>
             </PageSection>
             <PageSection title="Options">
-                <Text variant="text-md/semibold" tabularNumbers>
+                <Text variant="body-md/semibold" tabularNumbers>
                     Tabular 111 000
                 </Text>
-                <Text variant="text-sm/normal" color="TEXT_MUTED" lineClamp={1}>
+                <Text variant="body-sm/normal" color="TEXT_MUTED" lineClamp={1}>
                     Clamped to one line, however long the text turns out to be
                     when it overflows the container.
                 </Text>
-                <Text animated variant="text-sm/medium">
+                <Text animated variant="body-sm/medium">
                     Animated text
                 </Text>
             </PageSection>

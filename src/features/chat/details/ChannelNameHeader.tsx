@@ -88,7 +88,7 @@ export function ChannelNameHeader({
                 </View>
                 <View style={styles.data}>
                     <Text
-                        variant="redesign/heading-18/bold"
+                        variant="heading-sm/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                         lineClamp={1}
                     >
@@ -97,7 +97,7 @@ export function ChannelNameHeader({
                     {threadParent ? (
                         <View style={styles.thread}>
                             <Text
-                                variant="text-sm/medium"
+                                variant="body-sm/medium"
                                 color="TEXT_MUTED"
                                 lineClamp={1}
                             >
@@ -122,7 +122,7 @@ export function ChannelNameHeader({
                     ) : (
                         typeKey && (
                             <Text
-                                variant="text-sm/medium"
+                                variant="body-sm/medium"
                                 color="TEXT_MUTED"
                                 lineClamp={1}
                             >
@@ -182,7 +182,7 @@ export function ChannelNameHeader({
             </View>
             <View style={styles.data}>
                 <Text
-                    variant="redesign/heading-18/bold"
+                    variant="heading-sm/semibold"
                     color="MOBILE_TEXT_HEADING_PRIMARY"
                     lineClamp={1}
                 >
@@ -190,7 +190,7 @@ export function ChannelNameHeader({
                 </Text>
                 {subtitle !== '' && (
                     <Text
-                        variant="text-sm/medium"
+                        variant="body-sm/medium"
                         color="TEXT_MUTED"
                         lineClamp={1}
                     >

@@ -12,11 +12,11 @@ export function AlertBody({
     values: Record<string, string>
 }) {
     return (
-        <Text variant="text-md/medium" color="TEXT_DEFAULT" style={styles.body}>
+        <Text variant="body-md/medium" color="TEXT_DEFAULT" style={styles.body}>
             {systemSpans({ key: textKey, values }).map((span, index) =>
                 span.bold ? (
                     // biome-ignore lint/suspicious/noArrayIndexKey: the spans of a fixed message
-                    <Text key={index} variant="text-md/bold">
+                    <Text key={index} variant="body-md/semibold">
                         {span.text}
                     </Text>
                 ) : (

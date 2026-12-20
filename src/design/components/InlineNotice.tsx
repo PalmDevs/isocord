@@ -5,7 +5,7 @@ import { Text } from './Text'
 
 /**
  * Mana's InlineNotice of the info type: an icon and a message in a tinted, bordered box. The reference's
- * BACKGROUND_FEEDBACK_MOD_INFO is not generated yet: BACKGROUND_FEEDBACK_INFO stands in.
+ * BACKGROUND_FEEDBACK_MOD_INFO is not generated yet: BACKGROUND_FEEDBACK_MOD_INFO stands in.
  */
 export function InlineNotice({ message }: { message: string }) {
     return (
@@ -17,7 +17,7 @@ export function InlineNotice({ message }: { message: string }) {
                 style={styles.icon}
             />
             <Text
-                variant="text-sm/normal"
+                variant="body-sm/normal"
                 color="TEXT_DEFAULT"
                 style={styles.text}
             >
@@ -35,7 +35,7 @@ const styles = StyleSheet.create(theme => ({
         padding: theme.space.PX_12,
         borderRadius: theme.radii.sm,
         borderWidth: 1,
-        backgroundColor: theme.colors.BACKGROUND_FEEDBACK_INFO,
+        backgroundColor: theme.colors.BACKGROUND_FEEDBACK_MOD_INFO,
         borderColor: theme.colors.INLINENOTICE_BORDER_INFO,
     },
     // iconContainer: as tall as a line of body-sm.

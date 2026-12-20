@@ -52,7 +52,7 @@ export function MfaRequirementRow({ guild }: { guild: Guild }) {
                 span.bold ? (
                     <Text
                         key={span.text}
-                        variant="text-sm/bold"
+                        variant="body-sm/semibold"
                         color="TEXT_SUBTLE"
                     >
                         {span.text}

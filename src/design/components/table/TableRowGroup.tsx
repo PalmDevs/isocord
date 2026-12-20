@@ -26,7 +26,7 @@ export function TableRowGroupTitle({
     const text = (
         <Text
             accessibilityRole="header"
-            variant="text-md/medium"
+            variant="body-md/medium"
             color="TEXT_SUBTLE"
             lineClamp={lineClamp}
             style={[styles.title, icon != null && styles.iconTitle, style]}
@@ -88,7 +88,7 @@ export function TableRowGroup({
                 )}
                 {description != null && (
                     <Text
-                        variant="text-sm/normal"
+                        variant="body-sm/normal"
                         color="TEXT_SUBTLE"
                         style={styles.description}
                     >

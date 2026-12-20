@@ -81,7 +81,7 @@ function PreviewContent({ url, wordWrap }: { url: string; wordWrap: boolean }) {
     if (file.state === 'error')
         return (
             <View style={[styles.center, styles.error]}>
-                <Text variant="text-md/normal" color="TEXT_MUTED">
+                <Text variant="body-md/normal" color="TEXT_MUTED">
                     {t('filePreview.error')}
                 </Text>
             </View>
@@ -92,7 +92,7 @@ function PreviewContent({ url, wordWrap }: { url: string; wordWrap: boolean }) {
             ? `${file.contents}\n... ${t('filePreview.bytesLeft', { formattedBytes: formatBytes(file.bytesLeft) })}`
             : file.contents
     const body = (
-        <Text variant="text-sm/normal" style={styles.code} selectable>
+        <Text variant="body-sm/normal" style={styles.code} selectable>
             {text}
         </Text>
     )
@@ -116,5 +116,5 @@ const styles = StyleSheet.create((theme, runtime) => ({
         paddingBottom: runtime.insets.bottom + theme.space.PX_16,
     },
     // Fonts.CODE_NORMAL in the reference.
-    code: { fontFamily: theme.text.code.fontFamily },
+    code: { fontFamily: theme.text['mono-md/bold'].fontFamily },
 }))

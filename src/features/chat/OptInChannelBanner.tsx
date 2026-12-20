@@ -17,7 +17,7 @@ export function OptInChannelBanner({
     const session = useSession()
     return (
         <View style={styles.banner}>
-            <Text variant="text-sm/semibold" lineClamp={2} style={styles.text}>
+            <Text variant="body-sm/semibold" lineClamp={2} style={styles.text}>
                 {t('chat.optIn.notOnList')}
             </Text>
             <View style={styles.button}>

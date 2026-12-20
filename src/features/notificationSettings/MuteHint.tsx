@@ -19,9 +19,9 @@ function HookedText({
 }) {
     const [before, hook, after] = t(message).split(HOOK)
     return (
-        <Text variant="text-sm/medium" color={textColor}>
+        <Text variant="body-sm/medium" color={textColor}>
             {before}
-            <Text variant="text-sm/medium" color={color}>
+            <Text variant="body-sm/medium" color={color}>
                 {hook}
             </Text>
             {after}
@@ -73,7 +73,7 @@ export function MuteSettingsHint({
 }) {
     if (muted)
         return (
-            <Text variant="text-sm/medium">
+            <Text variant="body-sm/medium">
                 {t('muteSettings.channelMuted')}
             </Text>
         )
@@ -87,13 +87,13 @@ export function MuteSettingsHint({
         )
     if (guildLevel === UserNotificationSettings.ALL_MESSAGES)
         return (
-            <Text variant="text-sm/medium">
+            <Text variant="body-sm/medium">
                 {t('muteSettings.serverAllMessages')}
             </Text>
         )
     if (guildLevel === UserNotificationSettings.ONLY_MENTIONS)
         return (
-            <Text variant="text-sm/medium">
+            <Text variant="body-sm/medium">
                 {t('muteSettings.serverOnlyMentions')}
             </Text>
         )

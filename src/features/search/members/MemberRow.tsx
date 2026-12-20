@@ -112,7 +112,7 @@ export const MemberRow = memo(function MemberRow({
             label={
                 <View style={styles.name}>
                     <Text
-                        variant="text-md/semibold"
+                        variant="body-md/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                         lineClamp={1}
                         style={[
@@ -187,12 +187,12 @@ export function MemberPlaceholderSection() {
     )
 }
 
-/** UsersFastList section: the group's name and count, in text-md/medium subtle. */
+/** UsersFastList section: the group's name and count, in body-md/medium subtle. */
 export function MemberSectionHeader({ title }: { title: string }) {
     return (
         <Text
             accessibilityRole="header"
-            variant="text-md/medium"
+            variant="body-md/medium"
             color="TEXT_SUBTLE"
             style={styles.section}
         >

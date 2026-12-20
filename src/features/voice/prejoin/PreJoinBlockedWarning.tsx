@@ -32,12 +32,12 @@ export function PreJoinBlockedWarning({
         <View style={styles.warning}>
             <Icon name="CircleErrorIcon" color="TEXT_FEEDBACK_WARNING" />
             <Text
-                variant="text-sm/bold"
+                variant="body-sm/semibold"
                 color="INTERACTIVE_TEXT_ACTIVE"
                 style={styles.text}
             >
                 {headline(blocked, ignored)}{' '}
-                <Text variant="heading-sm/semibold">
+                <Text variant="heading-xs/semibold">
                     {t('voice.preJoin.hearEachOther')}
                 </Text>
             </Text>
@@ -55,7 +55,7 @@ const styles = StyleSheet.create(theme => ({
         borderRadius: theme.radii.xs,
         borderColor: theme.colors.ICON_FEEDBACK_WARNING,
         borderWidth: 1,
-        backgroundColor: theme.colors.BACKGROUND_FEEDBACK_WARNING,
+        backgroundColor: theme.colors.BACKGROUND_FEEDBACK_MOD_WARNING,
         marginHorizontal: theme.space.PX_16,
     },
     text: { flexShrink: 1 },

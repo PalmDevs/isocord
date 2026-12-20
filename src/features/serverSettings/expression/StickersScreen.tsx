@@ -107,10 +107,10 @@ function UploadHeader({
 }) {
     return (
         <View style={styles.header}>
-            <Text variant="heading-md/semibold">
+            <Text variant="heading-xs/semibold">
                 {t('serverSettings.expression.uploadFile')}
             </Text>
-            <Text variant="text-sm/medium" color="TEXT_MUTED">
+            <Text variant="body-sm/medium" color="TEXT_MUTED">
                 {t('serverSettings.expression.stickerFileType', {
                     fileSize: `${MAX_STICKER_FILE_SIZE / KILOBYTE} KB`,
                 })}

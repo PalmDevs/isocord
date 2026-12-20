@@ -17,7 +17,7 @@ const ARTICLE_URL = helpArticleUrl(HelpdeskArticle.INVITE_DISABLED)
 function PauseHint({ paused }: { paused: boolean }) {
     if (paused)
         return (
-            <Text variant="text-xs/medium" color="TEXT_SUBTLE">
+            <Text variant="body-xs/medium" color="TEXT_SUBTLE">
                 {t('serverSettings.invites.paused')}
             </Text>
         )
@@ -26,12 +26,12 @@ function PauseHint({ paused }: { paused: boolean }) {
         values: { helpArticleUrl: { url: ARTICLE_URL } },
     })
     return (
-        <Text variant="text-xs/medium" color="TEXT_SUBTLE">
+        <Text variant="body-xs/medium" color="TEXT_SUBTLE">
             {spans.map(span =>
                 span.link ? (
                     <Text
                         key={span.text}
-                        variant="text-xs/medium"
+                        variant="body-xs/medium"
                         color="TEXT_LINK"
                         onPress={() => void openLink(ARTICLE_URL)}
                     >

@@ -54,7 +54,7 @@ export function ProfileMemberSince({
                 {guild && joinedAt && (
                     <>
                         <Text
-                            variant="text-md/normal"
+                            variant="body-md/normal"
                             color="TEXT_DEFAULT"
                             accessibilityElementsHidden
                             importantForAccessibility="no-hide-descendants"
@@ -99,7 +99,7 @@ function DateWithIcon({
             style={styles.date}
         >
             {icon}
-            <Text variant="text-md/normal" color="TEXT_DEFAULT">
+            <Text variant="body-md/normal" color="TEXT_DEFAULT">
                 {children}
             </Text>
         </View>

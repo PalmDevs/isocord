@@ -195,7 +195,7 @@ export function ProfileIdentity({ view }: { view: ProfileView }) {
                 </Text>
             </View>
             <View style={styles.usernameLine}>
-                <Text variant="text-md/medium" color="TEXT_DEFAULT">
+                <Text variant="body-md/medium" color="TEXT_DEFAULT">
                     {view.pronouns
                         ? `${user.username} • ${view.pronouns}`
                         : user.username}

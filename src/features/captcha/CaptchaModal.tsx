@@ -34,7 +34,7 @@ export function CaptchaModal() {
                 <View style={styles.heading}>
                     <Text
                         accessibilityRole="header"
-                        variant="heading-lg/bold"
+                        variant="heading-lg/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                         style={styles.title}
                     >

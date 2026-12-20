@@ -68,7 +68,7 @@ function FontScaleSaveButton() {
             hitSlop={12}
             onPress={() => saveFontScale(fontScale)}
         >
-            <Text variant="text-md/medium" color="TEXT_BRAND">
+            <Text variant="body-md/medium" color="TEXT_BRAND">
                 {t('settings.save')}
             </Text>
         </RipplePressable>

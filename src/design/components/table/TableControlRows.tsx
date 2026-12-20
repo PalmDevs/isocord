@@ -63,7 +63,7 @@ export function TableSwitchRow({
                     label
                 ) : (
                     <Text
-                        variant="text-md/semibold"
+                        variant="body-md/semibold"
                         color={
                             variant === 'danger'
                                 ? 'TEXT_FEEDBACK_CRITICAL'

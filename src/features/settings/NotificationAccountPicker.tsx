@@ -142,13 +142,13 @@ export function NotificationAccountHeader() {
                     labelLineClamp={1}
                     subLabel={
                         subText || !isActive ? (
-                            <Text variant="text-xs/medium" color="TEXT_SUBTLE">
+                            <Text variant="body-xs/medium" color="TEXT_SUBTLE">
                                 {subText}
                                 {!isActive && SEPARATOR}
                                 {!isActive && (
                                     // Nested Text link: a View inside Text sits off the baseline.
                                     <Text
-                                        variant="text-xs/medium"
+                                        variant="body-xs/medium"
                                         color="TEXT_LINK"
                                         accessibilityRole="button"
                                         onPress={() =>
@@ -179,7 +179,7 @@ export function NotificationAccountHeader() {
                         color="TEXT_FEEDBACK_WARNING"
                     />
                     <Text
-                        variant="text-sm/medium"
+                        variant="body-sm/medium"
                         color="INTERACTIVE_TEXT_ACTIVE"
                         style={styles.warningText}
                     >
@@ -203,7 +203,7 @@ const styles = StyleSheet.create(theme => ({
         borderRadius: theme.modules.mobile.CARD_DEFAULT_RADIUS,
         borderColor: theme.colors.ICON_FEEDBACK_WARNING,
         borderWidth: 1,
-        backgroundColor: theme.colors.BACKGROUND_FEEDBACK_WARNING,
+        backgroundColor: theme.colors.BACKGROUND_FEEDBACK_MOD_WARNING,
     },
     warningText: { flex: 1 },
 }))

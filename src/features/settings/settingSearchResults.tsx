@@ -37,7 +37,7 @@ function Breadcrumbs({ setting }: { setting: SettingKey }) {
     const breadcrumbs = getBreadcrumbs(setting)
     if (!breadcrumbs.length) return null
     return (
-        <Text variant="text-xs/medium" color="TEXT_MUTED">
+        <Text variant="body-xs/medium" color="TEXT_MUTED">
             {breadcrumbs.join(' → ')}
         </Text>
     )
@@ -146,12 +146,12 @@ function SearchEmptyState() {
     return (
         <View style={styles.empty} accessibilityLiveRegion="polite">
             <Text
-                variant="text-md/semibold"
+                variant="body-md/semibold"
                 color="MOBILE_TEXT_HEADING_PRIMARY"
             >
                 {t('settings.search.empty')}
             </Text>
-            <Text variant="text-xs/medium" color="TEXT_MUTED">
+            <Text variant="body-xs/medium" color="TEXT_MUTED">
                 {t('settings.search.emptyDescription')}
             </Text>
         </View>

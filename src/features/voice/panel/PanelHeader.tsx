@@ -83,13 +83,13 @@ function PanelTitle({ watching }: { watching: string | null }) {
     return (
         <View style={styles.title}>
             <Text
-                variant="heading-md/semibold"
+                variant="heading-xs/semibold"
                 lineClamp={1}
                 accessibilityRole="header"
             >
                 {channelName}
                 {watching !== null && (
-                    <Text variant="heading-md/semibold" color="TEXT_MUTED">
+                    <Text variant="heading-xs/semibold" color="TEXT_MUTED">
                         {TITLE_SEPARATOR}
                         {/* "Watching {username}" with "{username}'s stream" (VoicePanelTitleButton StreamButton). */}
                         {t('voice.watchingUser', {
@@ -100,7 +100,7 @@ function PanelTitle({ watching }: { watching: string | null }) {
                     </Text>
                 )}
             </Text>
-            <Text variant="text-sm/medium" color="TEXT_MUTED" lineClamp={1}>
+            <Text variant="body-sm/medium" color="TEXT_MUTED" lineClamp={1}>
                 {guildName}
             </Text>
         </View>

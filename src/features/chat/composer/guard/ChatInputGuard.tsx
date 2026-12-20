@@ -54,7 +54,7 @@ function ActionGuard({
                 start
                 end
                 icon={icon && <TableRowIcon name={icon} />}
-                label={<Text variant="text-sm/semibold">{message}</Text>}
+                label={<Text variant="body-sm/semibold">{message}</Text>}
                 subLabel={subtext}
                 onPress={action?.onPress}
                 trailing={
@@ -86,7 +86,7 @@ function ButtonGuard({
 }) {
     return (
         <View style={styles.card}>
-            <Text variant="text-sm/semibold" style={styles.message}>
+            <Text variant="body-sm/semibold" style={styles.message}>
                 {message}
             </Text>
             <ButtonGroup>
@@ -100,10 +100,10 @@ function ButtonGuard({
 function TimeoutInfo() {
     const url = helpArticleUrl(HelpdeskArticle.DISABLE_GUILD_COMMUNICATION)
     return (
-        <Text variant="text-xs/medium" color="TEXT_SUBTLE">
+        <Text variant="body-xs/medium" color="TEXT_SUBTLE">
             {t('composer.guard.timedOutInfo')}{' '}
             <Text
-                variant="text-xs/medium"
+                variant="body-xs/medium"
                 color="TEXT_LINK"
                 accessibilityRole="link"
                 onPress={() => void openLink(url)}

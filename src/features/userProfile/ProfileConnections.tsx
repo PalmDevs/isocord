@@ -71,7 +71,7 @@ function ConnectionName({ account }: { account: ConnectedAccount }) {
     return (
         <View style={styles.name}>
             <Text
-                variant="text-md/semibold"
+                variant="body-md/semibold"
                 color="MOBILE_TEXT_HEADING_PRIMARY"
                 lineClamp={NAME_LINES}
                 style={styles.nameText}

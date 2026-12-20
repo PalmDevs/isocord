@@ -225,9 +225,9 @@ function SliderSetting({ node }: { node: NodeOf<'slider'> }) {
         <Card shadow="none" border="none">
             <Stack>
                 <Stack direction="horizontal" justify="space-between">
-                    <Text variant="text-md/semibold">{title}</Text>
+                    <Text variant="body-md/semibold">{title}</Text>
                     {props.valueLabel != null && (
-                        <Text variant="text-sm/medium" color="TEXT_MUTED">
+                        <Text variant="body-sm/medium" color="TEXT_MUTED">
                             {props.valueLabel}
                         </Text>
                     )}
@@ -316,7 +316,7 @@ export function RadioSetting({
                 // Below the group's title (TableRowGroupTitle: a text-md line and its margin).
                 <SettingHighlight
                     top={
-                        theme.text['text-md/medium'].lineHeight +
+                        theme.text['body-md/medium'].lineHeight +
                         theme.space.PX_8
                     }
                 />

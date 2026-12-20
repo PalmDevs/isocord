@@ -35,7 +35,7 @@ export function VoiceInfo({
             <View>
                 <View style={styles.row}>
                     <Text
-                        variant="text-md/semibold"
+                        variant="body-md/semibold"
                         color={status.color}
                         lineClamp={1}
                     >
@@ -47,7 +47,7 @@ export function VoiceInfo({
                         color="TEXT_MUTED"
                     />
                 </View>
-                <Text variant="text-sm/medium" color="TEXT_MUTED" lineClamp={1}>
+                <Text variant="body-sm/medium" color="TEXT_MUTED" lineClamp={1}>
                     {[channelName, guildName].filter(Boolean).join(' / ')}
                 </Text>
             </View>

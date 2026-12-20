@@ -109,9 +109,9 @@ export function EmojiRow({
 /** The name between muted colons. */
 function EmojiName({ name }: { name: string }) {
     return (
-        <Text variant="text-md/medium" color="TEXT_MUTED" lineClamp={1}>
+        <Text variant="body-md/medium" color="TEXT_MUTED" lineClamp={1}>
             :
-            <Text variant="text-md/medium" color="MOBILE_TEXT_HEADING_PRIMARY">
+            <Text variant="body-md/medium" color="MOBILE_TEXT_HEADING_PRIMARY">
                 {name}
             </Text>
             :
@@ -128,11 +128,11 @@ function UploaderName({ guildId, user }: { guildId: string; user: Uploader }) {
     return (
         <View style={styles.names}>
             {nick && (
-                <Text variant="text-xs/medium" color="TEXT_MUTED" lineClamp={1}>
+                <Text variant="body-xs/medium" color="TEXT_MUTED" lineClamp={1}>
                     {nick}
                 </Text>
             )}
-            <Text variant="text-xs/medium" color="TEXT_MUTED" lineClamp={1}>
+            <Text variant="body-xs/medium" color="TEXT_MUTED" lineClamp={1}>
                 {user.username}
             </Text>
         </View>
@@ -141,7 +141,7 @@ function UploaderName({ guildId, user }: { guildId: string; user: Uploader }) {
 
 const styles = StyleSheet.create(theme => ({
     input: {
-        ...theme.text['text-md/medium'],
+        ...theme.text['body-md/medium'],
         lineHeight: undefined,
         padding: 0,
         color: theme.colors.MOBILE_TEXT_HEADING_PRIMARY,

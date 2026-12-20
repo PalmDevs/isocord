@@ -78,7 +78,7 @@ export function FilterBar({
             >
                 <Text
                     accessibilityRole="header"
-                    variant="text-sm/bold"
+                    variant="body-sm/semibold"
                     color="TEXT_MUTED"
                     style={styles.header}
                 >
@@ -157,7 +157,7 @@ function FilterChip({
                 }
             />
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color={
                     active
                         ? 'CONTROL_PRIMARY_TEXT_DEFAULT'

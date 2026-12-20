@@ -23,7 +23,7 @@ export function Badge({
                 ring && styles.ring(ring),
             ]}
         >
-            <Text variant="text-xxs/bold" color="WHITE" style={styles.text}>
+            <Text variant="footnote/semibold" color="WHITE" style={styles.text}>
                 {count > 999 ? `${Math.floor(count / 1000)}k+` : count}
             </Text>
         </View>

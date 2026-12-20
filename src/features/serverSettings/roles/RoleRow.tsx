@@ -65,7 +65,7 @@ export function RoleRow({
             label={
                 <View style={styles.label}>
                     <Text
-                        variant="text-md/semibold"
+                        variant="body-md/semibold"
                         color="INTERACTIVE_TEXT_ACTIVE"
                         lineClamp={1}
                     >

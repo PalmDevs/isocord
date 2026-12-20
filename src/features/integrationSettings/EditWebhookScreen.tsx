@@ -79,7 +79,7 @@ function UrlRow({ webhookId, token }: { webhookId: string; token: string }) {
                 label={url}
                 labelLineClamp={1}
                 trailing={
-                    <Text variant="text-sm/medium" color="TEXT_LINK">
+                    <Text variant="body-sm/medium" color="TEXT_LINK">
                         {t(
                             copied
                                 ? 'integrations.copied'

@@ -54,7 +54,7 @@ function Prompt() {
     if (!key) return null
     return (
         <View pointerEvents="none" style={styles.prompt}>
-            <Text variant="text-xs/medium" color="INTERACTIVE_TEXT_DEFAULT">
+            <Text variant="body-xs/medium" color="INTERACTIVE_TEXT_DEFAULT">
                 {t(key)}
             </Text>
         </View>

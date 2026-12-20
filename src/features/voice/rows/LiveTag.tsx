@@ -7,7 +7,7 @@ import { t } from '../../../i18n'
 export function LiveTag() {
     return (
         <View style={styles.tag}>
-            <Text variant="text-xs/bold" color="WHITE" lineClamp={1}>
+            <Text variant="body-xs/semibold" color="WHITE" lineClamp={1}>
                 {t('voice.live').toUpperCase()}
             </Text>
         </View>

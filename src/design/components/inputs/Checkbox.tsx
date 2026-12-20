@@ -33,11 +33,11 @@ export function Checkbox({
             <FormCheckbox checked={checked} />
             <View style={styles.textContainer}>
                 <View style={styles.labelContainer}>
-                    <Text variant="text-md/medium">
+                    <Text variant="body-md/medium">
                         {label}
                         {required && (
                             <Text
-                                variant="text-md/bold"
+                                variant="body-md/semibold"
                                 color="TEXT_FEEDBACK_CRITICAL"
                             >
                                 {' *'}
@@ -46,7 +46,7 @@ export function Checkbox({
                     </Text>
                 </View>
                 {description != null && (
-                    <Text variant="text-sm/normal" color="TEXT_SUBTLE">
+                    <Text variant="body-sm/normal" color="TEXT_SUBTLE">
                         {description}
                     </Text>
                 )}

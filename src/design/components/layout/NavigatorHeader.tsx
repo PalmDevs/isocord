@@ -90,7 +90,7 @@ export function NavigatorHeader({
                                 {titleIcon}
                                 <Text
                                     accessibilityRole="header"
-                                    variant="redesign/heading-18/bold"
+                                    variant="heading-sm/semibold"
                                     color="MOBILE_TEXT_HEADING_PRIMARY"
                                     lineClamp={1}
                                     style={styles.titleText}
@@ -110,7 +110,7 @@ export function NavigatorHeader({
                                 <View style={styles.subtitleRow}>
                                     {subtitleIcon}
                                     <Text
-                                        variant="text-xs/medium"
+                                        variant="body-xs/medium"
                                         color={subtitleColor}
                                         lineClamp={1}
                                         style={styles.titleText}

@@ -232,7 +232,7 @@ function SegmentedControlItem({
                 {item.icon}
                 <Animated.Text
                     numberOfLines={1}
-                    style={[styles.labelText('text-sm/semibold'), labelStyle]}
+                    style={[styles.labelText('body-sm/semibold'), labelStyle]}
                 >
                     {item.label}
                 </Animated.Text>

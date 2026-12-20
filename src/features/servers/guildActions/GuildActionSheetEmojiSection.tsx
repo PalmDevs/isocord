@@ -54,7 +54,7 @@ export function GuildActionSheetEmojiSection({ guildId }: { guildId: string }) {
                 <View style={styles.header}>
                     <Text
                         accessibilityRole="header"
-                        variant="text-md/medium"
+                        variant="body-md/medium"
                         color="TEXT_SUBTLE"
                     >
                         {t('guildActions.serverEmoji')}
@@ -68,7 +68,7 @@ export function GuildActionSheetEmojiSection({ guildId }: { guildId: string }) {
                                 color="PREMIUM_NITRO_PINK_TEXT"
                             />
                             <Text
-                                variant="text-xs/semibold"
+                                variant="body-xs/semibold"
                                 color="PREMIUM_NITRO_PINK_TEXT"
                             >
                                 {t('guildActions.useAnywhereWithNitro')}
@@ -110,7 +110,7 @@ export function GuildActionSheetEmojiSection({ guildId }: { guildId: string }) {
                         onPress={() => setExpanded(true)}
                         style={styles.cell}
                     >
-                        <Text variant="text-xs/bold" color="TEXT_SUBTLE">
+                        <Text variant="body-xs/semibold" color="TEXT_SUBTLE">
                             +{Math.min(overflow + 1, MAX_OVERFLOW_LABEL)}
                         </Text>
                     </RipplePressable>

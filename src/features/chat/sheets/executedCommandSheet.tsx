@@ -97,7 +97,7 @@ function ExecutedCommandSheet({
             {data === undefined ? (
                 <ActivityIndicator size="large" style={styles.loading} />
             ) : data === null ? (
-                <Text variant="text-md/medium" color="TEXT_MUTED">
+                <Text variant="body-md/medium" color="TEXT_MUTED">
                     {t('chat.components.failed')}
                 </Text>
             ) : (
@@ -118,7 +118,7 @@ function ExecutedCommandSheet({
                                 slash={data.type === CommandType.CHAT}
                             />
                         )}
-                        <Text variant="text-md/medium">
+                        <Text variant="body-md/medium">
                             <OptionsLine channelId={channelId} data={data} />
                         </Text>
                     </Card>
@@ -184,7 +184,7 @@ function Title({
     const hooks: Record<string, ReactNode> = {
         user: (
             <Text
-                variant="text-md/semibold"
+                variant="body-md/semibold"
                 color="MOBILE_TEXT_HEADING_PRIMARY"
             >
                 {name}
@@ -192,7 +192,7 @@ function Title({
         ),
         command: (
             <Text
-                variant="text-md/semibold"
+                variant="body-md/semibold"
                 color="MOBILE_TEXT_HEADING_PRIMARY"
             >
                 {slash ? `/${data.name}` : data.name}
@@ -200,7 +200,7 @@ function Title({
         ),
         application: (
             <Text
-                variant="text-md/semibold"
+                variant="body-md/semibold"
                 color="MOBILE_TEXT_HEADING_PRIMARY"
             >
                 <Avatar user={application} size={APPLICATION_AVATAR_SIZE} />{' '}
@@ -211,7 +211,7 @@ function Title({
     // The template's placeholders, in order, between its text.
     const parts = t('commands.executed').split(/\{(\w+)\}/)
     return (
-        <Text variant="text-md/semibold" color="MOBILE_TEXT_HEADING_PRIMARY">
+        <Text variant="body-md/semibold" color="MOBILE_TEXT_HEADING_PRIMARY">
             {parts.map((part, index) =>
                 index % 2 === 1 ? <Text key={part}>{hooks[part]}</Text> : part,
             )}

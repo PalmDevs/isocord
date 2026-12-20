@@ -30,7 +30,7 @@ export function FriendsList({
             ListHeaderComponent={header}
             ListEmptyComponent={
                 <Text
-                    variant="text-md/medium"
+                    variant="body-md/medium"
                     color="TEXT_MUTED"
                     style={styles.empty}
                 >

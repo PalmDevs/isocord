@@ -91,7 +91,7 @@ function MemberRow({ voice }: { voice: VoiceState }) {
             }
             label={
                 <Text
-                    variant="text-md/semibold"
+                    variant="body-md/semibold"
                     color="TEXT_DEFAULT"
                     lineClamp={1}
                 >

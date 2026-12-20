@@ -81,7 +81,7 @@ function useCanStreamWithPreset(): (preset: number) => boolean {
 function NitroLabel({ label }: { label: string }) {
     return (
         <View style={styles.highQualityLabel}>
-            <Text variant="text-md/semibold" color="TEXT_STRONG">
+            <Text variant="body-md/semibold" color="TEXT_STRONG">
                 {label}
             </Text>
             <Icon name="NitroWheelIcon" size="xs" />

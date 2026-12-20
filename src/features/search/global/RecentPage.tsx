@@ -173,7 +173,7 @@ function RecentList({
             onPress={onPress}
             hitSlop={8}
         >
-            <Text variant="text-sm/semibold" color="TEXT_BRAND">
+            <Text variant="body-sm/semibold" color="TEXT_BRAND">
                 {label}
             </Text>
         </RipplePressable>

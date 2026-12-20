@@ -150,7 +150,7 @@ function RestrictionConfirmationSheet({
                         />
                     </View>
                     <Text
-                        variant="heading-xl/bold"
+                        variant="heading-xl/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                         accessibilityRole="header"
                         style={styles.centered}
@@ -158,7 +158,7 @@ function RestrictionConfirmationSheet({
                         {t(copy.title, { username: name })}
                     </Text>
                     <Text
-                        variant="heading-md/medium"
+                        variant="heading-xs/medium"
                         color="TEXT_DEFAULT"
                         style={styles.centered}
                     >
@@ -232,7 +232,7 @@ function InsteadRow({
                             t('safety.block.ignoreInsteadDetail')
                         ) : (
                             <Text
-                                variant="text-xs/medium"
+                                variant="body-xs/medium"
                                 color="TEXT_FEEDBACK_CRITICAL"
                             >
                                 {t('safety.ignore.blockInsteadDetail')}

@@ -48,7 +48,7 @@ export function ProfileStatusBubble({ userId }: { userId: string }) {
                 )}
                 {text ? (
                     <Text
-                        variant="text-md/medium"
+                        variant="body-md/medium"
                         color="TEXT_DEFAULT"
                         lineClamp={STATUS_LINES}
                         style={styles.text}
@@ -61,7 +61,7 @@ export function ProfileStatusBubble({ userId }: { userId: string }) {
             <View style={styles.status}>
                 <Icon name="CirclePlusIcon" size="xs" color="TEXT_SUBTLE" />
                 <Text
-                    variant="text-md/normal"
+                    variant="body-md/normal"
                     color="TEXT_SUBTLE"
                     lineClamp={STATUS_LINES}
                     style={styles.placeholder}

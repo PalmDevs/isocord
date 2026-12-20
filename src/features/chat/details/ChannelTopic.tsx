@@ -69,7 +69,7 @@ function useTopicSpans(
 }
 
 /**
- * ChannelDetailsTopic: the topic's markdown in heading-sm/normal, three lines of it until tapped, then springing open
+ * ChannelDetailsTopic: the topic's markdown in heading-xs/medium, three lines of it until tapped, then springing open
  * to its full height. Like the reference, a hidden unclamped copy measures that height. The native text has no
  * height until it reports one: `onReady` fires once both are known.
  */
@@ -98,7 +98,7 @@ export function ChannelTopic({
     const [folded, setFolded] = useState(true)
     const [clampedHeight, setClampedHeight] = useState<number>()
     const [fullHeight, setFullHeight] = useState<number>()
-    const variant = theme.text['heading-sm/normal']
+    const variant = theme.text['heading-xs/medium']
     const truncated =
         clampedHeight !== undefined &&
         fullHeight !== undefined &&

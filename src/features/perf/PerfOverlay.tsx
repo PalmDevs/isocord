@@ -57,13 +57,13 @@ function Stats() {
     return (
         <View style={styles.overlay} pointerEvents="none">
             <Text
-                variant="text-xxs/semibold"
+                variant="footnote/semibold"
                 color="TEXT_STRONG"
                 tabularNumbers
             >
                 {`JS ${jsFps}  UI ${uiFps}  jank ${jank}  worst ${worstMs}ms`}
             </Text>
-            <Text variant="text-xxs/semibold" color="TEXT_MUTED" tabularNumbers>
+            <Text variant="footnote/semibold" color="TEXT_MUTED" tabularNumbers>
                 {`heap JS/Java/native ${heap} MB`}
             </Text>
         </View>

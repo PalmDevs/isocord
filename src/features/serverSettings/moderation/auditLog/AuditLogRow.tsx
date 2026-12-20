@@ -89,11 +89,11 @@ export function AuditLogRow({
                 <ActionIcon action={entry.action_type} />
                 {actor && <Avatar user={actor} size={AVATAR_SIZE} />}
                 <View style={styles.title}>
-                    <Text variant="text-md/medium" color="TEXT_DEFAULT">
+                    <Text variant="body-md/medium" color="TEXT_DEFAULT">
                         {spans.map((span, index) =>
                             span.bold ? (
                                 // biome-ignore lint/suspicious/noArrayIndexKey: the spans of a fixed message
-                                <Text key={index} variant="text-md/semibold">
+                                <Text key={index} variant="body-md/semibold">
                                     {span.text}
                                 </Text>
                             ) : (
@@ -101,7 +101,7 @@ export function AuditLogRow({
                             ),
                         )}
                     </Text>
-                    <Text variant="text-xs/medium" color="TEXT_MUTED">
+                    <Text variant="body-xs/medium" color="TEXT_MUTED">
                         {calendarTimestamp(
                             new Date(snowflakeTimestamp(entry.id)),
                         )}

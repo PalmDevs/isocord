@@ -178,7 +178,7 @@ export function NotificationsTab() {
         <View style={styles.container}>
             <View style={styles.header}>
                 <Text
-                    variant="heading-xl/bold"
+                    variant="heading-xl/semibold"
                     color="MOBILE_TEXT_HEADING_PRIMARY"
                 >
                     {t('notifications.title')}
@@ -188,12 +188,12 @@ export function NotificationsTab() {
             {empty ? (
                 <View style={styles.empty}>
                     <Icon name="BellIcon" size="lg" color="ICON_MUTED" />
-                    <Text variant="heading-md/semibold" color="TEXT_DEFAULT">
+                    <Text variant="heading-xs/semibold" color="TEXT_DEFAULT">
                         {error ? t('error.generic') : t('notifications.empty')}
                     </Text>
                     {!error && (
                         <Text
-                            variant="text-sm/medium"
+                            variant="body-sm/medium"
                             color="TEXT_MUTED"
                             style={styles.body}
                         >
@@ -204,7 +204,7 @@ export function NotificationsTab() {
             ) : (
                 <>
                     <Text
-                        variant="text-sm/semibold"
+                        variant="body-sm/semibold"
                         color="TEXT_MUTED"
                         accessibilityRole="header"
                         style={styles.section}

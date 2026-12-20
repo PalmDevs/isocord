@@ -102,7 +102,7 @@ export function Login({ navigation }: AuthScreenProps<'login'>) {
                 </View>
                 {/* TODO: Password reset is not implemented yet. */}
                 {/* <View style={styles.link}>
-                    <Text variant="text-xs/medium" color="TEXT_LINK">
+                    <Text variant="body-xs/medium" color="TEXT_LINK">
                         {t('auth.login.forgotPassword')}
                     </Text>
                 </View> */}

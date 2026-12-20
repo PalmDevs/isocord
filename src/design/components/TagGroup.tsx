@@ -37,9 +37,9 @@ export interface TagGroupProps {
 const DISABLED_OPACITY = 0.4
 
 const TEXT_VARIANTS: Record<TagSize, TextVariant> = {
-    xs: 'text-xs/medium',
-    sm: 'text-sm/medium',
-    md: 'text-md/medium',
+    xs: 'body-xs/medium',
+    sm: 'body-sm/medium',
+    md: 'body-md/medium',
 }
 
 export function TagGroup({

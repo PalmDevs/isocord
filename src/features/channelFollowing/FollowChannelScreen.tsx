@@ -43,7 +43,7 @@ function Intro() {
                 {t('followChannel.title')}
             </Text>
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_MUTED"
                 style={styles.centred}
             >
@@ -142,7 +142,7 @@ export function FollowChannelScreen() {
             <View style={styles.footer}>
                 {error && (
                     <Text
-                        variant="text-sm/medium"
+                        variant="body-sm/medium"
                         color="TEXT_FEEDBACK_CRITICAL"
                     >
                         {error}

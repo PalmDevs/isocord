@@ -76,7 +76,7 @@ export function Coachmark({
                         {title != null && (
                             <Text
                                 accessibilityRole="header"
-                                variant="text-md/semibold"
+                                variant="body-md/semibold"
                                 color="MOBILE_TEXT_HEADING_PRIMARY"
                                 style={styles.text}
                             >
@@ -84,7 +84,7 @@ export function Coachmark({
                             </Text>
                         )}
                         <Text
-                            variant="text-sm/medium"
+                            variant="body-sm/medium"
                             color="TEXT_SUBTLE"
                             style={styles.text}
                         >

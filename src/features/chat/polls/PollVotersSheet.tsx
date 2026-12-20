@@ -45,7 +45,7 @@ export function openPollVoters(
 /** PollEmoji: a custom emoji's image, or the Unicode character. */
 function AnswerEmoji({ emoji }: { emoji: Answer['poll_media']['emoji'] }) {
     if (emoji?.id) return <Emoji emoji={emoji} style={styles.emoji} />
-    if (emoji?.name) return <Text variant="text-md/medium">{emoji.name}</Text>
+    if (emoji?.name) return <Text variant="body-md/medium">{emoji.name}</Text>
     return null
 }
 
@@ -69,7 +69,7 @@ function AnswerTab({
             <AnswerEmoji emoji={answer.poll_media.emoji} />
             {answer.poll_media.text ? (
                 <Text
-                    variant="text-md/semibold"
+                    variant="body-md/semibold"
                     color={
                         selected
                             ? 'INTERACTIVE_TEXT_ACTIVE'
@@ -170,7 +170,7 @@ function PollVotersSheet({
                 </ScrollView>
             }
         >
-            <Text variant="heading-md/bold" style={styles.title}>
+            <Text variant="heading-xs/semibold" style={styles.title}>
                 {t(
                     count === 1
                         ? 'chat.poll.votersTitleOne'
@@ -183,7 +183,7 @@ function PollVotersSheet({
                 <MemberPlaceholderRows count={PLACEHOLDER_COUNT} />
             ) : voters === null ? (
                 <Text
-                    variant="text-md/medium"
+                    variant="body-md/medium"
                     color="TEXT_MUTED"
                     style={styles.center}
                 >
@@ -191,11 +191,11 @@ function PollVotersSheet({
                 </Text>
             ) : voters.length === 0 ? (
                 <View style={styles.empty}>
-                    <Text variant="heading-md/bold" style={styles.center}>
+                    <Text variant="heading-xs/semibold" style={styles.center}>
                         {t('chat.poll.votersEmptyTitle')}
                     </Text>
                     <Text
-                        variant="text-sm/medium"
+                        variant="body-sm/medium"
                         color="TEXT_MUTED"
                         style={styles.center}
                     >

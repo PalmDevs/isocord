@@ -28,7 +28,7 @@ function CommunityPill({ discoverable }: { discoverable: boolean }) {
             style={styles.pill}
         >
             <Icon name={icon} size="xxs" color="TEXT_DEFAULT" />
-            <Text variant="text-xs/medium" color="TEXT_DEFAULT">
+            <Text variant="body-xs/medium" color="TEXT_DEFAULT">
                 {t('guildActions.communityServer')}
             </Text>
         </RipplePressable>
@@ -55,7 +55,7 @@ function BoostPill({ count, tier }: { count: number; tier: number }) {
                 size="xxs"
                 color="PREMIUM_NITRO_PINK_TEXT"
             />
-            <Text variant="text-xs/medium" color="TEXT_DEFAULT">
+            <Text variant="body-xs/medium" color="TEXT_DEFAULT">
                 {label}
             </Text>
         </View>
@@ -86,7 +86,7 @@ export function MemberCount({
                     online ? styles.onlineDot : styles.totalDot,
                 ]}
             />
-            <Text variant="text-sm/medium" color="TEXT_MUTED" lineClamp={1}>
+            <Text variant="body-sm/medium" color="TEXT_MUTED" lineClamp={1}>
                 {label}
             </Text>
         </View>

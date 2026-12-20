@@ -55,10 +55,10 @@ function IconPicker({
 function Guidelines() {
     const [before, after] = t('createServer.guidelines').split('{link}')
     return (
-        <Text variant="text-xs/medium" color="TEXT_MUTED">
+        <Text variant="body-xs/medium" color="TEXT_MUTED">
             {before}
             <Text
-                variant="text-xs/medium"
+                variant="body-xs/medium"
                 color="TEXT_LINK"
                 accessibilityRole="link"
                 onPress={() => void openLink(GUIDELINES_URL)}

@@ -28,7 +28,7 @@ export function GuildIcon({
             <View style={styles.fallback(size, radius)}>
                 <Text
                     variant={
-                        size >= 40 ? 'text-md/semibold' : 'text-xxs/semibold'
+                        size >= 40 ? 'body-md/semibold' : 'footnote/semibold'
                     }
                     color="TEXT_DEFAULT"
                     lineClamp={1}

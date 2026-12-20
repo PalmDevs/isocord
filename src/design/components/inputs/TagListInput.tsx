@@ -209,7 +209,7 @@ function TagChip({
             <View style={styles.tagText}>
                 {typeof tag.text === 'string' ? (
                     <Text
-                        variant="text-sm/medium"
+                        variant="body-sm/medium"
                         lineClamp={1}
                         color={selected ? 'TEXT_STRONG' : 'TEXT_DEFAULT'}
                     >
@@ -304,7 +304,7 @@ const styles = StyleSheet.create(theme => ({
     tagText: { flexShrink: 1 },
     remove: { padding: 1 },
     input: {
-        ...theme.text['text-sm/medium'],
+        ...theme.text['body-sm/medium'],
         lineHeight: undefined,
         flex: 1,
         minHeight: theme.space.PX_24,

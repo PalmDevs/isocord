@@ -44,19 +44,19 @@ function EmojiInfoSheet({ emoji }: { emoji: EmojiInfo }) {
                         style={styles.emoji}
                     />
                 ) : (
-                    <Text variant="text-md/medium" style={styles.surrogate}>
+                    <Text variant="body-md/medium" style={styles.surrogate}>
                         {custom ? '' : emoji.text}
                     </Text>
                 )}
                 <View style={styles.description}>
                     <Text
-                        variant="text-md/bold"
+                        variant="body-md/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                     >
                         {title}
                     </Text>
                     {custom ? null : (
-                        <Text variant="text-sm/medium">
+                        <Text variant="body-sm/medium">
                             {t('chat.emojiInfo.standard')}
                         </Text>
                     )}
@@ -81,13 +81,13 @@ function EmojiSource({ emojiId }: { emojiId: string }) {
     return (
         <View>
             <View style={styles.divider} />
-            <Text variant="text-sm/medium" color="TEXT_MUTED">
+            <Text variant="body-sm/medium" color="TEXT_MUTED">
                 {t('chat.emojiInfo.from')}
             </Text>
             <View style={styles.guild}>
                 <GuildIcon guild={guild} size={40} />
                 <Text
-                    variant="text-md/semibold"
+                    variant="body-md/semibold"
                     color="MOBILE_TEXT_HEADING_PRIMARY"
                     lineClamp={1}
                     style={styles.description}

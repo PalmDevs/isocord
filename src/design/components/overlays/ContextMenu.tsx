@@ -208,7 +208,7 @@ export function ContextMenuPanel({
                     <View style={styles.titleRow}>
                         <Text
                             accessibilityRole="header"
-                            variant="text-md/bold"
+                            variant="body-md/semibold"
                             color="MOBILE_TEXT_HEADING_PRIMARY"
                         >
                             {title}
@@ -224,7 +224,7 @@ export function ContextMenuPanel({
                         {item.heading != null && (
                             <View style={styles.headingRow}>
                                 <Text
-                                    variant="text-xs/semibold"
+                                    variant="body-xs/semibold"
                                     color="TEXT_MUTED"
                                     lineClamp={1}
                                 >
@@ -342,12 +342,12 @@ function ContextMenuItem({
             {item.icon && <Icon name={item.icon} size="sm" color={color} />}
             {item.leading}
             <View style={styles.label}>
-                <Text variant="text-md/medium" color={color} lineClamp={1}>
+                <Text variant="body-md/medium" color={color} lineClamp={1}>
                     {item.label}
                 </Text>
                 {item.description != null && (
                     <Text
-                        variant="text-sm/medium"
+                        variant="body-sm/medium"
                         color="TEXT_MUTED"
                         lineClamp={2}
                     >

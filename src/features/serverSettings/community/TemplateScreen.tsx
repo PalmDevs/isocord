@@ -219,7 +219,7 @@ function Template({ guildId }: { guildId: string }) {
     return (
         <SettingsScaffold title={t('serverSettings.template')}>
             {/* GuildSettingsModalTemplate's intro, above the form. */}
-            <Text variant="text-sm/medium" color="TEXT_SUBTLE">
+            <Text variant="body-sm/medium" color="TEXT_SUBTLE">
                 {t('serverSettings.community.templateIntro')}
             </Text>
             {template === undefined ? (

@@ -8,8 +8,8 @@ export function ForumNewTag() {
     return (
         <View style={styles.tag}>
             <Text
-                variant="text-xs/bold"
-                color="BADGE_TEXT_BRAND"
+                variant="body-xs/semibold"
+                color="BADGE_PRIMARY_TEXT"
                 style={styles.text}
             >
                 {t('forum.new')}
@@ -24,7 +24,7 @@ const styles = StyleSheet.create(theme => ({
         paddingVertical: 1,
         paddingHorizontal: theme.space.PX_4,
         borderRadius: theme.radii.round,
-        backgroundColor: theme.colors.BADGE_BACKGROUND_BRAND,
+        backgroundColor: theme.colors.BADGE_PRIMARY_BACKGROUND,
     },
     text: { textTransform: 'uppercase' },
 }))

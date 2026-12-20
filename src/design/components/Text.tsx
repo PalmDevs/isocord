@@ -17,7 +17,7 @@ export interface TextProps extends NativeTextProps {
 }
 
 export function Text({
-    variant = 'text-md/normal',
+    variant = 'body-md/normal',
     color = 'TEXT_DEFAULT',
     lineClamp,
     tabularNumbers = false,

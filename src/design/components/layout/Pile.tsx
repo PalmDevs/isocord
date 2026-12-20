@@ -94,12 +94,12 @@ export interface AvatarPileProps extends Omit<PileProps, 'children' | 'size'> {
 }
 
 const OVERFLOW_VARIANTS: [number, TextVariant][] = [
-    [64, 'text-lg/semibold'],
-    [48, 'text-md/semibold'],
-    [40, 'text-md/semibold'],
-    [30, 'text-sm/semibold'],
-    [24, 'text-xs/semibold'],
-    [16, 'text-xxs/semibold'],
+    [64, 'body-lg/semibold'],
+    [48, 'body-md/semibold'],
+    [40, 'body-md/semibold'],
+    [30, 'body-sm/semibold'],
+    [24, 'body-xs/semibold'],
+    [16, 'footnote/semibold'],
 ]
 
 /** Grey "+N" bubble that closes a pile (PileOverflow). */
@@ -114,7 +114,7 @@ export function PileOverflow({
 }) {
     const variant =
         OVERFLOW_VARIANTS.find(([step]) => size >= step)?.[1] ??
-        'text-xxs/semibold'
+        'footnote/semibold'
     return (
         <View style={styles.overflow(size, borderRadius)}>
             <Text variant={variant} lineClamp={1} maxFontSizeMultiplier={2}>

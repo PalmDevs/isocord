@@ -133,7 +133,7 @@ function EmojiGlyph({ emoji }: { emoji: ReactionEmoji }) {
         return <Emoji emoji={emoji} style={[styles.emoji, styles.emojiImage]} />
     }
     return (
-        <Text variant="text-md/medium" style={[styles.emoji, styles.emojiText]}>
+        <Text variant="body-md/medium" style={[styles.emoji, styles.emojiText]}>
             {emoji.name}
         </Text>
     )
@@ -162,7 +162,7 @@ function ReactionTabButton({
         >
             <EmojiGlyph emoji={tab.emoji} />
             <Text
-                variant="text-md/bold"
+                variant="body-md/semibold"
                 color={
                     selected
                         ? 'INTERACTIVE_TEXT_ACTIVE'
@@ -180,11 +180,11 @@ function ReactionsEmpty() {
     return (
         <BottomSheet>
             <View style={styles.empty}>
-                <Text variant="heading-md/bold" style={styles.center}>
+                <Text variant="heading-xs/semibold" style={styles.center}>
                     {t('chat.reactions.emptyTitle')}
                 </Text>
                 <Text
-                    variant="text-sm/medium"
+                    variant="body-sm/medium"
                     color="TEXT_MUTED"
                     style={styles.center}
                 >
@@ -357,7 +357,7 @@ function ReactionsSheet({
                         ))}
                     </ScrollView>
                     <View style={styles.name}>
-                        <Text variant="eyebrow" color="TEXT_DEFAULT">
+                        <Text variant="heading-xs/medium" color="TEXT_DEFAULT">
                             {reactionEmojiName(selected.emoji)}
                         </Text>
                     </View>
@@ -400,7 +400,7 @@ function ReactionsSheet({
                                 ListFooterComponent={
                                     list.failed ? (
                                         <Text
-                                            variant="text-md/medium"
+                                            variant="body-md/medium"
                                             color="TEXT_MUTED"
                                             style={styles.failed}
                                         >

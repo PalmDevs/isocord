@@ -52,19 +52,19 @@ export function EmojiHeader({
     ]
     return (
         <View style={styles.header}>
-            <Text variant="text-sm/medium" color="TEXT_MUTED">
+            <Text variant="body-sm/medium" color="TEXT_MUTED">
                 {t('serverSettings.expression.emojiDescription', {
                     count: emojiSlots(guild.premiumTier ?? 0, guild.features),
                 })}
             </Text>
-            <Text variant="text-xs/bold" color="TEXT_MUTED">
+            <Text variant="body-xs/semibold" color="TEXT_MUTED">
                 {t('serverSettings.expression.requirements')}
             </Text>
             <View style={styles.list}>
                 {requirements.map(text => (
                     <Text
                         key={text}
-                        variant="text-xs/medium"
+                        variant="body-xs/medium"
                         color="TEXT_MUTED"
                     >
                         {`• ${text}`}

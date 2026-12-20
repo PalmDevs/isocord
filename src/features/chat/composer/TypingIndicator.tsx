@@ -129,8 +129,8 @@ export function TypingIndicator({
                                 <TypingText
                                     channelId={channelId}
                                     userIds={shownIds}
-                                    variant="text-xs/medium"
-                                    boldVariant="text-xs/bold"
+                                    variant="body-xs/medium"
+                                    boldVariant="body-xs/semibold"
                                     color="INTERACTIVE_TEXT_DEFAULT"
                                 />
                             </>
@@ -211,7 +211,7 @@ function SlowmodeIndicator({
         >
             {text !== null && (
                 <Text
-                    variant="text-xs/medium"
+                    variant="body-xs/medium"
                     color="INTERACTIVE_TEXT_DEFAULT"
                     lineClamp={1}
                     tabularNumbers

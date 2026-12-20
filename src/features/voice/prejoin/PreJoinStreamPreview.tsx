@@ -53,7 +53,7 @@ function StreamPreview({
             {ownElsewhere ? (
                 <View style={styles.ownNotice}>
                     <Text
-                        variant="text-sm/semibold"
+                        variant="body-sm/semibold"
                         color="TEXT_OVERLAY_LIGHT"
                         style={styles.ownText}
                     >
@@ -94,7 +94,7 @@ export function PreJoinStreamPreview({
     return (
         <View style={styles.wrapper}>
             <Text
-                variant="text-sm/semibold"
+                variant="body-sm/semibold"
                 color="TEXT_DEFAULT"
                 style={styles.title}
             >

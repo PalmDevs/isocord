@@ -28,7 +28,7 @@ export function ErrorScreen({ text }: { text: string }) {
     return (
         <View style={styles.error} accessibilityLiveRegion="polite">
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_MUTED"
                 style={styles.errorText}
             >
@@ -50,7 +50,7 @@ function HistoricalIndexingHeader() {
     const documentsIndexed = useSearchResults(state => state.documentsIndexed)
     return (
         <Card variant="primary" border="subtle" style={styles.indexingHeader}>
-            <Text variant="heading-sm/normal" color="INTERACTIVE_TEXT_DEFAULT">
+            <Text variant="heading-xs/medium" color="INTERACTIVE_TEXT_DEFAULT">
                 {t(
                     documentsIndexed === 0
                         ? 'search.historicalIndexing.zero'

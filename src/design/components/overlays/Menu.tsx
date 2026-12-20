@@ -89,7 +89,7 @@ export function MenuItem({
                 icon
             )}
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color={color}
                 lineClamp={1}
                 style={styles.label}

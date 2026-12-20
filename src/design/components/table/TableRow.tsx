@@ -119,7 +119,7 @@ export function TableRowInner({
                             subLabel
                         ) : (
                             <Text
-                                variant="text-xs/medium"
+                                variant="body-xs/medium"
                                 color={
                                     variant === 'danger'
                                         ? 'TEXT_FEEDBACK_CRITICAL'
@@ -298,7 +298,7 @@ export function TableRowArrow() {
 /** Muted trailing value, e.g. the current setting. Placed in a row's `trailing` slot. */
 export function TableRowTrailingText({ text }: { text: string }) {
     return (
-        <Text variant="text-sm/medium" color="TEXT_MUTED" lineClamp={1}>
+        <Text variant="body-sm/medium" color="TEXT_MUTED" lineClamp={1}>
             {text}
         </Text>
     )

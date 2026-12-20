@@ -58,8 +58,8 @@ export function ChannelRow({
                             <Text
                                 variant={
                                     category
-                                        ? 'text-md/semibold'
-                                        : 'text-md/medium'
+                                        ? 'body-md/semibold'
+                                        : 'body-md/medium'
                                 }
                                 color={
                                     category

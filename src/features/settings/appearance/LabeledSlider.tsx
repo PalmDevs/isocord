@@ -28,8 +28,8 @@ export function LabeledSlider({
                 justify="space-between"
                 style={styles.header}
             >
-                <Text variant="text-md/semibold">{label}</Text>
-                <Text variant="text-sm/medium" color="TEXT_MUTED">
+                <Text variant="body-md/semibold">{label}</Text>
+                <Text variant="body-sm/medium" color="TEXT_MUTED">
                     {valueLabel}
                 </Text>
             </Stack>

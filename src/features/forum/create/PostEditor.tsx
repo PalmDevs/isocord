@@ -40,14 +40,14 @@ function AuthorLine({ forum }: { forum: Channel }) {
     return (
         <View style={styles.author}>
             <Text
-                variant="text-md/semibold"
+                variant="body-md/semibold"
                 color="MOBILE_TEXT_HEADING_PRIMARY"
                 lineClamp={1}
                 style={styles.name}
             >
                 {displayName(user, nick)}
             </Text>
-            <Text variant="text-xs/medium" color="TEXT_DEFAULT" lineClamp={1}>
+            <Text variant="body-xs/medium" color="TEXT_DEFAULT" lineClamp={1}>
                 {t('forum.create.toChannel', { channelName: forum.name ?? '' })}
             </Text>
         </View>

@@ -89,7 +89,7 @@ function Entry({
 function NoLogs({ failed }: { failed: boolean }) {
     return (
         <View style={styles.empty}>
-            <Text variant="heading-md/semibold" color="TEXT_STRONG">
+            <Text variant="heading-xs/semibold" color="TEXT_STRONG">
                 {t(
                     failed
                         ? 'serverSettings.auditLog.errorTitle'
@@ -97,7 +97,7 @@ function NoLogs({ failed }: { failed: boolean }) {
                 )}
             </Text>
             <Text
-                variant="text-sm/medium"
+                variant="body-sm/medium"
                 color="TEXT_MUTED"
                 style={styles.emptyBody}
             >

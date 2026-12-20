@@ -75,7 +75,7 @@ function CardFooter({
             <View style={styles.cardLine}>
                 <Avatar user={message.author} size={16} />
                 <Text
-                    variant="text-xs/medium"
+                    variant="body-xs/medium"
                     color="INTERACTIVE_TEXT_DEFAULT"
                     lineClamp={1}
                     style={styles.cardLineText}
@@ -91,7 +91,7 @@ function CardFooter({
                         color="INTERACTIVE_TEXT_DEFAULT"
                     />
                     <Text
-                        variant="text-xs/medium"
+                        variant="body-xs/medium"
                         color="INTERACTIVE_TEXT_DEFAULT"
                         lineClamp={1}
                         style={styles.cardLineText}
@@ -108,7 +108,7 @@ function CardFooter({
                         size={16}
                     />
                     <Text
-                        variant="text-xs/medium"
+                        variant="body-xs/medium"
                         color="INTERACTIVE_TEXT_DEFAULT"
                         lineClamp={1}
                         style={styles.cardLineText}
@@ -124,7 +124,7 @@ function CardFooter({
                         color="INTERACTIVE_TEXT_DEFAULT"
                     />
                     <Text
-                        variant="text-xs/medium"
+                        variant="body-xs/medium"
                         color="INTERACTIVE_TEXT_DEFAULT"
                         lineClamp={1}
                         style={styles.cardLineText}
@@ -246,7 +246,7 @@ export const FileCard = memo(function FileCard({
                 />
                 <View style={styles.cardContent}>
                     <Text
-                        variant="text-md/semibold"
+                        variant="body-md/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                         lineClamp={1}
                     >
@@ -254,7 +254,7 @@ export const FileCard = memo(function FileCard({
                     </Text>
                     {attachment.size > 0 && (
                         <Text
-                            variant="text-sm/normal"
+                            variant="body-sm/normal"
                             color="TEXT_DEFAULT"
                             lineClamp={1}
                         >
@@ -313,7 +313,7 @@ export const LinkCard = memo(function LinkCard({
                 />
                 <View style={styles.cardContent}>
                     <Text
-                        variant="text-md/semibold"
+                        variant="body-md/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                         lineClamp={1}
                     >
@@ -321,7 +321,7 @@ export const LinkCard = memo(function LinkCard({
                     </Text>
                     {url ? (
                         <Text
-                            variant="text-xs/normal"
+                            variant="body-xs/normal"
                             color="TEXT_LINK"
                             lineClamp={1}
                         >
@@ -329,7 +329,7 @@ export const LinkCard = memo(function LinkCard({
                         </Text>
                     ) : (
                         <Text
-                            variant="text-xs/normal"
+                            variant="body-xs/normal"
                             color="INTERACTIVE_TEXT_DEFAULT"
                             lineClamp={1}
                             style={styles.tapToSee}

@@ -121,12 +121,12 @@ function showAltText(description: string) {
         'media-viewer-alt-text',
         <BottomSheet
             header={
-                <Text variant="heading-lg/bold" style={styles.altTitle}>
+                <Text variant="heading-lg/semibold" style={styles.altTitle}>
                     {t('mediaViewer.altTextTitle')}
                 </Text>
             }
         >
-            <Text variant="text-md/normal" style={styles.altText}>
+            <Text variant="body-md/normal" style={styles.altText}>
                 {description}
             </Text>
         </BottomSheet>,

@@ -154,14 +154,14 @@ function OverrideForm({
                             subLabel={
                                 <>
                                     <Text
-                                        variant="text-xs/medium"
+                                        variant="body-xs/medium"
                                         color="TEXT_SUBTLE"
                                     >
                                         {description}
                                     </Text>
                                     {reason && (
                                         <Text
-                                            variant="text-xs/medium"
+                                            variant="body-xs/medium"
                                             color="TEXT_FEEDBACK_CRITICAL"
                                         >
                                             {reason}

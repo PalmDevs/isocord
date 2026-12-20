@@ -48,15 +48,15 @@ function LogRow({ entry }: { entry: LogEntry }) {
     return (
         <View style={styles.log}>
             <Text
-                variant="text-xs/normal"
+                variant="body-xs/normal"
                 color="TEXT_MUTED"
                 style={styles.code}
             >
                 {new Date(entry.time).toISOString()}
             </Text>
-            <Text variant="text-sm/normal" style={styles.code} selectable>
+            <Text variant="body-sm/normal" style={styles.code} selectable>
                 <Text
-                    variant="text-sm/normal"
+                    variant="body-sm/normal"
                     color={CATEGORY_COLORS[entry.level]}
                     style={styles.code}
                 >
@@ -206,5 +206,5 @@ const styles = StyleSheet.create((theme, runtime) => ({
     },
     log: { paddingBottom: theme.space.PX_16 },
     // Fonts.CODE_BOLD in the reference.
-    code: { fontFamily: theme.text.code.fontFamily },
+    code: { fontFamily: theme.text['mono-md/bold'].fontFamily },
 }))

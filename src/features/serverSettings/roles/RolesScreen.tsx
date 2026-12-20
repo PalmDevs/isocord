@@ -133,7 +133,7 @@ function RolesHeader({
     return (
         <View style={styles.header}>
             <View style={styles.padded}>
-                <Text variant="text-sm/medium" color="TEXT_MUTED">
+                <Text variant="body-sm/medium" color="TEXT_MUTED">
                     {t('serverSettings.roles.description')}
                 </Text>
             </View>
@@ -151,7 +151,7 @@ function RolesHeader({
                         numRoles: count,
                     })}
                 />
-                <Text variant="text-sm/medium" color="TEXT_MUTED">
+                <Text variant="body-sm/medium" color="TEXT_MUTED">
                     {t('serverSettings.roles.intro')}
                 </Text>
             </View>

@@ -113,7 +113,7 @@ export function StickerFormScreen() {
             )}
             {stickerId === undefined && (
                 <Text
-                    variant="text-sm/medium"
+                    variant="body-sm/medium"
                     color={tooBig ? 'TEXT_FEEDBACK_CRITICAL' : 'TEXT_MUTED'}
                 >
                     {t('serverSettings.expression.stickerFileHint', {

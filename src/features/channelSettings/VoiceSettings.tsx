@@ -91,13 +91,13 @@ function SliderSetting({
             <Card border="none">
                 <View style={styles.header}>
                     <Text
-                        variant="text-md/semibold"
+                        variant="body-md/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                         style={styles.title}
                     >
                         {title}
                     </Text>
-                    <Text variant="text-md/medium" color="TEXT_MUTED">
+                    <Text variant="body-md/medium" color="TEXT_MUTED">
                         {valueLabel}
                     </Text>
                 </View>
