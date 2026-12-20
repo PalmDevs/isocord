@@ -259,20 +259,23 @@ function SelectSheetHeader({
                 }
             />
             {searchable && (
-                <TagListInput
-                    tags={selected.map(pick => ({
-                        id: `${pick.kind}${pick.value}`,
-                        text: pick.label,
-                        icon: <OptionIcon option={pick} />,
-                    }))}
-                    onRemove={index =>
-                        selection.setSelected(
-                            selected.filter((_, at) => at !== index),
-                        )
-                    }
-                    onChangeText={onQueryChange}
-                    icon="MagnifyingGlassIcon"
-                />
+                <View style={styles.searchContainer}>
+                    <TagListInput
+                        placeholder={t('search.bar.placeholder')}
+                        tags={selected.map(pick => ({
+                            id: `${pick.kind}${pick.value}`,
+                            text: pick.label,
+                            icon: <OptionIcon option={pick} />,
+                        }))}
+                        onRemove={index =>
+                            selection.setSelected(
+                                selected.filter((_, at) => at !== index),
+                            )
+                        }
+                        onChangeText={onQueryChange}
+                        icon="MagnifyingGlassIcon"
+                    />
+                </View>
             )}
         </View>
     )
@@ -284,6 +287,9 @@ const styles = StyleSheet.create(theme => ({
         width: OPTION_ICON_SIZE,
         height: OPTION_ICON_SIZE,
         borderRadius: theme.radii.xs,
+    },
+    searchContainer: {
+        paddingHorizontal: theme.space.PX_16,
     },
     round: { borderRadius: theme.radii.round },
 }))
