@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -40,7 +41,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import me.palmdevs.isocord.R
 import me.palmdevs.isocord.chat.chatPress
 import me.palmdevs.isocord.chat.list.LocalChatActions
 import me.palmdevs.isocord.chat.list.LocalChatFonts
@@ -160,38 +160,44 @@ private fun Avatar(profile: InviteProfile, modifier: Modifier) {
 private fun NameRow(profile: InviteProfile) {
   val theme = LocalChatTheme.current
   val fonts = LocalChatFonts.current
-  Row(Modifier.fillMaxWidth()) {
+  Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
     BasicText(
       profile.title,
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
       style = TextStyle(color = theme.headingPrimary, fontFamily = fonts.sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
-      modifier = Modifier.weight(1f, fill = false).padding(start = SIDE, top = 4.dp),
+      modifier = Modifier.weight(1f, fill = false).padding(start = SIDE),
     )
-    profile.badge?.let { badge ->
-      Image(
-        painter = cachedPainter(badgeDrawable(badge, profile.badgePremium, theme.dark)),
-        contentDescription = null,
-        modifier = Modifier.padding(start = 4.dp, top = 4.dp).size(BADGE_SIZE),
-      )
-    }
+    profile.badge?.let { badge -> Badge(badge, profile.badgePremium, Modifier.padding(start = 4.dp).size(BADGE_SIZE)) }
     Spacer(Modifier.size(SIDE))
   }
 }
 
-/** GuildBadgeImageSource.resolveImageSource: the boosted image, else the light or dark one. */
-private fun badgeDrawable(badge: InviteBadge, premium: Boolean, dark: Boolean): Int = when (badge) {
-  InviteBadge.VERIFIED -> R.drawable.guild_badge_verified
-  InviteBadge.PARTNERED -> R.drawable.guild_badge_partnered
-  InviteBadge.COMMUNITY -> when {
-    premium -> R.drawable.guild_badge_community_premium
-    dark -> R.drawable.guild_badge_community_dark
-    else -> R.drawable.guild_badge_community_light
+/**
+ * GuildBadgeV2 and GuildBadgeImageSource.resolveImageSource: the boosted image, else the light or dark one. The
+ * discoverable badge is the two-tone web badge in the inverted badge colours.
+ */
+@Composable
+private fun Badge(badge: InviteBadge, premium: Boolean, modifier: Modifier) {
+  val theme = LocalChatTheme.current
+  val image = when (badge) {
+    InviteBadge.VERIFIED -> GuildBadgeImages.VERIFIED
+    InviteBadge.PARTNERED -> GuildBadgeImages.PARTNERED
+    InviteBadge.COMMUNITY -> when {
+      premium -> GuildBadgeImages.COMMUNITY_PREMIUM
+      theme.dark -> GuildBadgeImages.COMMUNITY_DARK
+      else -> GuildBadgeImages.COMMUNITY_LIGHT
+    }
+    InviteBadge.DISCOVERABLE -> null
   }
-  InviteBadge.DISCOVERABLE -> when {
-    premium -> R.drawable.guild_badge_discoverable_premium
-    dark -> R.drawable.guild_badge_discoverable_dark
-    else -> R.drawable.guild_badge_discoverable_light
+  if (image != null) {
+    Image(cachedPainter(image), contentDescription = null, modifier = modifier)
+    return
+  }
+  Box(modifier) {
+    val layer = Modifier.fillMaxSize()
+    Image(cachedPainter(GuildBadgeImages.DISCOVERABLE_SHAPE), null, layer, colorFilter = ColorFilter.tint(theme.badgeInvertedBackground))
+    Image(cachedPainter(GuildBadgeImages.DISCOVERABLE_GLOBE), null, layer, colorFilter = ColorFilter.tint(theme.badgeInvertedText))
   }
 }
 

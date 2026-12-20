@@ -133,6 +133,15 @@ export interface GatewayConstants {
     stateConnected: string
 }
 
+/** The server badge images, as drawable names (`GuildBadgeImages`). */
+export interface GuildBadgeImageConstants {
+    verified: string
+    partnered: string
+    communityDark: string
+    communityLight: string
+    communityPremium: string
+}
+
 export interface ConstantsMap {
     /** The first screen's native ID for Android's splash draw gate. */
     splashContentNativeId: string
@@ -194,6 +203,8 @@ export interface ConstantsMap {
     gateway: GatewayConstants
     /** The first adjusted system locale, as a BCP 47 tag (DeviceLocaleModule's `Language`). */
     systemLanguage: string
+    /** The server badge images JS draws (`GuildBadgeImages`). */
+    guildBadgeImage: GuildBadgeImageConstants
 }
 
 /** Values native code owns and JS reads (HybridIsocordConstants.kt). */

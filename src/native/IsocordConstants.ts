@@ -35,4 +35,5 @@ export const {
     longestScrollMs,
     gateway,
     systemLanguage,
+    guildBadgeImage,
 } = NativeIsocordConstants.getConstants()

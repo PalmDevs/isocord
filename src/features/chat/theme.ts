@@ -90,6 +90,9 @@ export function chatTheme({
         inviteMemberDot: argb(colors.BACKGROUND_MOD_MUTED),
         inviteAvatarBackground: argb(colors.BACKGROUND_BASE_LOW),
         inviteRoleBackground: argb(colors.BACKGROUND_MOD_NORMAL),
+        // GuildBadgeV2's discoverable badge: its shape, then the globe over it.
+        badgeInvertedBackground: argb(colors.BADGE_INVERTED_BACKGROUND),
+        badgeInvertedText: argb(colors.BADGE_INVERTED_TEXT),
         inviteButtonText: argb(colors.WHITE),
         // BlockedGroup.tsx: the label (GREY1 is ROLE_DEFAULT), and the fill behind an open group (#FAFAFA in light).
         hiddenGroupText: argb(

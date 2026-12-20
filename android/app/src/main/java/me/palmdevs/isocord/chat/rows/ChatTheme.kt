@@ -74,6 +74,9 @@ data class ChatTheme(
   val inviteMemberDot: Color = Color.Gray,
   val inviteAvatarBackground: Color = Color.Black,
   val inviteRoleBackground: Color = Color.DarkGray,
+  /** GuildBadgeV2's discoverable badge: its shape, then the globe over it. */
+  val badgeInvertedBackground: Color = Color.White,
+  val badgeInvertedText: Color = Color.Black,
   val inviteButtonText: Color = Color.White,
   /** BlockedMessageGroupView: the label, and the fill behind an open group. */
   val hiddenGroupText: Color = Color.Gray,

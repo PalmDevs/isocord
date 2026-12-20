@@ -1,5 +1,8 @@
 import { guildBannerUrl, guildIconUrl } from '../../../core/discord/cdn'
-import { GuildFeature } from '../../../core/discord/guild'
+import {
+    guildBadgeCategory,
+    isPremiumGuild,
+} from '../../../core/discord/guildBadge'
 import {
     guildProfileBannerUrl,
     guildProfileBrandColor,
@@ -101,29 +104,23 @@ const BANNER_DEFAULT = {
     light: argb(rawColors.PRIMARY_160),
 }
 
-/** getGuildBadgeImageSource: the badge of GuildTraits and BadgeCategory, and whether the boosted image applies. */
+/** getGuildBadgeImageSource: the badge's image, and whether the boosted one applies (community servers only). */
 function badgeOf(profile: GuildProfile): {
     badge?: InviteBadge
     badgePremium?: boolean
 } {
-    const has = (feature: string) => profile.features.includes(feature)
-    const community = has(GuildFeature.COMMUNITY)
-    // Staff, verified and verified partnered servers share the verified image.
+    const category = guildBadgeCategory(profile.features)
     const badge: InviteBadge | undefined =
-        has(GuildFeature.INTERNAL_EMPLOYEE_ONLY) || has(GuildFeature.VERIFIED)
+        category === 'staff' ||
+        category === 'verified' ||
+        category === 'verifiedAndPartnered'
             ? 'verified'
-            : has(GuildFeature.PARTNERED)
-              ? 'partnered'
-              : community
-                ? has(GuildFeature.DISCOVERABLE)
-                    ? 'discoverable'
-                    : 'community'
-                : undefined
-    const boosted = profile.boosts > 0 || profile.tier > 0
+            : category
     return {
         badge,
         badgePremium:
-            boosted && (badge === 'community' || badge === 'discoverable'),
+            badge === 'community' &&
+            isPremiumGuild(profile.boosts, profile.tier),
     }
 }
 

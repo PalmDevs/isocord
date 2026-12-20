@@ -3,12 +3,14 @@ package com.margelo.nitro.isocord
 import android.os.LocaleList
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
+import com.margelo.nitro.NitroModules
 import me.palmdevs.isocord.MainActivity
 import me.palmdevs.isocord.chat.list.LONGEST_SCROLL_MS
 import me.palmdevs.isocord.chat.list.SwipeAction
 import me.palmdevs.isocord.chat.list.SwipeMode
 import me.palmdevs.isocord.chat.list.TypingInsetSpring
 import me.palmdevs.isocord.chat.rows.AVATAR_SIZE
+import me.palmdevs.isocord.chat.rows.GuildBadgeImages
 import me.palmdevs.isocord.chat.rows.REACTION_CHIP_HEIGHT
 import me.palmdevs.isocord.chat.viewer.ViewerAction
 import me.palmdevs.isocord.chat.viewer.ViewerMotion
@@ -168,5 +170,19 @@ class HybridIsocordConstants : HybridIsocordConstantsSpec() {
       stateConnected = GatewayStateWire.CONNECTED,
     ),
     systemLanguage = LocaleList.getAdjustedDefault()[0].toLanguageTag(),
+    guildBadgeImage = guildBadgeImages(),
   )
+
+  /** Each badge image's drawable name, which React Native's Image loads. */
+  private fun guildBadgeImages(): GuildBadgeImageConstants {
+    val resources = (NitroModules.applicationContext ?: error("NitroModules.applicationContext is null")).resources
+    fun name(id: Int) = resources.getResourceEntryName(id)
+    return GuildBadgeImageConstants(
+      verified = name(GuildBadgeImages.VERIFIED),
+      partnered = name(GuildBadgeImages.PARTNERED),
+      communityDark = name(GuildBadgeImages.COMMUNITY_DARK),
+      communityLight = name(GuildBadgeImages.COMMUNITY_LIGHT),
+      communityPremium = name(GuildBadgeImages.COMMUNITY_PREMIUM),
+    )
+  }
 }

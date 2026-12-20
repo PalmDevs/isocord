@@ -4,8 +4,8 @@ import { StyleSheet } from 'react-native-unistyles'
 import { guildBannerUrl } from '../../../../core/discord/cdn'
 import { GuildFeature } from '../../../../core/discord/guild'
 import { useSession } from '../../../../core/react'
+import { GuildBadge } from '../../../../design/components/GuildBadge'
 import { Text } from '../../../../design/components/Text'
-import { Icon } from '../../../../design/icons/Icon'
 import { fetchGuildPreview } from '../../../../stores/guildActions'
 import { useCachedRequest } from '../../../../stores/requestCache'
 import { GuildHeaderBanner, GuildHeaderIcon } from './GuildHeaderMedia'
@@ -32,8 +32,6 @@ export function GuildActionSheetHeader({ guild }: { guild: Guild }) {
     const preview = useGuildPreview(guild.id)
 
     const features = guild.features ?? preview?.features ?? []
-    const isVerified = features.includes(GuildFeature.VERIFIED)
-    const isPartnered = features.includes(GuildFeature.PARTNERED)
     const description = guild.description ?? preview?.description
     const bannerSize =
         2 ** Math.ceil(Math.log2(BANNER_CDN_WIDTH * PixelRatio.get()))
@@ -55,15 +53,11 @@ export function GuildActionSheetHeader({ guild }: { guild: Guild }) {
                 />
 
                 <View style={styles.nameRow}>
-                    {(isVerified || isPartnered) && (
-                        <Icon
-                            name={
-                                isPartnered ? 'SparklesIcon' : 'CircleCheckIcon'
-                            }
-                            size="sm"
-                            color="TEXT_BRAND"
-                        />
-                    )}
+                    <GuildBadge
+                        features={features}
+                        boosts={guild.premiumSubscriberCount}
+                        tier={guild.premiumTier}
+                    />
                     <Text
                         accessibilityRole="header"
                         variant="heading-xl/semibold"

@@ -1,17 +1,21 @@
 import { View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
-import { GuildFeature } from '../../core/discord/guild'
+import { guildBadgeCategory } from '../../core/discord/guildBadge'
 import { snowflakeTimestamp } from '../../core/discord/snowflake'
 import { formatEstablishedDate } from '../../core/format'
 import { useSession, useSessionStore } from '../../core/react'
 import { GuildIcon } from '../../design/components/avatars/GuildIcon'
 import { RipplePressable } from '../../design/components/buttons/RipplePressable'
+import {
+    GuildBadge,
+    guildBadgeTooltip,
+} from '../../design/components/GuildBadge'
 import { Text } from '../../design/components/Text'
-import { Icon } from '../../design/icons/Icon'
 import { useSurfaceColor } from '../../design/surfaceTint'
 import { t } from '../../i18n'
 import { guildsStore } from '../../stores/guilds'
 import { MemberCount } from '../servers/guildActions/header/GuildHeaderMeta'
+import { showToast } from '../toasts'
 import { goToServer } from './GuildProfileCTA'
 import type { ReactNode } from 'react'
 import type { GuildProfile } from '../../core/discord/guildProfile'
@@ -41,10 +45,34 @@ export function ProfileHeaderFrame({
     )
 }
 
+/** GuildProfileHeader's badge: a tap shows what it means (getBadgeTooltip). */
+function ProfileBadge({ profile }: { profile: GuildProfile }) {
+    const features = profile.features ?? []
+    const category = guildBadgeCategory(features)
+    if (!category) return null
+    return (
+        <RipplePressable
+            accessibilityRole="button"
+            accessibilityLabel={guildBadgeTooltip(category)}
+            onPress={() =>
+                showToast({
+                    key: 'guild-badge-tooltip',
+                    content: guildBadgeTooltip(category),
+                })
+            }
+        >
+            <GuildBadge
+                features={features}
+                boosts={profile.premium_subscription_count ?? 0}
+                tier={profile.premium_tier ?? 0}
+            />
+        </RipplePressable>
+    )
+}
+
 /**
  * GuildProfileHeader: the icon over the banner's edge, the name with the server's badge, the online and member
- * counts, and when the server was created. The name of a server the user is in goes to it. Departure: the badge is
- * the verified or partnered icon of the server action sheet, without its tooltip.
+ * counts, and when the server was created. The name of a server the user is in goes to it.
  */
 export function GuildProfileHeader({
     guildId,
@@ -57,9 +85,6 @@ export function GuildProfileHeader({
     const isMember = useSessionStore(guildsStore, state =>
         Boolean(state.guilds[guildId]),
     )
-    const features = profile.features ?? []
-    const partnered = features.includes(GuildFeature.PARTNERED)
-    const verified = features.includes(GuildFeature.VERIFIED)
     const name = profile.name ?? ''
     return (
         <ProfileHeaderFrame
@@ -90,13 +115,7 @@ export function GuildProfileHeader({
                         {name}
                     </Text>
                 </RipplePressable>
-                {(partnered || verified) && (
-                    <Icon
-                        name={partnered ? 'SparklesIcon' : 'CircleCheckIcon'}
-                        size="sm"
-                        color="TEXT_BRAND"
-                    />
-                )}
+                <ProfileBadge profile={profile} />
             </View>
             <View style={styles.counts}>
                 {profile.online_count != null && (

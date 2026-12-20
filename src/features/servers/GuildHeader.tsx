@@ -17,6 +17,7 @@ import { useSession, useSessionStore } from '../../core/react'
 import { Button } from '../../design/components/buttons/Button'
 import { IconButton } from '../../design/components/buttons/IconButton'
 import { RipplePressable } from '../../design/components/buttons/RipplePressable'
+import { GuildBadge } from '../../design/components/GuildBadge'
 import {
     ActionSheet,
     BottomSheetTitleHeader,
@@ -265,7 +266,12 @@ export function GuildHeader({
                     >
                         {guild.name}
                     </Text>
-                    {/* TODO GuildBadgeV2 (verified, partnered, boost level) goes here. */}
+                    <GuildBadge
+                        features={guild.features ?? []}
+                        boosts={guild.premiumSubscriberCount}
+                        tier={guild.premiumTier}
+                        size="xs"
+                    />
                     <Icon
                         name="ChevronSmallRightIcon"
                         size="xxs"

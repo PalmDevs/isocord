@@ -1,35 +1,55 @@
-import { View } from 'react-native'
+import { Image, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { RipplePressable } from '../../../../design/components/buttons/RipplePressable'
 import { Text } from '../../../../design/components/Text'
-import { Icon } from '../../../../design/icons/Icon'
+import { Icon, iconSize } from '../../../../design/icons/Icon'
 import { t } from '../../../../i18n'
+import { guildBadgeImage } from '../../../../native/IsocordConstants'
 import { showToast } from '../../../toasts'
 
 const DOT_SIZE = 8
 
-/** Community pill shown on community servers; tapping explains who can join. */
+/**
+ * GuildActionSheetHeader's community pill: the web badge and "Discoverable Server" on a public server, else the
+ * community badge. A tap says who can join.
+ */
 function CommunityPill({ discoverable }: { discoverable: boolean }) {
-    const message = t(
-        discoverable
-            ? 'guildActions.publicServer'
-            : 'guildActions.inviteOnlyServer',
-    )
-    const icon = discoverable ? 'GlobeEarthIcon' : 'LockIcon'
     return (
         <RipplePressable
             accessibilityRole="button"
             onPress={() =>
                 showToast({
-                    key: 'guild-community-visibility',
-                    content: message,
+                    key: 'SERVER_BADGE_DESCRIPTION_INVITE_ONLY',
+                    content: t(
+                        discoverable
+                            ? 'guildActions.publicServer'
+                            : 'guildActions.inviteOnlyServer',
+                    ),
+                    icon: discoverable ? 'ExperimentalWebIcon' : undefined,
                 })
             }
             style={styles.pill}
         >
-            <Icon name={icon} size="xxs" color="TEXT_DEFAULT" />
+            {discoverable ? (
+                <Icon
+                    name="ExperimentalWebBadgeIcon"
+                    size="xs"
+                    color="BADGE_INVERTED_BACKGROUND"
+                    secondaryColor="BADGE_INVERTED_TEXT"
+                />
+            ) : (
+                <Image
+                    source={{ uri: guildBadgeImage.communityDark }}
+                    fadeDuration={0}
+                    style={styles.pillIcon}
+                />
+            )}
             <Text variant="body-xs/medium" color="TEXT_DEFAULT">
-                {t('guildActions.communityServer')}
+                {t(
+                    discoverable
+                        ? 'guildBadge.discoverableServer'
+                        : 'guildActions.communityServer',
+                )}
             </Text>
         </RipplePressable>
     )
@@ -136,6 +156,7 @@ const styles = StyleSheet.create(theme => ({
         alignItems: 'center',
         gap: theme.space.PX_12,
     },
+    pillIcon: { width: iconSize('xs'), height: iconSize('xs') },
     pill: {
         flexDirection: 'row',
         alignItems: 'center',
