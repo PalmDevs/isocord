@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ChannelType } from '../../../core/discord/channelType'
 import { Permission } from '../../../core/discord/permissions'
 import { useSession, useSessionStore } from '../../../core/react'
@@ -10,14 +10,13 @@ import {
 import { TableRowGroup } from '../../../design/components/table/TableRowGroup'
 import { t } from '../../../i18n'
 import { guildsStore } from '../../../stores/guilds'
-import { membersStore, requestMembers } from '../../../stores/members'
-import { displayName, usersStore } from '../../../stores/users'
 import { RolePage } from '../../serverSettings/roles/RolePage'
 import { AccessMemberRow, AccessRoleRow } from './AccessRow'
 import { openAddAccess } from './AddAccessSheet'
-import { accessMemberIds, accessRoles } from './accessRows'
+import { accessRoles } from './accessRows'
 import { confirmDeleteOverwrite, confirmSetPrivate } from './overwriteActions'
 import { isPrivateChannel } from './overwrites'
+import { useAccessMembers } from './useAccessMembers'
 import { WarningNote } from './WarningNote'
 import type { Guild } from '../../../stores/guilds'
 import type { GuildChannel } from './useOverwriteChannel'
@@ -83,29 +82,8 @@ function AccessList({
     channel: GuildChannel
 }) {
     const session = useSession()
-    const users = useSessionStore(usersStore, state => state.users)
-    const members = useSessionStore(
-        membersStore,
-        state => state.members[guild.id],
-    )
     const roles = accessRoles(guild, channel)
-    const memberIds = accessMemberIds(guild, channel)
-    const nameOf = (id: string) => {
-        const user = users[id]
-        return user ? displayName(user, members?.[id]?.nick) : ''
-    }
-    // RowType order: the owner, then the members by name.
-    const sortedIds = [
-        guild.ownerId,
-        ...memberIds.sort((a, b) =>
-            nameOf(a).toLowerCase().localeCompare(nameOf(b).toLowerCase()),
-        ),
-    ]
-    const idsKey = [guild.ownerId, ...memberIds].join()
-    // useGetOrFetchChannelOverwriteUsers: the members not loaded yet.
-    useEffect(() => {
-        requestMembers(session, guild.id, idsKey.split(','))
-    }, [session, guild.id, idsKey])
+    const { sortedIds, nameOf } = useAccessMembers(guild, channel)
     const remove = (id: string, name: string) =>
         confirmDeleteOverwrite(session, channel.id, id, name)
     return (

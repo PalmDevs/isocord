@@ -13,6 +13,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { ChannelType } from '../../core/discord/channelType'
 import { GuildFeature } from '../../core/discord/guild'
 import { UnreadSetting } from '../../core/discord/notificationSettings'
+import { Permission } from '../../core/discord/permissions'
 import { snowflakeFromTimestamp } from '../../core/discord/snowflake'
 import { useSession, useSessionStore } from '../../core/react'
 import { Badge } from '../../design/components/Badge'
@@ -32,6 +33,7 @@ import { t } from '../../i18n'
 import { channelsStore, isVoice } from '../../stores/channels/channels'
 import { guildsStore } from '../../stores/guilds'
 import { requestMembers } from '../../stores/members'
+import { useChannelPermissions } from '../../stores/permissions'
 import { isUnread, readStatesStore } from '../../stores/readStates'
 import { setCategoryCollapsed } from '../../stores/settings/settingsActions'
 import { settingsStore } from '../../stores/settings/settingsStore'
@@ -41,7 +43,6 @@ import { openChannelActionSheet } from '../channelActions'
 import { tapVoiceChannel } from '../voice/prejoin/preJoinActions'
 import { VoiceParticipant } from '../voice/rows/VoiceParticipants'
 import { ConnectedUserLimit } from '../voice/rows/VoiceUserLimit'
-import { channelIcon } from './channelIcon'
 import {
     buildBarRows,
     buildChannelRows,
@@ -51,6 +52,7 @@ import {
 } from './channelList'
 import { serversUiStore } from './store'
 import { UnreadBar } from './UnreadBar'
+import { useChannelIcon } from './useChannelIcon'
 import { useServersPanels } from './useServersPanels'
 import { UNREAD_BAR_VISIBLE_FRACTION, useUnreadBars } from './useUnreadBars'
 import type { FlashListRef } from '@shopify/flash-list'
@@ -212,6 +214,14 @@ function ChannelItem({ guildId, id, joinedAck, thread }: ChannelRowProps) {
         settingsStore,
         state => channel !== undefined && isChannelMuted(state, channel),
     )
+    // VoiceChannel and StageVoiceChannel: locked when the user can't connect.
+    const permissions = useChannelPermissions(id)
+    const locked =
+        channel !== undefined &&
+        isVoice(channel) &&
+        (permissions & Permission.CONNECT) === 0n
+    // TextChannel: the rules channel's book icon, else getChannelIconComponent without the rules check.
+    const icon = useChannelIcon(channel, { withGuildRules: true, locked })
     if (!channel) return null
     // ChannelTitle: the name is only emphasised for unreads shown in full.
     const fullUnread = unread && unreadSetting === UnreadSetting.ALL_MESSAGES
@@ -238,12 +248,13 @@ function ChannelItem({ guildId, id, joinedAck, thread }: ChannelRowProps) {
                 style={[
                     styles.channel,
                     selected && styles.channelSelected,
-                    muted && !selected && styles.muted,
+                    // getChannelMode: LOCKED comes before MUTED, which alone is dimmed.
+                    muted && !selected && !locked && styles.muted,
                 ]}
             >
                 {!thread && (
                     <Icon
-                        name={channelIcon(channel.type)}
+                        name={icon}
                         size="sm"
                         color={
                             highlighted

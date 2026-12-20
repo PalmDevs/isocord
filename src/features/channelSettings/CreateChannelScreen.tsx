@@ -16,7 +16,7 @@ import {
 import { TableRowIcon } from '../../design/components/table/TableRow'
 import { TableRowGroup } from '../../design/components/table/TableRowGroup'
 import { t } from '../../i18n'
-import { channelIcon } from '../servers/channelIcon'
+import { channelIcon, lockedChannelIcon } from '../servers/channelIcon'
 import { openCreateChannelMembers } from './routes'
 import { sanitizeChannelName } from './sanitizeChannelName'
 import { useCreateChannel, useManageableGuild } from './useCreateChannel'
@@ -161,7 +161,14 @@ function CreateChannelForm({
                             key={option.type}
                             value={String(option.type)}
                             icon={
-                                <TableRowIcon name={channelIcon(option.type)} />
+                                <TableRowIcon
+                                    name={
+                                        // CreateChannelModal: the lock icons while private.
+                                        isPrivateChannel
+                                            ? lockedChannelIcon(option.type)
+                                            : channelIcon(option.type)
+                                    }
+                                />
                             }
                             label={t(option.labelKey)}
                             subLabel={t(option.descriptionKey)}

@@ -54,9 +54,10 @@ import me.palmdevs.isocord.notifications.notify.title
 /** ChatBeginningRowIcon: a "lg" Mana icon, 24dp, in the icon-strong colour. */
 private val ICON_SIZE = 24.dp
 
-/** The drawable of a ChatBeginningRowIcon: the text, thread or forum post (chat bubble) icon. */
+/** The drawable of a ChatBeginningRowIcon: the text (locked when private), thread or forum post (chat bubble) icon. */
 internal fun welcomeIcon(name: String?): Int? = when (name) {
   "text" -> R.drawable.mention_text
+  "text-locked" -> R.drawable.channel_text_lock
   "thread" -> R.drawable.mention_thread
   "post" -> R.drawable.mention_message
   else -> null
@@ -140,7 +141,13 @@ fun WelcomeRow(row: ChatRow.Welcome) {
         ),
       )
     }
-    if (row.subtitle != null) {
+    if (row.subtitleSpans.isNotEmpty()) {
+      // ChatBeginningRowHeader's subtitle (body-md/medium), then LinkManageButtons and ChannelAccessInfo.
+      Box(Modifier.padding(top = 8.dp, bottom = 16.dp)) {
+        MessageText(row.subtitleSpans, fontSize = 16.sp, lineHeight = 20.sp)
+      }
+      GuildWelcomeExtras(row)
+    } else if (row.subtitle != null) {
       BasicText(
         text = row.subtitle,
         style = TextStyle(
@@ -381,7 +388,7 @@ private fun MutualPile(row: ChatRow.Welcome) {
 
 /** Button size sm, primary (the brand fill), critical (red) or secondary. A disabled one is dimmed and takes no press. */
 @Composable
-private fun WelcomeButton(action: WelcomeAction) {
+internal fun WelcomeButton(action: WelcomeAction) {
   val theme = LocalChatTheme.current
   val actions = LocalChatActions.current
   val fill = when {

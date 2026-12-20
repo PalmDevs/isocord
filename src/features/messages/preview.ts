@@ -3,7 +3,11 @@ import { useSession, useSessionStore } from '../../core/react'
 import { t } from '../../i18n'
 import { channelsStore } from '../../stores/channels/channels'
 import { displayName, usersStore } from '../../stores/users'
-import { mentionResolver, replySpans } from '../chat/rows/buildRows'
+import {
+    connectCheck,
+    mentionResolver,
+    replySpans,
+} from '../chat/rows/buildRows'
 import { parseMarkdown, toSpans } from '../chat/rows/markdown'
 import { messagePreview } from '../chat/rows/messagePreview'
 import { systemPlainText } from '../chat/system'
@@ -102,6 +106,7 @@ export function usePreviewSpans(
             members: undefined,
             users,
             channels,
+            canConnect: connectCheck(session),
         })
         const preview = previewOf(
             message,

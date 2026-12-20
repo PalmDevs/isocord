@@ -24,7 +24,7 @@ sealed interface SearchRow {
     val messageId: String,
     /** Server channel results show "<icon> <name>" above the message. */
     val channelName: String? = null,
-    /** The channel's type icon name (see [mentionIcon]). */
+    /** The channel's icon name (see [channelIconDrawable]). */
     val channelIcon: String? = null,
     /** The channel's server, after its name (the Notifications tab, whose results come from every server). */
     val guildName: String? = null,

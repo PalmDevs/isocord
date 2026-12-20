@@ -7,6 +7,7 @@ import {
 import { serializeMessage } from '../chat/composer/parsing/parse'
 import { useComposerSlots } from '../chat/composer/parsing/slots'
 import { emojiSuggestion } from '../chat/composer/suggestions/search'
+import { connectCheck } from '../chat/rows/buildRows'
 import type { Session } from '../../core/session'
 import type { ParseContext } from '../chat/composer/parsing/parse'
 import type { Suggestion } from '../chat/composer/suggestions/search'
@@ -22,6 +23,7 @@ export function bioParseContext(session: Session): ParseContext {
         channels: {},
         guildChannelIds: [],
         canMentionEveryone: false,
+        canConnect: connectCheck(session),
         // A custom emoji picked from the suggestions is `:name:` until saved, as in a message.
         resolveEmoji: slots.resolveEmoji
             ? name => slots.resolveEmoji?.(undefined, name)

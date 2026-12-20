@@ -441,6 +441,12 @@ sealed interface ChatRow {
     val handle: String? = null,
     /** Null for threads and forum posts. */
     val subtitle: String? = null,
+    /** A server channel's subtitle as spans, drawn instead of [subtitle]. */
+    val subtitleSpans: List<Span> = emptyList(),
+    /** A server channel: LinkManageButtons. */
+    val links: List<WelcomeLink> = emptyList(),
+    /** A private channel under Manage Channels: ChannelAccessInfo. */
+    val access: WelcomeAccess? = null,
     /** A forum post's applied tags. */
     val tags: List<WelcomeTag> = emptyList(),
     /** DM: ChatBeginningRowDM's mutual servers pile, "+N" for [mutualMore], the label, and the link that lists them. */
@@ -448,7 +454,7 @@ sealed interface ChatRow {
     val mutualMore: Int = 0,
     val mutualLabel: String? = null,
     val mutualUrl: String? = null,
-    /** DM: the other user's friend request ([requestName] in bold), and RelationshipButtons. */
+    /** DM: the other user's friend request ([requestName] in bold), and RelationshipButtons. A server channel: Edit channel. */
     val request: String? = null,
     val requestName: String? = null,
     val actions: List<WelcomeAction> = emptyList(),
@@ -491,12 +497,33 @@ data class PostActionButton(val label: String = "", val url: String = "", val te
 @Serializable
 data class WelcomeTag(val id: String = "", val name: String = "", val emojiUrl: String? = null)
 
+/** A link of LinkManageButtons: its icon (`members` or `pencil`), text and link. */
+@Immutable
+@Serializable
+data class WelcomeLink(val icon: String = "", val text: String = "", val url: String = "")
+
+/** ChannelAccessInfo's owner alone: their avatar, tag and note. */
+@Immutable
+@Serializable
+data class WelcomeOwner(val avatarUrl: String = "", val name: String = "", val note: String = "")
+
+/** ChannelAccessInfo: the label over a card that opens who can access the channel. */
+@Immutable
+@Serializable
+data class WelcomeAccess(
+  val label: String = "",
+  val url: String = "",
+  val owner: WelcomeOwner? = null,
+  val members: String? = null,
+  val roles: String? = null,
+)
+
 /** A mutual server's icon in the DM welcome row's pile (GuildIconPile). */
 @Immutable
 @Serializable
 data class WelcomeGuild(val name: String = "", val iconUrl: String? = null, val acronym: String = "")
 
-/** A Button (size sm) of the DM welcome row. */
+/** A Button (size sm) of the welcome row: the DM's relationship buttons, a server channel's Edit channel. */
 @Immutable
 @Serializable
 data class WelcomeAction(

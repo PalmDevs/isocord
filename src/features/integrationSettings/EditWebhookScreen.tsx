@@ -25,7 +25,7 @@ import {
     ICON_PICKER_SIZE,
     IconPicker,
 } from '../serverSettings/shared/IconPicker'
-import { channelIcon } from '../servers/channelIcon'
+import { useChannelIcon } from '../servers/useChannelIcon'
 import { confirmDeleteWebhook, useSaveWebhook } from './editWebhook'
 import { useWebhookAccess } from './useWebhookAccess'
 import type { Webhook, WebhookEdit } from '../../stores/webhooks'
@@ -109,9 +109,11 @@ function EditWebhookForm({
     const [name, setName] = useState(webhook.name ?? '')
     const [channelId, setChannelId] = useState(webhook.channel_id)
     const [avatar, setAvatar] = useState<IconChange>()
-    const channelType = useSessionStore(channelsStore, state =>
-        channelId ? state.channels[channelId]?.type : undefined,
+    const channel = useSessionStore(channelsStore, state =>
+        channelId ? state.channels[channelId] : undefined,
     )
+    // IntegrationsSettingsEditWebhook: getChannelIcon.
+    const icon = useChannelIcon(channel)
     const follower = webhook.type === WebhookType.CHANNEL_FOLLOWER
     const edit: WebhookEdit = {}
     if (name !== (webhook.name ?? '')) edit.name = name
@@ -152,11 +154,7 @@ function EditWebhookForm({
                 <ChannelSelectRow
                     guildId={guildId}
                     label={t('integrations.channel')}
-                    icon={
-                        channelType !== undefined && (
-                            <TableRowIcon name={channelIcon(channelType)} />
-                        )
-                    }
+                    icon={channel !== undefined && <TableRowIcon name={icon} />}
                     types={
                         follower
                             ? FOLLOW_DESTINATION_CHANNEL_TYPES

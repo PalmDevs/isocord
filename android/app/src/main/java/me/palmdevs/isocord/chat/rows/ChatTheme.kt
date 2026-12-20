@@ -68,6 +68,8 @@ data class ChatTheme(
   val headingPrimary: Color = Color.White,
   /** InviteProfileCard (GuildProfileInviteView): the card, the online and member dots, the avatar's backdrop, the role pills, the button's text. */
   val inviteBackground: Color = Color.DarkGray,
+  /** ChannelAccessInfo's card. */
+  val accessBackground: Color = Color.DarkGray,
   val inviteOnline: Color = Color.Green,
   val inviteMemberDot: Color = Color.Gray,
   val inviteAvatarBackground: Color = Color.Black,

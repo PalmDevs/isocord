@@ -4,6 +4,7 @@ import { guildsStore } from '../../../../stores/guilds'
 import { membersStore } from '../../../../stores/members'
 import { can } from '../../../../stores/permissions'
 import { usersStore } from '../../../../stores/users'
+import { connectCheck } from '../../rows/buildRows'
 import { useComposerSlots } from './slots'
 import type { Session } from '../../../../core/session'
 import type { ParseContext } from './parse'
@@ -33,6 +34,7 @@ export function parseContext(
             channelId,
             Permission.MENTION_EVERYONE,
         ),
+        canConnect: connectCheck(session),
         resolveEmoji: slots.resolveEmoji
             ? name => slots.resolveEmoji?.(channel, name)
             : undefined,

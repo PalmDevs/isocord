@@ -55,6 +55,8 @@ export interface ParseContext {
     /** Channel ids of the guild, for `#channel`. */
     guildChannelIds: string[]
     canMentionEveryone: boolean
+    /** Whether the user can connect to a channel: a voice mention's lock. */
+    canConnect: (channelId: string) => boolean
     resolveEmoji?: (name: string) => ResolvedEmoji | undefined
     /** The characters of a Unicode emoji by name, for `:name:` in a message being sent. */
     unicodeEmoji?: (name: string) => string | undefined

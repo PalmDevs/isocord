@@ -16,7 +16,7 @@ import { readStatesStore } from '../../stores/readStates'
 import { settingsStore } from '../../stores/settings/settingsStore'
 import { isChannelOptedIn } from '../../stores/unreadPolicy'
 import { formatTimestamp } from '../chat/timestamp'
-import { channelIcon } from '../servers/channelIcon'
+import { useChannelIcon } from '../servers/useChannelIcon'
 import { toggleChannel } from './actions'
 import { hasNotSetUpChannelOptIn } from './optIn'
 import { buildBrowserRows } from './rows'
@@ -99,6 +99,8 @@ function ChannelRow({
         readStatesStore,
         state => state.lastMessageIds[row.id],
     )
+    // ChannelBrowser: getChannelIconWithGuild.
+    const icon = useChannelIcon(channel, { withGuildRules: true })
     if (!channel) return null
     const topic =
         channel.topic || isVoice(channel)
@@ -109,7 +111,7 @@ function ChannelRow({
             start={row.first}
             end={row.last}
             disabled={parentOptedIn}
-            icon={<TableRowIcon name={channelIcon(channel.type)} />}
+            icon={<TableRowIcon name={icon} />}
             label={channel.name}
             subLabel={topic || undefined}
             subLabelLineClamp={1}

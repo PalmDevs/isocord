@@ -1,4 +1,4 @@
-import { ChannelType } from './channelType'
+import { ChannelType, VOCAL_CHANNEL_TYPES } from './channelType'
 
 /** Permission overwrite types (docs.discord.food, Channel Permission Overwrite). */
 export const OverwriteType = {
@@ -185,6 +185,41 @@ export function applyThreadPermissions(
     return permissions & Permission.SEND_MESSAGES_IN_THREADS && !locked
         ? permissions | Permission.SEND_MESSAGES
         : permissions & ~Permission.SEND_MESSAGES
+}
+
+/** PermissionUtils.canEveryoneRole: the @everyone role holds `permission` after its own channel overwrite. */
+export function canEveryoneRole(
+    guild: Pick<Guild, 'id' | 'roles'>,
+    channel: Channel,
+    permission: bigint,
+): boolean {
+    let permissions = BigInt(guild.roles[guild.id]?.permissions ?? 0)
+    const everyone = channel.permission_overwrites?.find(
+        overwrite => overwrite.id === guild.id,
+    )
+    if (everyone)
+        permissions =
+            (permissions & ~BigInt(everyone.deny)) | BigInt(everyone.allow)
+    return (permissions & permission) !== 0n
+}
+
+/** Returns whether only some roles can see the channel, or connect to it for voice (isRoleRequired). */
+export function isRoleRequired(
+    guild: Pick<Guild, 'id' | 'roles'>,
+    channel: Channel,
+): boolean {
+    if (
+        VOCAL_CHANNEL_TYPES.has(channel.type) &&
+        !canEveryoneRole(guild, channel, Permission.CONNECT)
+    )
+        return true
+    const everyone = channel.permission_overwrites?.find(
+        overwrite => overwrite.id === guild.id,
+    )
+    return (
+        everyone !== undefined &&
+        (BigInt(everyone.deny) & Permission.VIEW_CHANNEL) !== 0n
+    )
 }
 
 /** PermissionUtils.canEveryone: the @everyone role holds `permission` and no overwrite denies it. */

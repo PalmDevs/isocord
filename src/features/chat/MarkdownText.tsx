@@ -8,7 +8,7 @@ import { membersStore } from '../../stores/members'
 import { usersStore } from '../../stores/users'
 import { handleChatLink } from './links/links'
 import { openFromChat } from './links/openChannel'
-import { mentionResolver } from './rows/buildRows'
+import { connectCheck, mentionResolver } from './rows/buildRows'
 import { parseMarkdown, toSpans } from './rows/markdown'
 import { useChatTheme } from './rows/rowEncoder'
 import type { Session } from '../../core/session'
@@ -75,7 +75,16 @@ function resolve(
         : undefined
     const { channels } = session.get(channelsStore).getState()
     return JSON.stringify(
-        toSpans(nodes, mentionResolver({ guild, members, users, channels })),
+        toSpans(
+            nodes,
+            mentionResolver({
+                guild,
+                members,
+                users,
+                channels,
+                canConnect: connectCheck(session),
+            }),
+        ),
     )
 }
 

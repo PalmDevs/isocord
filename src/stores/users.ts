@@ -45,6 +45,15 @@ interface UsersState {
     upsert: (users: Iterable<User | undefined | null>) => void
 }
 
+/** The discriminator of a user on the new usernames, who has no `#1234` tag. */
+const MIGRATED_DISCRIMINATOR = '0'
+
+/** UserUtils.presentUserTag without streamer mode: `name#1234` for a legacy user, else `@name`. */
+export const userTag = (user: User): string =>
+    user.discriminator && user.discriminator !== MIGRATED_DISCRIMINATOR
+        ? `${user.username}#${user.discriminator}`
+        : `@${user.username}`
+
 /** A webhook's author: a bot with the zero discriminator (UserRecord.isNonUserBot without the system user). */
 const WEBHOOK_DISCRIMINATOR = '0000'
 export const isWebhookUser = (user: User) =>

@@ -34,6 +34,15 @@ export const GuildFeature = {
     PRUNE_REQUIRES_ADMIN: 'PRUNE_REQUIRES_ADMIN',
 } as const
 
+/** shouldShowMembershipVerificationGate: the user has yet to pass the server's verification gate. */
+export const hasVerificationGate = (guild: {
+    myPending?: boolean
+    features?: readonly string[]
+}): boolean =>
+    guild.myPending === true &&
+    guild.features?.includes(GuildFeature.MEMBER_VERIFICATION_GATE_ENABLED) ===
+        true
+
 /** guild_member/GuildMemberConstants GuildMemberFlags. */
 export const GuildMemberFlags = {
     COMPLETED_ONBOARDING: 2,

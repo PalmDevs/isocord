@@ -4,11 +4,14 @@ import {
     PREVIEW_MESSAGE_TYPES,
 } from '../../../core/discord/messages'
 import { snowflakeTimestamp } from '../../../core/discord/snowflake'
-import { mentionIcon } from '../../chat/rows/buildRows'
+import { channelsStore } from '../../../stores/channels/channels'
+import { guildsStore } from '../../../stores/guilds'
 import { buildMessageRow, standaloneRow } from '../../chat/rows/rowEncoder'
 import { previewText } from '../../messages/preview'
+import { fullChannelIcon } from '../../servers/channelIcon'
 import { highlightSpans, shortTimestamp, truncateContent } from './text'
 import type { Session } from '../../../core/session'
+import type { IconName } from '../../../design/icons/Icon'
 import type { Channel } from '../../../stores/channels/channels'
 import type { Guild } from '../../../stores/guilds'
 import type { Member } from '../../../stores/members'
@@ -28,6 +31,7 @@ export type SearchRow =
           messageId: string
           /** Server channel results show the channel above the message. */
           channelName?: string
+          /** The channel's icon name (`IconName`), drawn by `channelIconDrawable` in ChannelIcons.kt. */
           channelIcon?: string
           /** The channel's server after its name (Notifications tab). */
           guildName?: string
@@ -72,6 +76,21 @@ export interface ResultContext {
     lineClamp: number
 }
 
+/** MessageRow's channel icon: getChannelIcon with isRulesChannel. Sent as its icon name. */
+function resultChannelIcon(session: Session, channel: Channel): IconName {
+    const guild = channel.guild_id
+        ? session.get(guildsStore).getState().guilds[channel.guild_id]
+        : undefined
+    const parent = channel.parent_id
+        ? session.get(channelsStore).getState().channels[channel.parent_id]
+        : undefined
+    return fullChannelIcon(
+        channel,
+        { guild, parent },
+        { rules: guild?.rulesChannelId === channel.id },
+    )
+}
+
 /** A result row for a message, with its chat `MessageRow` (undefined when the message builds no message row). */
 export function resultRow(
     session: Session,
@@ -94,8 +113,7 @@ export function resultRow(
         channelId: message.channel_id,
         messageId: message.id,
         channelName: guild ? channel.name : undefined,
-        // The channel's own icon for its type, as a channel mention and the channel list show it.
-        channelIcon: guild ? mentionIcon(channels, channel.id) : undefined,
+        channelIcon: guild ? resultChannelIcon(session, channel) : undefined,
         message: row && {
             ...standaloneRow(row),
             timestamp: shortTimestamp(snowflakeTimestamp(message.id)).text,

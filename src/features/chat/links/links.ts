@@ -46,6 +46,7 @@ import {
     openStackedChat,
 } from './openChannel'
 import { openMessageSticker } from './openSticker'
+import { handleWelcomeLink } from './welcomeActions'
 import type { Session } from '../../../core/session'
 import type { Message } from '../../../stores/readStates'
 import type { ForwardingMessage } from '../../mediaViewer/store'
@@ -267,6 +268,9 @@ export function handleChatLink(url: string, context: LinkContext): void {
             return
         case 'dm':
             handleDmLink(session, link.userId, link.action)
+            return
+        case 'welcome':
+            handleWelcomeLink(session, link.channelId, link.action)
             return
         case 'inlineCode':
             // onTapInlineCode: copies the code, unless turned off in Settings → Chat.

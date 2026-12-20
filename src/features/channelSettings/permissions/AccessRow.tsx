@@ -40,7 +40,8 @@ export function AccessRoleRow({
 }: {
     role: Role
     admin: boolean
-    onRemove: () => void
+    /** Absent without Manage Roles: no remove button (ChannelOverwritesItem's showRemove). */
+    onRemove?: () => void
 }) {
     return (
         <TableRow
@@ -51,7 +52,9 @@ export function AccessRoleRow({
                     ? 'channelPermissions.rowAdministrator'
                     : 'channelPermissions.rowRole',
             )}
-            trailing={<RemoveButton disabled={admin} onPress={onRemove} />}
+            trailing={
+                onRemove && <RemoveButton disabled={admin} onPress={onRemove} />
+            }
         />
     )
 }
@@ -66,7 +69,8 @@ export function AccessMemberRow({
     userId: string
     guildId: string
     ownerId: string
-    onRemove: () => void
+    /** Absent without Manage Roles: no remove button. */
+    onRemove?: () => void
 }) {
     const owner = userId === ownerId
     return (
@@ -79,7 +83,9 @@ export function AccessMemberRow({
                     ? 'channelPermissions.rowOwner'
                     : 'channelPermissions.rowMember',
             )}
-            trailing={<RemoveButton disabled={owner} onPress={onRemove} />}
+            trailing={
+                onRemove && <RemoveButton disabled={owner} onPress={onRemove} />
+            }
         />
     )
 }

@@ -84,6 +84,8 @@ export function chatTheme({
         headingPrimary: argb(colors.MOBILE_TEXT_HEADING_PRIMARY),
         // GuildProfileInviteView: the card, the online and member dots, the avatar's backdrop, the role pills, the button's text.
         inviteBackground: argb(colors.BACKGROUND_SURFACE_HIGH),
+        // ChannelAccessInfo's card in a private channel's welcome row.
+        accessBackground: argb(colors.BACKGROUND_SURFACE_HIGH),
         inviteOnline: argb(colors.STATUS_POSITIVE),
         inviteMemberDot: argb(colors.BACKGROUND_MOD_MUTED),
         inviteAvatarBackground: argb(colors.BACKGROUND_BASE_LOW),

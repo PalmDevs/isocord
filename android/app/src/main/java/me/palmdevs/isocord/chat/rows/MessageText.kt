@@ -567,13 +567,24 @@ private fun gradientBrush(span: Span, baseSize: TextUnit, density: Density): Bru
 /** The drawable of a mention icon: the reference's channel type icons, the message bubble and the route icons. */
 internal fun mentionIcon(name: String): Int? = when (name) {
   "text" -> R.drawable.mention_text
+  "text-nsfw" -> R.drawable.mention_text_nsfw
+  "text-spoiler" -> R.drawable.mention_text_spoiler
   "announcement" -> R.drawable.mention_announcement
+  "announcement-nsfw" -> R.drawable.mention_announcement_nsfw
+  "announcement-spoiler" -> R.drawable.mention_announcement_spoiler
   "forum" -> R.drawable.mention_forum
+  "forum-nsfw" -> R.drawable.mention_forum_nsfw
+  "forum-spoiler" -> R.drawable.mention_forum_spoiler
   "media" -> R.drawable.mention_media
+  "media-nsfw" -> R.drawable.mention_media_nsfw
   "thread" -> R.drawable.mention_thread
   "post", "message" -> R.drawable.mention_message
   "voice" -> R.drawable.mention_voice
+  "voice-locked" -> R.drawable.mention_voice_locked
+  "voice-nsfw" -> R.drawable.mention_voice_nsfw
+  "voice-spoiler" -> R.drawable.mention_voice_spoiler
   "stage" -> R.drawable.mention_stage
+  "stage-locked" -> R.drawable.mention_stage_locked
   "home", "guide" -> R.drawable.mention_home
   "browse", "customize" -> R.drawable.mention_browse
   "linked-roles" -> R.drawable.mention_linked_roles

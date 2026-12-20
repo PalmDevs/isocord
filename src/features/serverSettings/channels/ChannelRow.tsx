@@ -6,7 +6,7 @@ import { Text } from '../../../design/components/Text'
 import { TableRowInner } from '../../../design/components/table/TableRow'
 import { Icon } from '../../../design/icons/Icon'
 import { channelsStore } from '../../../stores/channels/channels'
-import { channelIcon } from '../../servers/channelIcon'
+import { useChannelIcon } from '../../servers/useChannelIcon'
 import { CHANNEL_ROW_HEIGHT } from './channelsDragState'
 import type { ChannelSettingsRow } from './channelsOrder'
 
@@ -31,10 +31,12 @@ export function ChannelRow({
         channelsStore,
         state => state.channels[row.id]?.name ?? '',
     )
-    const type = useSessionStore(
+    const channel = useSessionStore(
         channelsStore,
-        state => state.channels[row.id]?.type ?? 0,
+        state => state.channels[row.id],
     )
+    // GuildSettingsModalChannels: getChannelIconComponent.
+    const icon = useChannelIcon(channel)
     const category = row.type === 'category'
     return (
         <View style={styles.slot}>
@@ -48,9 +50,7 @@ export function ChannelRow({
                         height={CHANNEL_ROW_HEIGHT}
                         icon={
                             <Icon
-                                name={
-                                    category ? 'FolderIcon' : channelIcon(type)
-                                }
+                                name={category ? 'FolderIcon' : icon}
                                 color="INTERACTIVE_ICON_DEFAULT"
                             />
                         }

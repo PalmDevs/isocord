@@ -17,7 +17,7 @@ import { channelsStore } from '../../../stores/channels/channels'
 import { displayName } from '../../../stores/users'
 import { GroupAvatar } from '../../messages/GroupAvatar'
 import { useDm } from '../../messages/useDm'
-import { channelIcon } from '../../servers/channelIcon'
+import { useChannelIcon } from '../../servers/useChannelIcon'
 import { CARD_PLACEHOLDER_BODY_HEIGHT, cardRatio } from './cardRowMetrics'
 import {
     FILE_OR_LINK_IMAGE_BUFFER,
@@ -59,6 +59,8 @@ function CardFooter({
 }) {
     const channel = useResultChannel(message.channel_id)
     const dm = useDm(message.channel_id)
+    // SearchListCard: getChannelIcon with ignoreTraits.
+    const icon = useChannelIcon(channel, { ignoreTraits: true })
     return (
         <RipplePressable
             accessibilityRole="button"
@@ -84,7 +86,7 @@ function CardFooter({
             {channel?.guild_id != null ? (
                 <View style={styles.cardLine}>
                     <Icon
-                        name={channelIcon(channel.type)}
+                        name={icon}
                         size="xs"
                         color="INTERACTIVE_TEXT_DEFAULT"
                     />

@@ -15,7 +15,7 @@ import { t } from '../../i18n'
 import { channelsStore } from '../../stores/channels/channels'
 import { guildsStore } from '../../stores/guilds'
 import { followChannel } from '../../stores/webhooks'
-import { channelIcon } from '../servers/channelIcon'
+import { useChannelIcon } from '../servers/useChannelIcon'
 import { DestinationList } from '../share/DestinationList'
 import { followDestinations, rankDestinations } from '../share/destinations'
 import { showFollowSuccess } from './followSuccess'
@@ -63,6 +63,8 @@ function Header({ channelId }: { channelId: string }) {
     const guild = useSessionStore(guildsStore, state =>
         channel?.guild_id ? state.guilds[channel.guild_id] : undefined,
     )
+    // NewChannelFollower: getChannelIcon of the source channel.
+    const icon = useChannelIcon(channel)
     return (
         <NavigatorHeader
             title={t('followChannel.follow')}
@@ -80,11 +82,7 @@ function Header({ channelId }: { channelId: string }) {
                         />
                     )}
                     {channel && (
-                        <Icon
-                            name={channelIcon(channel.type)}
-                            size="xs"
-                            color="TEXT_MUTED"
-                        />
+                        <Icon name={icon} size="xs" color="TEXT_MUTED" />
                     )}
                 </>
             }

@@ -17,7 +17,7 @@ import {
 import { usersStore } from '../../../stores/users'
 import { GroupAvatar } from '../../messages/GroupAvatar'
 import { useDm } from '../../messages/useDm'
-import { channelIcon, useChannelIcon } from '../../servers/channelIcon'
+import { useChannelIcon } from '../../servers/useChannelIcon'
 import { openUserProfile } from '../headerActions'
 import { jumpFromDetails } from '../links/openChannel'
 import type { MessageKey } from '../../../i18n'
@@ -55,12 +55,17 @@ export function ChannelNameHeader({
         state => state.channels[channelId],
     )
     const dm = useDm(channelId)
-    const icon = useChannelIcon(channel)
+    // ChannelNameHeader: getChannelIconComponent with isRulesChannel.
+    const icon = useChannelIcon(channel, { withGuildRules: true })
     const threadParent = useSessionStore(channelsStore, state =>
         channel && isThread(channel) && channel.parent_id
             ? state.channels[channel.parent_id]
             : undefined,
     )
+    // getChannelIconComponent of the parent.
+    const threadParentIcon = useChannelIcon(threadParent, {
+        withGuildRules: true,
+    })
     const { theme } = useUnistyles()
     // Joined inside the selector: a fresh array each read would never compare equal and re-render forever.
     const recipientNames = useSessionStore(usersStore, state =>
@@ -103,7 +108,7 @@ export function ChannelNameHeader({
                                 )}
                             </Text>
                             <ChannelMention
-                                icon={channelIcon(threadParent.type)}
+                                icon={threadParentIcon}
                                 name={threadParent.name ?? ''}
                                 onPress={() =>
                                     jumpFromDetails(

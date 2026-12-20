@@ -1,4 +1,3 @@
-import { ChannelType } from '../../core/discord/channelType'
 import { GuildFeature } from '../../core/discord/guild'
 import {
     HighlightSettings,
@@ -32,7 +31,7 @@ import {
 import { settingsStore } from '../../stores/settings/settingsStore'
 import { isChannelMuted, isGuildMuted } from '../../stores/unreadPolicy'
 import { systemPlain } from '../chat/system/format'
-import { channelIcon } from '../servers/channelIcon'
+import { useGuildChannelIcons } from '../servers/useChannelIcon'
 import { openNotificationSettings } from './openSheets'
 import { levelText } from './useNotificationState'
 import type { Channel } from '../../stores/channels/channels'
@@ -231,6 +230,8 @@ function ChannelOverridesSection({
         state => state.byGuild[guildId],
     )
     const channels = useSessionStore(channelsStore, state => state.channels)
+    // NotificationSettingChannelOverrides: getChannelIconComponent.
+    const iconOf = useGuildChannelIcons(guildId)
     const state = useSessionStore(settingsStore, s => s)
     if (!settings) return null
     const overridden: Channel[] = []
@@ -260,15 +261,7 @@ function ChannelOverridesSection({
                 return (
                     <ActionSheetRow
                         key={channel.id}
-                        icon={
-                            <ActionSheetRowIcon
-                                name={
-                                    channel.type === ChannelType.GUILD_CATEGORY
-                                        ? 'FolderIcon'
-                                        : channelIcon(channel.type)
-                                }
-                            />
-                        }
+                        icon={<ActionSheetRowIcon name={iconOf(channel)} />}
                         label={channel.name ?? ''}
                         trailing={
                             status ? (

@@ -5,6 +5,7 @@ import {
     MessageFlag,
     MessageType,
 } from '../../../core/discord/messages'
+import { Permission } from '../../../core/discord/permissions'
 import { RelationshipType } from '../../../core/discord/relationships'
 import {
     compareSnowflakes,
@@ -16,8 +17,13 @@ import { t } from '../../../i18n'
 import { avatarSize } from '../../../native/IsocordConstants'
 import { computeChannelName } from '../../../stores/channels/channelName'
 import { isForumPost, isThread } from '../../../stores/channels/channels'
+import {
+    isNsfwChannel,
+    isSpoilerChannel,
+} from '../../../stores/channels/channelTraits'
 import { isThreadJoined } from '../../../stores/channels/threadMemberActions'
 import { reactionCounts } from '../../../stores/messages/reactionEdits'
+import { can } from '../../../stores/permissions'
 import { displayName } from '../../../stores/users'
 import { PremiumType } from '../../expressions/data/availability'
 import { forumPostReactions } from '../../forum/forumPostReactions'
@@ -43,6 +49,7 @@ import { keyOf } from '../reactions'
 import { systemRow } from '../system'
 import { calendarTimestamp, formatLongDate, sameDay } from '../timestamp'
 import { dmWelcomeRow } from './dmWelcome'
+import { guildWelcomeRow } from './guildWelcome'
 import { isPendingCommand } from './interaction'
 import { inviteEmbedRows } from './inviteEmbed'
 import {
@@ -227,19 +234,19 @@ function welcomeRow(
         return {
             type: 'welcome',
             key: 'welcome',
-            icon: mentionIcon(channels, channel.id) ?? 'thread',
+            icon: isForumPost(channel, parent) ? 'post' : 'thread',
             title: channel.name,
             tags: tags.length > 0 ? tags : undefined,
         }
     }
-    return {
-        type: 'welcome',
-        key: 'welcome',
-        // ChatBeginningRowIcon: the text icon for every channel that is not a thread.
-        icon: 'text',
-        title: t('chat.beginning.title', { name: channel.name }),
-        subtitle: t('chat.beginning.channel', { name: channel.name }),
-    }
+    const resolver = mentionResolver({
+        ...context,
+        canConnect: connectCheck(context.session),
+    })
+    // MarkupUtils.parseTopic: the topic's markdown, mentions included.
+    return guildWelcomeRow(channel, context, topic =>
+        toSpans(parseMarkdown(topic), resolver),
+    )
 }
 
 /** getTagProperties: a forum post owner's message, when it carries no bot tag. */
@@ -297,34 +304,72 @@ export function replySpans(spans: Span[]): Span[] {
     return out.filter(span => span.emoji || span.text)
 }
 
-const MENTION_ICONS: Record<number, string> = {
-    [ChannelType.GUILD_VOICE]: 'voice',
-    [ChannelType.GUILD_STAGE_VOICE]: 'stage',
-    [ChannelType.GUILD_FORUM]: 'forum',
-    [ChannelType.GUILD_MEDIA]: 'media',
-    [ChannelType.GUILD_ANNOUNCEMENT]: 'announcement',
+/** getMentionIconType: each type's icon, and its NSFW and spoiler variants where the reference has them. */
+const MENTION_ICONS: Record<
+    number,
+    { icon: string; nsfw?: string; spoiler?: string }
+> = {
+    [ChannelType.GUILD_TEXT]: {
+        icon: 'text',
+        nsfw: 'text-nsfw',
+        spoiler: 'text-spoiler',
+    },
+    [ChannelType.GUILD_VOICE]: {
+        icon: 'voice',
+        nsfw: 'voice-nsfw',
+        spoiler: 'voice-spoiler',
+    },
+    [ChannelType.GUILD_FORUM]: {
+        icon: 'forum',
+        nsfw: 'forum-nsfw',
+        spoiler: 'forum-spoiler',
+    },
+    [ChannelType.GUILD_MEDIA]: { icon: 'media', nsfw: 'media-nsfw' },
+    [ChannelType.GUILD_ANNOUNCEMENT]: {
+        icon: 'announcement',
+        nsfw: 'announcement-nsfw',
+        spoiler: 'announcement-spoiler',
+    },
 }
 
+/** getMentionIconType: the voice and stage icons when the user can't connect. */
+const LOCKED_MENTION_ICONS: Record<number, string> = {
+    [ChannelType.GUILD_VOICE]: 'voice-locked',
+    [ChannelType.GUILD_STAGE_VOICE]: 'stage-locked',
+}
+
+/** Returns a function telling whether the user can connect to a channel, for mention icons. */
+export const connectCheck =
+    (session: Session) =>
+    (channelId: string): boolean =>
+        can(session, channelId, Permission.CONNECT)
+
 /**
- * ChannelUtils.getMentionIconType for the channel types we know: threads are `thread` (`post` in a forum or media
- * channel). The NSFW, spoiler and locked variants need channel flags and permissions, which are not tracked.
+ * Returns a channel mention's icon (ChannelUtils.getMentionIconType). Threads are `thread`, `post` in a forum or
+ * media channel. Voice and stage are locked when the user can't connect, then NSFW, then spoiler.
  */
 export function mentionIcon(
     channels: Record<string, Channel>,
     id: string,
+    canConnect: (channelId: string) => boolean,
 ): string | undefined {
     const channel = channels[id]
     if (!channel) return undefined
-    if (isThread(channel)) {
-        const parent = channel.parent_id
-            ? channels[channel.parent_id]
-            : undefined
-        return parent?.type === ChannelType.GUILD_FORUM ||
-            parent?.type === ChannelType.GUILD_MEDIA
+    if (isThread(channel))
+        return isForumPost(
+            channel,
+            channel.parent_id ? channels[channel.parent_id] : undefined,
+        )
             ? 'post'
             : 'thread'
-    }
-    return MENTION_ICONS[channel.type] ?? 'text'
+    const locked = LOCKED_MENTION_ICONS[channel.type]
+    if (locked && !canConnect(id)) return locked
+    if (channel.type === ChannelType.GUILD_STAGE_VOICE) return 'stage'
+    const icons = MENTION_ICONS[channel.type]
+    if (!icons) return 'text'
+    if (icons.nsfw && isNsfwChannel(channel)) return icons.nsfw
+    if (icons.spoiler && isSpoilerChannel(channel)) return icons.spoiler
+    return icons.icon
 }
 
 /**
@@ -368,6 +413,8 @@ export interface MentionSource {
     channels: Record<string, Channel>
     onUnknownChannel?: (id: string) => void
     onUnknownUser?: (id: string) => void
+    /** Whether the user can connect to a channel: a voice mention's lock. */
+    canConnect: (channelId: string) => boolean
 }
 
 /** Returns the names, colours and icons mentions are drawn with, in the message list and in the composer. */
@@ -390,7 +437,7 @@ export function mentionResolver(source: MentionSource): MentionResolver {
             if (!channel) source.onUnknownChannel?.(id)
             return channel?.name
         },
-        channelIcon: id => mentionIcon(source.channels, id),
+        channelIcon: id => mentionIcon(source.channels, id, source.canConnect),
         guildId: guild?.id,
         channelGuildId: id => source.channels[id]?.guild_id,
         guildName: id => (id === guild?.id ? guild.name : undefined),
@@ -428,7 +475,10 @@ function makeEnv(context: RowContext, canView: RowEnv['canView']): RowEnv {
             size,
         )
     const colorOf = (user: User) => authorStyle(guild, members?.[user.id]).color
-    const resolver = mentionResolver(context)
+    const resolver = mentionResolver({
+        ...context,
+        canConnect: connectCheck(context.session),
+    })
     return {
         context,
         resolver,

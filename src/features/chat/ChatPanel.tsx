@@ -19,7 +19,7 @@ import {
     isThread,
 } from '../../stores/channels/channels'
 import { DMHeader } from '../messages/DMHeader'
-import { channelIcon, useChannelIcon } from '../servers/channelIcon'
+import { useChannelIcon } from '../servers/useChannelIcon'
 import { ChatList } from './ChatList'
 import { ChatListPlaceholder } from './ChatListPlaceholder'
 import { Composer, ComposerProvider } from './composer'
@@ -234,12 +234,14 @@ export function ChatHeader({
         channelsStore,
         state => state.channels[channelId],
     )
-    const icon = useChannelIcon(channel)
+    // ChannelHeaderShared.renderChannelIcon: getChannelIconWithGuild.
+    const icon = useChannelIcon(channel, { withGuildRules: true })
     const parent = useSessionStore(channelsStore, state =>
         channel && isThread(channel) && channel.parent_id
             ? state.channels[channel.parent_id]
             : undefined,
     )
+    const parentIcon = useChannelIcon(parent, { withGuildRules: true })
     if (channel && isPrivate(channel))
         return (
             <DMHeader
@@ -255,11 +257,7 @@ export function ChatHeader({
             subtitle={parent?.name}
             subtitleIcon={
                 parent && (
-                    <Icon
-                        name={channelIcon(parent.type)}
-                        size="xxs"
-                        color="TEXT_MUTED"
-                    />
+                    <Icon name={parentIcon} size="xxs" color="TEXT_MUTED" />
                 )
             }
             onBack={onBack}

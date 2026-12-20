@@ -19,12 +19,13 @@ import { FADE_TIMING, TIMING_STANDARD } from '../../../../design/tokens/motion'
 import { t } from '../../../../i18n'
 import { presencesStore } from '../../../../stores/presences'
 import { stickerUrl } from '../../../expressions/picker/emojiImage'
-import { channelIcon } from '../../../servers/channelIcon'
+import { useChannelIcon } from '../../../servers/useChannelIcon'
 import { hexColor } from '../../color'
 import { channelMentionText } from '../parsing/parse'
 import { useSteadyRows } from './useSteadyRows'
 import type { ReactNode } from 'react'
 import type { StyleProp, ViewStyle } from 'react-native'
+import type { Channel } from '../../../../stores/channels/channels'
 import type { User } from '../../../../stores/users'
 import type { SearchEmoji, Sticker } from '../../../expressions'
 import type { Item, Suggestion } from './search'
@@ -88,6 +89,12 @@ function UserAvatar({ user }: { user: User }) {
     )
 }
 
+/** Autocomplete's channel row icon: getChannelIconWithGuild. */
+function ChannelSuggestionIcon({ channel }: { channel: Channel }) {
+    const icon = useChannelIcon(channel, { withGuildRules: true })
+    return <Icon name={icon} color="TEXT_MUTED" />
+}
+
 export function ItemContent({ item }: { item: Item }) {
     switch (item.kind) {
         case 'emoji':
@@ -142,10 +149,7 @@ export function ItemContent({ item }: { item: Item }) {
         case 'channel':
             return (
                 <>
-                    <Icon
-                        name={channelIcon(item.channel.type)}
-                        color="TEXT_MUTED"
-                    />
+                    <ChannelSuggestionIcon channel={item.channel} />
                     <Text
                         variant="text-md/medium"
                         lineClamp={1}

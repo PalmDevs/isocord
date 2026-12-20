@@ -31,7 +31,12 @@ Design rule (2026-11-17): keep the chat consistent with itself. Use the referenc
   - [x] Replied message area: no ripple, long press consumed (doesn't open the message's actions). Built 2026-11-18, untested on device.
   - [x] Reaction pills scale in and out (200 ms, shares `REACTIONS_RESIZE_MS`). Built 2026-11-18, untested on device.
   - [x] Welcome row icons (`ChatBeginningRowIcon`): text, thread, post. Built 2026-11-18, untested on device.
-    - [ ] Lock variants for private channels and the app-channel icon (need the @everyone VIEW_CHANNEL check and `GUILD_APP`).
+    - [x] Server channels (`ChatBeginningRowGuildNonDefaultChannel`, `rows/guildWelcome.ts`, `GuildWelcomeExtras.kt`): the lock icon and the "{$b:private}" line with the topic for a private channel, the no-history line, "Add members or roles" and "Edit channel" (LinkManageButtons), and "Who can access:" (ChannelAccessInfo) opening `ChannelMembersSheet` (ChannelMembersActionSheet). Built 2026-12-20, installed, untested on device.
+      - [ ] The default channel's own row (`ChatBeginningRowGuildDefaultChannel`: "Welcome to {guildName}", the server setup checklist) is not built. It shows the plain channel row.
+      - [ ] ChannelAccessInfo counts every member overwrite with access. The reference counts loaded members only.
+      - [ ] `builtins.ts` keeps its own `userTag` (username only); `stores/users.ts` now has the reference's `userTag`.
+      - [ ] `InlineNotice` uses `BACKGROUND_FEEDBACK_INFO`: `BACKGROUND_FEEDBACK_MOD_INFO` isn't generated. `scripts/extract-tokens.ts` fails on the current datamine (`typography/generated/TypographyVariantRemap.tsx` is gone).
+    - Skipped: the app-channel icon (`GUILD_APP`).
     - [x] Search results' `channelGlyph` (`MessageResults.tsx`) still uses "•"/"#" text.
   - [x] Thread card author avatar: size 36 → 64 (CDN serves powers of two only; inferred, not observed). Built 2026-11-18, untested on device.
   - [x] Silent messages: BellZIcon after the timestamp, `isNewMessageGroup` silence rule. Built 2026-11-18, untested on device.
@@ -231,6 +236,18 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
   - [ ] Media channels use the same list layout (no gallery grid).
 - [ ] Voice and stage channels (text-in-voice chat at least; joining is phase 8).
 - [x] Announcement channels: follow button, published messages.
+- [x] Channel icon traits (`getChannelIconComponent`, `servers/channelIcon.ts` and `useChannelIcon.ts`). Built 2026-12-20, installed, untested on device.
+  - [x] Lock icons for channels @everyone can't see, or can't join for voice and stage (`isRoleRequired`).
+  - [x] Plain `LockIcon` for a voice or stage channel the user can't join, in the channel list. A locked row isn't dimmed when muted (`getChannelMode` LOCKED).
+  - [x] NSFW (warning) and spoiler icons, in the reference's order. Rules channel book icon. Verification gate lock for voice and stage. Game-invites forum icons.
+  - [x] Every screen passes what its reference passes: channel list, chat and details headers, channel autocomplete, channel browser, channel pickers, notification overrides, server channel settings, follow, webhook. Search cards ignore traits. Create Channel shows the lock icons while Private is on.
+  - [x] Channel mentions: `voice-locked`, `stage-locked` and the NSFW and spoiler variants (`getMentionIconType`). Icons from the APK's xxhdpi resources.
+    - [ ] A mention of another server's voice channel keeps its lock state until its row rebuilds: the row memo doesn't track that server's roles (`connectCheck` reads the session).
+  - [x] Search message results use `getChannelIcon` with the rules check (`MessageRow`): the icon name goes to `channelIconDrawable` (ChannelIcons.kt).
+  - [x] The details header's "Thread in #parent" mention uses the parent's full icon.
+  - [x] `useVoiceModeration`'s "Move to" sheet follows the stores while open (`MovePickerSheet`).
+  - Skipped: `TextControllerIcon` (`linkedLobby`), the voice `textFocused` chat icon and `GUILD_APP` icons. isocord has none of them.
+  - [x] `guardOf.ts` uses `hasVerificationGate`.
 
 ---
 

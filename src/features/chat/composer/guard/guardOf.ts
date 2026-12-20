@@ -1,8 +1,8 @@
 import { ChannelType } from '../../../../core/discord/channelType'
 import {
     AUTOMOD_QUARANTINED_PROFILE,
-    GuildFeature,
     GuildMemberFlags,
+    hasVerificationGate,
 } from '../../../../core/discord/guild'
 import { verificationFailure } from '../../../../core/discord/guildVerification'
 import { canStartThread } from '../../../../core/discord/permissions'
@@ -56,11 +56,7 @@ function guildGuard(
     flags: number,
 ): Guard | undefined {
     if (!guild || !me) return undefined
-    if (
-        guild.myPending === true &&
-        guild.features?.includes(GuildFeature.MEMBER_VERIFICATION_GATE_ENABLED)
-    )
-        return { kind: 'pendingMember' }
+    if (hasVerificationGate(guild)) return { kind: 'pendingMember' }
     const deadline = timeoutEnd(guild, now)
     if (deadline !== undefined) return { kind: 'timedOut', deadline }
     if (flags & AUTOMOD_QUARANTINED_PROFILE)

@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import {
     applyThreadPermissions,
     computePermissions,
+    isRoleRequired,
     Permission,
 } from './permissions'
 
@@ -122,5 +123,41 @@ describe('applyThreadPermissions', () => {
 
     test('an owner keeps every bit', () => {
         expect(applyThreadPermissions(locked, ~0n)).toBe(~0n)
+    })
+})
+
+describe('isRoleRequired', () => {
+    const TEXT = 0
+    const VOICE = 2
+    const everyone = (allow: bigint, deny: bigint) => ({
+        id: 'g',
+        type: 0,
+        allow: String(allow),
+        deny: String(deny),
+    })
+
+    test('locks a channel @everyone cannot see', () => {
+        const g = guild(VIEW | SEND)
+        expect(isRoleRequired(g, { type: TEXT })).toBe(false)
+        expect(
+            isRoleRequired(g, {
+                type: TEXT,
+                permission_overwrites: [everyone(0n, VIEW)],
+            }),
+        ).toBe(true)
+    })
+
+    test('locks a voice channel @everyone cannot connect to', () => {
+        const CONNECT = Permission.CONNECT
+        expect(isRoleRequired(guild(VIEW | CONNECT), { type: VOICE })).toBe(
+            false,
+        )
+        expect(isRoleRequired(guild(VIEW), { type: VOICE })).toBe(true)
+        expect(
+            isRoleRequired(guild(VIEW), {
+                type: VOICE,
+                permission_overwrites: [everyone(CONNECT, 0n)],
+            }),
+        ).toBe(false)
     })
 })

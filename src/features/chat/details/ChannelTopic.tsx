@@ -13,7 +13,7 @@ import { membersStore } from '../../../stores/members'
 import { usersStore } from '../../../stores/users'
 import { handleChatLink } from '../links/links'
 import { jumpFromDetails } from '../links/openChannel'
-import { mentionResolver } from '../rows/buildRows'
+import { connectCheck, mentionResolver } from '../rows/buildRows'
 import { parseMarkdown, toSpans } from '../rows/markdown'
 import { useChatTheme } from '../rows/rowEncoder'
 import { CHANNEL_TOPIC_LINE_CLAMP } from './constants'
@@ -48,7 +48,13 @@ function useTopicSpans(
         return JSON.stringify(
             toSpans(
                 nodes,
-                mentionResolver({ guild, members, users, channels }),
+                mentionResolver({
+                    guild,
+                    members,
+                    users,
+                    channels,
+                    canConnect: connectCheck(session),
+                }),
             ),
         )
     }

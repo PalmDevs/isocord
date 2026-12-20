@@ -15,7 +15,7 @@ import {
     TableRowTrailingText,
 } from '../../../design/components/table/TableRow'
 import { channelsStore } from '../../../stores/channels/channels'
-import { channelIcon } from '../../servers/channelIcon'
+import { useGuildChannelIcons } from '../../servers/useChannelIcon'
 import type { ReactNode } from 'react'
 import type { Channel } from '../../../stores/channels/channels'
 
@@ -92,6 +92,8 @@ function ChannelSheet({
     const close = useCloseSheet()
     const ids = useChannelIds(guildId, types)
     const channels = useSessionStore(channelsStore, state => state.channels)
+    // ChannelPickerActionSheet: getChannelIconWithGuild.
+    const iconOf = useGuildChannelIcons(guildId, { withGuildRules: true })
     return (
         <ActionSheet
             scrollable
@@ -116,11 +118,7 @@ function ChannelSheet({
                             <TableRadioRow
                                 key={id}
                                 value={id}
-                                icon={
-                                    <TableRowIcon
-                                        name={channelIcon(channel.type)}
-                                    />
-                                }
+                                icon={<TableRowIcon name={iconOf(channel)} />}
                                 label={channel.name ?? ''}
                             />
                         )

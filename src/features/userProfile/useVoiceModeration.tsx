@@ -1,7 +1,8 @@
 import { ChannelType } from '../../core/discord/channelType'
 import { computePermissions, Permission } from '../../core/discord/permissions'
 import { useSession, useSessionStore } from '../../core/react'
-import { showSimpleActionSheet } from '../../design/components/sheets/showSimpleActionSheet'
+import { SimpleActionSheet } from '../../design/components/sheets/SimpleActionSheet'
+import { openActionSheet } from '../../design/components/sheets/sheetStore'
 import { TableRow, TableRowIcon } from '../../design/components/table/TableRow'
 import { t } from '../../i18n'
 import { channelsStore, isVoice } from '../../stores/channels/channels'
@@ -17,7 +18,7 @@ import {
     setServerMute,
 } from '../../stores/voiceModeration'
 import { guildVoiceState, voiceStatesStore } from '../../stores/voiceStates'
-import { channelIcon } from '../servers/channelIcon'
+import { useGuildChannelIcons } from '../servers/useChannelIcon'
 import { showToast } from '../toasts'
 import { isChannelFull } from '../voice/joinChecks'
 import type { ReactElement } from 'react'
@@ -80,32 +81,54 @@ function moveTargets(
         )
 }
 
-/** The "Move to" row's sheet: ChannelPicker titled "Select a Channel". */
-function openMovePicker(
-    session: Session,
-    guildId: string,
-    userId: string,
-    currentId: string,
-) {
-    showSimpleActionSheet({
-        key: MOVE_PICKER_SHEET_KEY,
-        header: { title: t('voice.selectChannel') },
-        options: moveTargets(session, guildId, userId, currentId).map(
-            channel => ({
-                label: channel.name ?? channel.id,
-                icon: channelIcon(channel.type),
-                onPress: () =>
-                    run(
-                        setMemberVoiceChannel(
-                            session,
-                            guildId,
-                            userId,
-                            channel.id,
+/** The "Move to" row's sheet: ChannelPickerActionSheet titled "Select a Channel", updated as the stores change. */
+function MovePickerSheet({
+    guildId,
+    userId,
+    currentId,
+}: {
+    guildId: string
+    userId: string
+    currentId: string
+}) {
+    const session = useSession()
+    // Subscribed for the re-render only: `moveTargets` reads the stores itself.
+    useSessionStore(channelsStore, state => state.channels)
+    useSessionStore(membersStore, state => state.members[guildId])
+    useSessionStore(voiceStatesStore, state => state)
+    // ChannelPickerActionSheet: getChannelIconWithGuild.
+    const iconOf = useGuildChannelIcons(guildId, { withGuildRules: true })
+    return (
+        <SimpleActionSheet
+            header={{ title: t('voice.selectChannel') }}
+            options={moveTargets(session, guildId, userId, currentId).map(
+                channel => ({
+                    label: channel.name ?? channel.id,
+                    icon: iconOf(channel),
+                    onPress: () =>
+                        run(
+                            setMemberVoiceChannel(
+                                session,
+                                guildId,
+                                userId,
+                                channel.id,
+                            ),
                         ),
-                    ),
-            }),
-        ),
-    })
+                }),
+            )}
+        />
+    )
+}
+
+function openMovePicker(guildId: string, userId: string, currentId: string) {
+    openActionSheet(
+        MOVE_PICKER_SHEET_KEY,
+        <MovePickerSheet
+            guildId={guildId}
+            userId={userId}
+            currentId={currentId}
+        />,
+    )
 }
 
 /**
@@ -140,9 +163,7 @@ export function useVoiceModeration(guildId: string, userId: string) {
                   subLabel={channel.name}
                   arrow
                   icon={<TableRowIcon name="VoiceNormalIcon" />}
-                  onPress={() =>
-                      openMovePicker(session, guildId, userId, channelId)
-                  }
+                  onPress={() => openMovePicker(guildId, userId, channelId)}
               />,
           ]
         : []
