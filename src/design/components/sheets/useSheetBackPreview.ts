@@ -25,9 +25,23 @@ export function useSheetBackPreview(key: string | undefined, width: number) {
         scale.set(1)
         let previewing = false
         const restore = () => scale.set(withTiming(1, SWIPE_RELEASE_TIMING))
-        const unwatch = watchBackPreview(true, frame => {
-            if (frame.finished) {
-                previewing = false
+        const unwatch = watchBackPreview(
+            true,
+            touchOffset => {
+                'worklet'
+                const nextScale = interpolate(
+                    Math.abs(touchOffset),
+                    [0, width],
+                    [1, MIN_BACK_SCALE],
+                    Extrapolation.CLAMP,
+                )
+                scale.set(
+                    withTiming(nextScale, ANDROID_PREDICTIVE_BACK_INPUT_TIMING),
+                )
+            },
+            frame => {
+                previewing = !frame.finished
+                if (previewing) return
                 if (frame.committed) {
                     cancelAnimation(scale)
                     dispatchBackPress()
@@ -40,19 +54,8 @@ export function useSheetBackPreview(key: string | undefined, width: number) {
                         return
                 }
                 restore()
-                return
-            }
-            previewing = true
-            const nextScale = interpolate(
-                Math.abs(frame.offset),
-                [0, width],
-                [1, MIN_BACK_SCALE],
-                Extrapolation.CLAMP,
-            )
-            scale.set(
-                withTiming(nextScale, ANDROID_PREDICTIVE_BACK_INPUT_TIMING),
-            )
-        })
+            },
+        )
         return () => {
             unwatch?.()
             if (previewing) restore()

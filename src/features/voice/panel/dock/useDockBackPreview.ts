@@ -17,6 +17,7 @@ import type { DockMotion } from './useDockMotion'
 const MAX_BACK_COLLAPSE = 0.25
 
 function lerp(from: number, to: number, progress: number) {
+    'worklet'
     return from + (to - from) * progress
 }
 
@@ -43,6 +44,7 @@ export function useDockBackPreview(
     useEffect(() => {
         if (!active) return
         let previewing = false
+        const previewable = !focused && screenWidth > 0
         const bounds = {
             width: screenWidth,
             height: screenHeight,
@@ -59,8 +61,8 @@ export function useDockBackPreview(
             pip.set(withSpring(0, MODAL_SPRING))
         }
         const apply = (touchOffset: number) => {
-            if (focused || screenWidth <= 0) return
-            previewing = true
+            'worklet'
+            if (!previewable) return
             const ratio = Math.min(1, Math.abs(touchOffset) / screenWidth)
             const progress = Easing.out(Easing.cubic)(ratio) * MAX_BACK_COLLAPSE
             height.set(
@@ -87,18 +89,18 @@ export function useDockBackPreview(
                 )
             }
         }
-        const unwatch = watchBackPreview(true, frame => {
-            if (frame.finished) {
-                previewing = false
-                if (frame.committed) {
-                    collapsed.current = false
-                    dispatchBackPress()
-                    if (collapsed.current) return
-                }
-                if (!focused) restore()
+        const unwatch = watchBackPreview(true, apply, frame => {
+            if (!frame.finished) {
+                previewing = previewable
                 return
             }
-            apply(frame.offset)
+            previewing = false
+            if (frame.committed) {
+                collapsed.current = false
+                dispatchBackPress()
+                if (collapsed.current) return
+            }
+            if (!focused) restore()
         })
         return () => {
             unwatch?.()

@@ -572,7 +572,7 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
   - [ ] A status set while the friend is offline, or between two sessions, doesn't notify. A custom emoji shows as `:name:`.
 - [x] Blocked and ignored users' messages don't notify (`NotificationState.shouldNotify`, reads `user_ignored`) and don't mark the channel unread (`readStates` MESSAGE_CREATE, Isocord's own: the reference marks them unread without a mention). 2026-12-19, untested on device.
   - [ ] By author only: the reference also checks `interaction_metadata.user`. A channel can still show unread after a restart, from READY's `last_message_id`.
-- [ ] Predictive back frames reach the preview through the JS thread (`IsocordBack.onBackPreview` to `offset.set(withTiming)` in `usePanelBackPreview`). A busy JS thread stalls the gesture. Drive the offset natively or from a worklet.
+- [x] Predictive back frames reach the preview through the JS thread (`IsocordBack.onBackPreview` to `offset.set(withTiming)` in `usePanelBackPreview`). A busy JS thread stalls the gesture. Drive the offset natively or from a worklet.
 - [ ] Composer: SendButton's `unchanged` selector (`builtins.tsx`) runs `serializeMessage` and `parseContext` on every composer store update while editing. Compute it once per text change.
 - [ ] Composer: cache `mentionRuns` per sent string (`parse.ts`), so a restyle doesn't re-run the markdown parser for every mention.
 - [ ] Composer emoji suggestions build a new expression context per keystroke (`suggestions/search.ts`), so the `listEmojis` and `matchNames` caches always miss. Reuse one context per channel. `StickerGrid` does the same (low priority).

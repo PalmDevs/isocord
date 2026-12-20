@@ -26,6 +26,8 @@ class HybridIsocordBack : HybridIsocordBackSpec(), LifecycleEventListener {
     NitroModules.applicationContext ?: error("NitroModules.applicationContext is null")
   private val owners = linkedMapOf<String, Boolean>()
   private val listeners = CopyOnWriteArrayList<(BackPreviewFrame) -> Unit>()
+  // UI runtime worklet. Main thread only.
+  private var progressListener: ((BackPreviewFrame) -> Unit)? = null
   private var activity: MainActivity? = null
   private var gestureOwner: String? = null
   private var startX = 0f
@@ -45,12 +47,15 @@ class HybridIsocordBack : HybridIsocordBackSpec(), LifecycleEventListener {
       gestureOwner = owners.entries.lastOrNull { it.value }?.key ?: owners.keys.lastOrNull()
       startX = backEvent.touchX
       fromRight = backEvent.swipeEdge == BackEventCompat.EDGE_RIGHT
-      emitFrame(0f, false)
+      val frame = frameOf(0f) ?: return
+      progressListener?.invoke(frame)
+      for (listener in listeners) listener(frame)
     }
 
     override fun handleOnBackProgressed(backEvent: BackEventCompat) {
       val delta = backEvent.touchX - startX
-      emitFrame(if (fromRight) delta.coerceAtMost(0f) else delta.coerceAtLeast(0f), false)
+      val offset = if (fromRight) delta.coerceAtMost(0f) else delta.coerceAtLeast(0f)
+      progressListener?.invoke(frameOf(offset) ?: return)
     }
 
     override fun handleOnBackCancelled() = finish()
@@ -102,6 +107,10 @@ class HybridIsocordBack : HybridIsocordBackSpec(), LifecycleEventListener {
     return { listeners.remove(listener) }
   }
 
+  override fun setProgressListener(listener: ((frame: BackPreviewFrame) -> Unit)?) {
+    UiThreadUtil.runOnUiThread { progressListener = listener }
+  }
+
   private fun updateScrollOverflow(view: ReactScrollView, visible: Boolean) {
     view.removeOnAttachStateChangeListener(scrollPreviewAttachment)
     view.removeOnLayoutChangeListener(scrollPreviewLayout)
@@ -133,14 +142,14 @@ class HybridIsocordBack : HybridIsocordBackSpec(), LifecycleEventListener {
     }
   }
 
-  private fun emitFrame(offset: Float, finished: Boolean, committed: Boolean = false) {
-    val owner = gestureOwner ?: return
-    val frame = BackPreviewFrame(owner, PixelUtil.toDIPFromPixel(offset).toDouble(), finished, committed)
-    for (listener in listeners) listener(frame)
+  private fun frameOf(offset: Float, finished: Boolean = false, committed: Boolean = false): BackPreviewFrame? {
+    val owner = gestureOwner ?: return null
+    return BackPreviewFrame(owner, PixelUtil.toDIPFromPixel(offset).toDouble(), finished, committed)
   }
 
   private fun finish(committed: Boolean = false) {
-    emitFrame(0f, true, committed)
+    val frame = frameOf(0f, finished = true, committed = committed)
+    if (frame != null) for (listener in listeners) listener(frame)
     gestureOwner = null
   }
 
@@ -157,6 +166,7 @@ class HybridIsocordBack : HybridIsocordBackSpec(), LifecycleEventListener {
     context.removeLifecycleEventListener(this)
     listeners.clear()
     UiThreadUtil.runOnUiThread {
+      progressListener = null
       owners.clear()
       gestureOwner = null
       onHostDestroy()
