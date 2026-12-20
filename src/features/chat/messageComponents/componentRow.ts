@@ -177,9 +177,10 @@ function buttonRow(
                 : c.label,
         ...emojiOf(c.emoji),
         ...state,
+        // A link button confirms before it leaves, like MenuActionItemComponent's shouldConfirm.
         url: link
             ? c.url && HTTP_URL.test(c.url) && !c.disabled
-                ? c.url
+                ? chatLink.masked(c.url)
                 : undefined
             : c.custom_id || c.style === ButtonStyle.PREMIUM
               ? actionUrl(path, ctx, state)

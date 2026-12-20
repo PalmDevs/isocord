@@ -164,8 +164,9 @@ export function handleChatLink(url: string, context: LinkContext): void {
             return
         case 'component':
             if (channelId)
+                // MenuActionItemComponent: a link item opens with shouldConfirm.
                 handleComponentLink(session, channelId, link, url =>
-                    handleChatLink(url, context),
+                    handleChatLink(chatLink.masked(url), context),
                 )
             return
         case 'addReaction':
