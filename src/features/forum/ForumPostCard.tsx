@@ -15,7 +15,7 @@ import { isPostNew, isPostUnread } from '../../stores/forumReadStates'
 import { guildsStore } from '../../stores/guilds'
 import { membersStore } from '../../stores/members'
 import { readStatesStore } from '../../stores/readStates'
-import { displayName, usersStore } from '../../stores/users'
+import { usersStore } from '../../stores/users'
 import { authorStyle } from '../chat/author'
 import { hexColor } from '../chat/color'
 import { canReact } from '../chat/longPress/actions'
@@ -26,6 +26,7 @@ import {
 } from '../chat/rows/rowEncoder'
 import { ReactionChips } from '../chat/threadBars/ForumPostReactions'
 import { useDefaultReaction } from '../chat/threadBars/useDefaultReaction'
+import { useNameOf } from '../names/names'
 import { cardRatio } from '../search/messages/cardRowMetrics'
 import { CardShell, CardThumbnail } from '../search/messages/cardRows'
 import { getMedia } from '../search/messages/extract'
@@ -172,6 +173,7 @@ function ForumPostFooter({
     )
     const { color: roleColor, colors: roleColors } = authorStyle(guild, member)
     const user = author ?? first?.author
+    const nameOf = useNameOf(post.guild_id)
     const comments = post.message_count ?? 0
     return (
         <View style={styles.footer}>
@@ -189,7 +191,7 @@ function ForumPostFooter({
                         },
                     ]}
                 >
-                    {member?.nick ?? displayName(user)}
+                    {nameOf(user, member?.nick)}
                 </Text>
             </View>
             <View style={styles.footerPart}>

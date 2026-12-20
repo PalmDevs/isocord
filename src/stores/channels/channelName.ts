@@ -15,22 +15,25 @@ const UNKNOWN_USER = '???'
 /**
  * Port of computeChannelName (useChannelName). A DM is its user, a group DM its name or its people,
  * other channels their name. `prefixed` adds "@" to a DM and "#" to a text channel.
+ * People go by their friend nickname, `friendNickOf` (RelationshipStore.getNickname).
  */
 export function computeChannelName(
     channel: Channel,
     users: Record<string, User | undefined>,
+    friendNickOf: (userId: string) => string | undefined,
     prefixed = false,
 ): string {
+    const nameOf = (id: string) => displayName(users[id], friendNickOf(id))
     if (channel.type === ChannelType.DM) {
-        const recipient = users[channel.recipient_ids?.[0] ?? '']
-        if (!recipient) return UNKNOWN_USER
-        return prefixed ? `@${displayName(recipient)}` : displayName(recipient)
+        const id = channel.recipient_ids?.[0] ?? ''
+        if (!users[id]) return UNKNOWN_USER
+        return prefixed ? `@${nameOf(id)}` : nameOf(id)
     }
     if (channel.type === ChannelType.GROUP_DM)
         return (
             channel.name ||
             (channel.recipient_ids ?? [])
-                .map(id => displayName(users[id]))
+                .map(nameOf)
                 .filter(Boolean)
                 .join(', ') ||
             t('messages.unnamedGroup')

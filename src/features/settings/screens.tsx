@@ -131,7 +131,8 @@ export function SettingsAccessibilityScreen() {
     )
 }
 
-// SettingsChatScreen's getChatSettings: the Gestures section, plus Isocord's copy gestures and voice message button.
+// SettingsChatScreen's getChatSettings: the Gestures section, plus Isocord's copy gestures, voice message button and
+// friend nicknames in servers.
 export function SettingsChatScreen() {
     return (
         <SettingsScreen
@@ -145,7 +146,12 @@ export function SettingsChatScreen() {
                         'HOLD_EMBED_TO_COPY',
                     ],
                 },
-                { settings: ['VOICE_MESSAGE_BUTTON'] },
+                {
+                    settings: [
+                        'VOICE_MESSAGE_BUTTON',
+                        'FRIEND_NICKNAMES_IN_SERVERS',
+                    ],
+                },
             ]}
         />
     )

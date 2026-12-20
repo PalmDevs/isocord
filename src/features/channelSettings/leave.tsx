@@ -4,9 +4,8 @@ import {
     closePrivateChannel,
     isManagedChannel,
 } from '../../stores/channels/channelActions'
-import { computeChannelName } from '../../stores/channels/channelName'
 import { channelsStore } from '../../stores/channels/channels'
-import { usersStore } from '../../stores/users'
+import { sessionChannelName } from '../names/names'
 import { AlertBody } from './AlertBody'
 import type { Session } from '../../core/session'
 
@@ -25,10 +24,7 @@ export function closeDm(session: Session, channelId: string): Promise<void> {
 export function confirmLeaveGroup(session: Session, channelId: string): void {
     const channel = session.get(channelsStore).getState().channels[channelId]
     if (!channel) return
-    const name = computeChannelName(
-        channel,
-        session.get(usersStore).getState().users,
-    )
+    const name = sessionChannelName(session, channel)
     const managed = isManagedChannel(channel)
     showConfirmModal({
         key: 'leave-group',

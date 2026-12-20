@@ -9,6 +9,7 @@ import {
 import { messagesStore } from '../../../../stores/messages/messages'
 import { settingsStore } from '../../../../stores/settings/settingsStore'
 import { usersStore } from '../../../../stores/users'
+import { useFriendNickOf } from '../../../names/friendNicknames'
 import { useComposer, useComposerState } from '../state/useComposer'
 import { findSuggestion, MAX_RESULTS, MENTION } from './search'
 import type { SearchScope, Suggestion } from './search'
@@ -33,6 +34,7 @@ export function useSearchScope(channelId: string): SearchScope | null {
         messagesStore,
         state => state.channels[channelId]?.messages,
     )
+    const friendNickname = useFriendNickOf(channel?.guild_id)
     if (!channel) return null
     return {
         session,
@@ -44,6 +46,7 @@ export function useSearchScope(channelId: string): SearchScope | null {
         members,
         users,
         messages,
+        friendNickname,
     }
 }
 

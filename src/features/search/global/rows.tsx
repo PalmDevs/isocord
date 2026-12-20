@@ -6,9 +6,10 @@ import { Text } from '../../../design/components/Text'
 import { Icon } from '../../../design/icons/Icon'
 import { t } from '../../../i18n'
 import { channelsStore } from '../../../stores/channels/channels'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
 import { GroupAvatar } from '../../messages/GroupAvatar'
 import { useDm } from '../../messages/useDm'
+import { useNameOf } from '../../names/names'
 import type { ReactNode } from 'react'
 
 const AVATAR_SIZE = 40
@@ -22,11 +23,13 @@ function useRecipientsLabel(channelId: string): string | undefined {
         channelsStore,
         state => state.channels[channelId],
     )
+    // A group DM's people go by their friend nicknames.
+    const nameOf = useNameOf(undefined)
     // Joined inside the selector: a fresh array each read would never compare equal.
     const joined = useSessionStore(usersStore, state =>
         channel?.name
             ? (channel.recipient_ids ?? [])
-                  .map(id => displayName(state.users[id]))
+                  .map(id => nameOf(state.users[id]))
                   .join('\u0000')
             : '',
     )

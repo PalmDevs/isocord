@@ -15,9 +15,8 @@ import { INPUT_HEIGHT_TIMING } from '../../../design/tokens/motion'
 import { t } from '../../../i18n'
 import ChatInputNative from '../../../native/ChatInputNativeComponent'
 import { chatInputLineHeight } from '../../../native/IsocordConstants'
-import { computeChannelName } from '../../../stores/channels/channelName'
 import { channelsStore } from '../../../stores/channels/channels'
-import { usersStore } from '../../../stores/users'
+import { useChannelName } from '../../names/names'
 import { lastKeyboardHeight } from './input/keyboard'
 import {
     useComposer,
@@ -41,10 +40,7 @@ function useChannelPlaceholder(channelId: string): string {
         channelsStore,
         state => state.channels[channelId],
     )
-    // The name is derived inside the selector: other users changing re-renders nothing.
-    const name = useSessionStore(usersStore, state =>
-        channel ? computeChannelName(channel, state.users) : '',
-    )
+    const name = useChannelName(channel)
     if (!channel) return ''
     if (channel.type === ChannelType.DM)
         return t('composer.placeholder.dm', { name })

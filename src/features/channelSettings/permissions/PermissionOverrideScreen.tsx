@@ -11,14 +11,14 @@ import {
     TableRowTrailingText,
 } from '../../../design/components/table/TableRow'
 import { t } from '../../../i18n'
-import { computeChannelName } from '../../../stores/channels/channelName'
 import { guildsStore } from '../../../stores/guilds'
 import { membersStore } from '../../../stores/members'
 import {
     useChannelPermissions,
     useGuildPermissions,
 } from '../../../stores/permissions'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
+import { useChannelName, useNameOf } from '../../names/names'
 import { MemberRow } from '../../search/members/MemberRow'
 import { RoleIcon } from '../../serverSettings/roles/RoleRow'
 import { PermissionList } from '../../serverSettings/shared/PermissionList'
@@ -41,8 +41,9 @@ function useOverwriteName(channel: GuildChannel, id: string, type: number) {
         membersStore,
         state => state.members[channel.guild_id]?.[id]?.nick,
     )
+    const nameOf = useNameOf(channel.guild_id)
     if (type === OverwriteType.ROLE) return role?.name ?? ''
-    return user ? displayName(user, nick) : ''
+    return user ? nameOf(user, nick) : ''
 }
 
 /** The row on top: who the overrides are for, with the channel's name (DetailedGuildIdentityUserRow or the role). */
@@ -55,14 +56,12 @@ function OverwriteHeader({
     id: string
     type: number
 }) {
-    const users = useSessionStore(usersStore, state => state.users)
+    const channelName = useChannelName(channel, true)
     const role = useSessionStore(
         guildsStore,
         state => state.guilds[channel.guild_id]?.roles[id],
     )
-    const trailing = (
-        <TableRowTrailingText text={computeChannelName(channel, users, true)} />
-    )
+    const trailing = <TableRowTrailingText text={channelName} />
     if (type === OverwriteType.MEMBER)
         return (
             <MemberRow

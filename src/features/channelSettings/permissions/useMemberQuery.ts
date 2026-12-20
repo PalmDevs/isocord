@@ -4,8 +4,8 @@ import {
     MEMBER_SEARCH_LIMIT,
     searchGuildMembers,
 } from '../../../stores/members'
-import { displayName } from '../../../stores/users'
 import type { Member } from '../../../stores/members'
+import type { NameOf } from '../../../stores/relationships'
 import type { User } from '../../../stores/users'
 
 /** How long the query rests before the gateway is asked. */
@@ -45,19 +45,23 @@ export function useMemberQuery(guildId: string, query: string): boolean {
     return answered !== needle
 }
 
-/** Returns the loaded members whose name or username holds `query`, by name, at most MEMBER_SEARCH_LIMIT. */
+/**
+ * Returns the loaded members whose name (`nameOf`) or username holds `query`, by name, at most
+ * MEMBER_SEARCH_LIMIT.
+ */
 export function matchMembers(
     members: Record<string, Member> | undefined,
     users: Record<string, User | undefined>,
     query: string,
     skip: (userId: string) => boolean,
+    nameOf: NameOf,
 ): string[] {
     const needle = query.trim().toLowerCase()
     return Object.entries(members ?? {})
         .flatMap(([id, member]) => {
             const user = users[id]
             if (!user || skip(id)) return []
-            const name = displayName(user, member.nick)
+            const name = nameOf(user, member.nick)
             const found =
                 name.toLowerCase().includes(needle) ||
                 user.username.toLowerCase().includes(needle)

@@ -1,12 +1,11 @@
 import { t } from '../../../i18n'
-import {
-    channelMentionNames,
-    computeChannelName,
-} from '../../../stores/channels/channelName'
+import { channelMentionNames } from '../../../stores/channels/channelName'
 import { channelsStore } from '../../../stores/channels/channels'
 import { guildsStore } from '../../../stores/guilds'
 import { membersStore } from '../../../stores/members'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
+import { sessionFriendNickOf } from '../../names/friendNicknames'
+import { sessionChannelName, sessionNameOf } from '../../names/names'
 import { FILTERS, SELF_USER, SNOWFLAKE } from './catalog'
 import { filterDateLabel, formatFilterDate, parseFilterDate } from './query'
 import type { Session } from '../../../core/session'
@@ -19,8 +18,8 @@ const guildOf = (context: SearchContext) =>
     context.type === 'GUILD_CHANNEL' ? context.guildId : undefined
 
 /**
- * A user by id, `@me`, or by username, display name or nickname. The name shown is the nickname, else the display
- * name.
+ * A user by id, `@me`, or by username, display name, nickname or friend nickname. The name shown is the nickname, else
+ * the friend nickname, else the display name.
  */
 function resolveUser(
     session: Session,
@@ -33,16 +32,21 @@ function resolveUser(
     const members = guildId
         ? session.get(membersStore).getState().members[guildId]
         : undefined
+    const name = sessionNameOf(session, guildId)
+    const friendNickOf = sessionFriendNickOf(session, guildId)
     const nameOf = (id: string) =>
-        users[id] ? displayName(users[id], members?.[id]?.nick) : id
+        users[id] ? name(users[id], members?.[id]?.nick) : id
     if (SNOWFLAKE.test(raw)) return { kind, value: raw, label: nameOf(raw) }
     if (raw.toLowerCase() === SELF_USER)
         return { kind, value: session.userId, label: nameOf(session.userId) }
     const needle = raw.replace(/^@/, '').toLowerCase()
     const match = Object.values(users).find(user =>
-        [user.username, user.global_name, members?.[user.id]?.nick].some(
-            name => name?.toLowerCase() === needle,
-        ),
+        [
+            user.username,
+            user.global_name,
+            members?.[user.id]?.nick,
+            friendNickOf(user.id),
+        ].some(name => name?.toLowerCase() === needle),
     )
     return match ? { kind, value: match.id, label: nameOf(match.id) } : null
 }
@@ -57,14 +61,13 @@ function resolveChannel(
     const { channels, byGuild, privateIds } = session
         .get(channelsStore)
         .getState()
-    const users = session.get(usersStore).getState().users
     const guildId = guildOf(context)
     const nameOf = (id: string) => {
         const channel = channels[id]
         if (!channel) return id
         return guildId
             ? (channel.name ?? id)
-            : computeChannelName(channel, users)
+            : sessionChannelName(session, channel)
     }
     if (SNOWFLAKE.test(raw)) return { kind, value: raw, label: nameOf(raw) }
     const needle = raw.replace(/^#/, '').toLowerCase()

@@ -78,6 +78,8 @@ object NotificationPrefs {
 
   private fun everyMessageKey(userId: String) = "account.$userId.everyMessage"
 
+  private const val FRIEND_NICKNAMES_IN_SERVERS = "friendNicknamesInServers"
+
   private fun kindKey(userId: String, kind: String) = "account.$userId.kind.$kind"
 
   /** "Get notifications outside of Discord." (SystemNotificationsSetting) for `userId`. Off by default. */
@@ -91,6 +93,12 @@ object NotificationPrefs {
 
   fun setEveryMessage(context: Context, userId: String, value: Boolean) =
     prefs(context).edit().putBoolean(everyMessageKey(userId), value).apply()
+
+  /** "Show friend nicknames in servers" (Settings, Chat), for every account. Off by default. */
+  fun friendNicknamesInServers(context: Context) = prefs(context).getBoolean(FRIEND_NICKNAMES_IN_SERVERS, false)
+
+  fun setFriendNicknamesInServers(context: Context, value: Boolean) =
+    prefs(context).edit().putBoolean(FRIEND_NICKNAMES_IN_SERVERS, value).apply()
 
   /** On unless turned off for `userId`. */
   fun kindEnabled(context: Context, userId: String, kind: String) =

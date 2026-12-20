@@ -141,6 +141,8 @@ class RawRelationship(
   val type: Int = 0,
   val user: RawUser? = null,
   val user_ignored: Boolean = false,
+  /** The account's own name for a friend. */
+  val nickname: String? = null,
 )
 
 @Serializable
@@ -182,7 +184,7 @@ class RawPresence(
   val user_id: String? = null,
   val status: String? = null,
   val activities: List<RawActivity> = emptyList(),
-  /** Orders the copies Discord sends, one per server. Absent on READY_SUPPLEMENTAL's friends. */
+  /** Orders the copies Discord sends, one per server. Absent on READY_SUPPLEMENTAL's friends and a session connecting. */
   val processed_at_timestamp: Long? = null,
 ) {
   val id get() = user?.id ?: user_id

@@ -51,6 +51,7 @@ import { useChatTheme } from '../chat/rows/rowEncoder'
 import { TypingText } from '../chat/typing'
 import { useTypingUserIds } from '../chat/useTypingUserIds'
 import { useTabSelected } from '../main/useTabSelected'
+import { useNameOf } from '../names/names'
 import { useIsPinned } from '../notificationSettings'
 import { UnreadBar } from '../servers/UnreadBar'
 import { useUnreadBars } from '../servers/useUnreadBars'
@@ -104,6 +105,7 @@ function ConversationPreview({
     showUnread: boolean
 }) {
     const { userId } = useSession()
+    const nameOf = useNameOf(undefined)
     const typingUserIds = useTypingUserIds(id)
     const chatTheme = useChatTheme('transparent')
     const spans = usePreviewSpans(message, userId)
@@ -139,7 +141,8 @@ function ConversationPreview({
                 fontSize={variant.fontSize}
                 lineHeight={variant.lineHeight}
                 prefix={
-                    preview && previewPrefix(preview.message, userId, isGroup)
+                    preview &&
+                    previewPrefix(preview.message, userId, isGroup, nameOf)
                 }
                 trailingIcon={preview && previewIcon(preview.message, userId)}
                 lineClamp={1}

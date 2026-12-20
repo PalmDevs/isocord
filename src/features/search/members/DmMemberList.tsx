@@ -3,7 +3,8 @@ import { useMemo } from 'react'
 import { useSession, useSessionStore } from '../../../core/react'
 import { t } from '../../../i18n'
 import { channelsStore } from '../../../stores/channels/channels'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
+import { useNameOf } from '../../names/names'
 import { MemberRow, MemberSectionHeader } from './MemberRow'
 import { styles } from './styles'
 import type { SearchTabPageProps } from '../types'
@@ -23,6 +24,7 @@ export function DmMemberList({
         state => state.channels[channelId],
     )
     const users = useSessionStore(usersStore, state => state.users)
+    const nameOf = useNameOf(undefined)
 
     const ids = useMemo(() => {
         const all = [
@@ -34,7 +36,7 @@ export function DmMemberList({
                 const user = users[id]
                 return (
                     needle === '' ||
-                    displayName(user).toLowerCase().includes(needle) ||
+                    nameOf(user).toLowerCase().includes(needle) ||
                     (user?.username.toLowerCase().includes(needle) ?? false)
                 )
             })
@@ -43,7 +45,7 @@ export function DmMemberList({
                     .toLowerCase()
                     .localeCompare((users[b]?.username ?? '').toLowerCase()),
             )
-    }, [channel?.recipient_ids, session.userId, users, query])
+    }, [channel?.recipient_ids, session.userId, users, nameOf, query])
 
     return (
         <FlashList

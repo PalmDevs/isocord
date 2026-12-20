@@ -25,6 +25,7 @@ const CALLS = [
     'canReact',
     'swipeActions',
     'hiddenReason',
+    'friendNickname',
     'loadedMessage',
     'callParticipants',
     'inDmCall',
@@ -80,6 +81,8 @@ function current(context: RowContext, { source, key }: Read): unknown {
             return context[source]?.(key as Message)
         case 'hiddenReason':
             return context.hiddenReason?.(key as string)
+        case 'friendNickname':
+            return context.friendNickname?.(key as string)
         case 'loadedMessage':
             return context.loadedMessage?.(key as string)
         case 'callParticipants':

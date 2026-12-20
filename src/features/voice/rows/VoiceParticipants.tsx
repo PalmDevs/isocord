@@ -8,9 +8,10 @@ import { Icon } from '../../../design/icons/Icon'
 import { t } from '../../../i18n'
 import { guildsStore } from '../../../stores/guilds'
 import { membersStore } from '../../../stores/members'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
 import { guildVoiceState, voiceStatesStore } from '../../../stores/voiceStates'
 import { authorStyle } from '../../chat/author'
+import { useNameOf } from '../../names/names'
 import { openProfileSheet } from '../../userProfile/openProfileSheet'
 import { localVolumesStore } from '../localVolumes'
 import { rtcStore } from '../rtc'
@@ -58,6 +59,7 @@ export function VoiceParticipant({
         state => state.members[guildId]?.[userId],
     )
     const guild = useSessionStore(guildsStore, state => state.guilds[guildId])
+    const nameOf = useNameOf(guildId)
     const localMute = useSessionStore(
         localVolumesStore,
         state => state.default[userId]?.muted === true,
@@ -74,7 +76,7 @@ export function VoiceParticipant({
     )
     // The row outlives the voice state by a render when the user leaves.
     if (!voice) return null
-    const name = displayName(user, member?.nick)
+    const name = nameOf(user, member?.nick)
     const { color, colors } = authorStyle(guild, member)
     return (
         <RipplePressable

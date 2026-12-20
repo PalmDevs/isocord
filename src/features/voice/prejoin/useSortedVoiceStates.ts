@@ -1,6 +1,7 @@
 import { useSessionStore } from '../../../core/react'
 import { membersStore } from '../../../stores/members'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
+import { useNameOf } from '../../names/names'
 import type { VoiceState } from '../../../stores/voiceStates'
 
 /** SortedVoiceStateStore's comparator prefixes: streamers sort first. */
@@ -22,11 +23,12 @@ export function useSortedVoiceStates(
         membersStore,
         state => state.members[guildId],
     )
+    const nameOf = useNameOf(guildId)
     const keyed = states.map(voice => ({
         voice,
         comparator:
             (voice.selfStream ? STREAMING_FIRST : NOT_STREAMING) +
-            displayName(
+            nameOf(
                 users[voice.userId],
                 members?.[voice.userId]?.nick,
             ).toLowerCase() +

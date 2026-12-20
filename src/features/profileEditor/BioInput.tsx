@@ -1,4 +1,5 @@
 import { useSession } from '../../core/react'
+import { relationshipsStore } from '../../stores/relationships'
 import { usersStore } from '../../stores/users'
 import {
     RichTextField,
@@ -8,6 +9,7 @@ import { serializeMessage } from '../chat/composer/parsing/parse'
 import { useComposerSlots } from '../chat/composer/parsing/slots'
 import { emojiSuggestion } from '../chat/composer/suggestions/search'
 import { connectCheck } from '../chat/rows/buildRows'
+import { friendNicknamesStore } from '../names/friendNicknames'
 import type { Session } from '../../core/session'
 import type { ParseContext } from '../chat/composer/parsing/parse'
 import type { Suggestion } from '../chat/composer/suggestions/search'
@@ -20,6 +22,8 @@ export function bioParseContext(session: Session): ParseContext {
         channel: undefined,
         users: session.get(usersStore).getState().users,
         members: undefined,
+        relationships: session.get(relationshipsStore).getState().byId,
+        friendNicknamesInServers: friendNicknamesStore.getState().inServers,
         channels: {},
         guildChannelIds: [],
         canMentionEveryone: false,

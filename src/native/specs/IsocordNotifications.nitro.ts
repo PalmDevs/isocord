@@ -41,6 +41,9 @@ export interface IsocordNotifications
     /** "Notify on every new message in conversations" for `userId`, off by default. */
     notifyEveryMessage(userId: string): boolean
     setNotifyEveryMessage(userId: string, enabled: boolean): void
+    /** "Show friend nicknames in servers" (Settings, Chat), for every account. Off by default. Notifications follow it. */
+    friendNicknamesInServers(): boolean
+    setFriendNicknamesInServers(enabled: boolean): void
     isIgnoringBatteryOptimizations(): boolean
     /** Asks the system to let the app run unrestricted in the background (ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS). */
     requestIgnoreBatteryOptimizations(): void

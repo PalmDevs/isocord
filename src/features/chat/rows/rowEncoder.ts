@@ -4,6 +4,7 @@ import { channelsStore } from '../../../stores/channels/channels'
 import { guildsStore } from '../../../stores/guilds'
 import { membersStore } from '../../../stores/members'
 import { usersStore } from '../../../stores/users'
+import { sessionFriendNickOf } from '../../names/friendNicknames'
 import { argb } from '../color'
 import { chatTheme } from '../theme'
 import { buildRows } from './buildRows'
@@ -79,7 +80,10 @@ export const encodeRows = (rows: ChatRow[]): string =>
     `[${rows.map(rowLine).join(',\n')}]`
 
 /** What a message outside the chat is drawn with. The session's stores when not given. */
-type RowSources = Pick<RowContext, 'guild' | 'members' | 'users' | 'channels'>
+type RowSources = Pick<
+    RowContext,
+    'guild' | 'members' | 'users' | 'channels' | 'friendNickname'
+>
 
 function sessionSources(session: Session, message: Message): RowSources {
     const channels = session.get(channelsStore).getState().channels
@@ -93,6 +97,7 @@ function sessionSources(session: Session, message: Message): RowSources {
         members: guildId
             ? session.get(membersStore).getState().members[guildId]
             : undefined,
+        friendNickname: sessionFriendNickOf(session, guildId),
     }
 }
 

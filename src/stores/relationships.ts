@@ -7,6 +7,7 @@ import { RelationshipType } from '../core/discord/relationships'
 import { useSessionStore } from '../core/react'
 import { defineStore } from '../core/session'
 import { channelsStore } from './channels/channels'
+import { displayName } from './users'
 import type { Session } from '../core/session'
 import type { Channel } from './channels/channels'
 import type { User } from './users'
@@ -22,6 +23,8 @@ export interface Relationship {
     is_spam_request?: boolean
     /** RelationshipStore.getNote: the personalized message of a friend request. */
     note?: string | null
+    /** RelationshipStore.getNickname: the current user's own name for a friend. */
+    nickname?: string | null
 }
 
 declare module '../core/gateway/events' {
@@ -85,6 +88,47 @@ export const useIsIgnored = (userId: string): boolean =>
         relationshipsStore,
         state => state.byId[userId]?.user_ignored === true,
     )
+
+/**
+ * NicknameUtils.getNickname's friend part: a friend's nickname in a DM, `guildId` undefined. In a server only with
+ * `inServers` (Settings, Chat). There the server nickname still comes first.
+ */
+export const friendNickname = (
+    byId: Record<string, Relationship>,
+    userId: string,
+    guildId: string | undefined,
+    inServers: boolean,
+): string | undefined =>
+    guildId && !inServers ? undefined : (byId[userId]?.nickname ?? undefined)
+
+/** Names a user in one place: the server nickname `nick` first, then a friend nickname, then the display name. */
+export type NameOf = (
+    user: Pick<User, 'id' | 'username' | 'global_name'> | undefined,
+    nick?: string | null,
+) => string
+
+/** NicknameUtils.getName, with the friend nicknames of one place (`friendNickname`). */
+export const nameWith =
+    (friendNickOf: (userId: string) => string | undefined): NameOf =>
+    (user, nick) =>
+        displayName(user, nick ?? (user ? friendNickOf(user.id) : undefined))
+
+/** Returns the current user's nickname for a friend, undefined when there is none. */
+export const useOwnFriendNickname = (userId: string): string | undefined =>
+    useSessionStore(
+        relationshipsStore,
+        state => state.byId[userId]?.nickname ?? undefined,
+    )
+
+/** RelationshipActionCreators.updateRelationship: sets a friend's nickname, '' clears it. */
+export const setFriendNickname = (
+    session: Session,
+    userId: string,
+    nickname: string,
+): Promise<void> =>
+    session.rest.patch(Endpoint.userRelationship(userId), {
+        body: { nickname },
+    })
 
 /** RelationshipActionCreators.blockUser: the gateway then reports the new relationship. */
 export const blockUser = (session: Session, userId: string): Promise<void> =>

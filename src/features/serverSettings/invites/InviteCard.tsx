@@ -3,7 +3,7 @@ import { Share, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { inviteUrl } from '../../../core/discord/inviteUrl'
 import { logger } from '../../../core/log'
-import { useSession } from '../../../core/react'
+import { useSession, useSessionStore } from '../../../core/react'
 import { Avatar } from '../../../design/components/avatars/Avatar'
 import { IconButton } from '../../../design/components/buttons/IconButton'
 import { Card } from '../../../design/components/layout/Card'
@@ -11,9 +11,10 @@ import { ContextMenu } from '../../../design/components/overlays/ContextMenu'
 import { Text } from '../../../design/components/Text'
 import { Icon } from '../../../design/icons/Icon'
 import { t } from '../../../i18n'
+import { channelsStore } from '../../../stores/channels/channels'
 import { revokeInvite } from '../../../stores/guildInvites'
-import { displayName } from '../../../stores/users'
 import { CountDown } from '../../chat/composer/guard/CountDown'
+import { useNameOf } from '../../names/names'
 import { channelIcon } from '../../servers/channelIcon'
 import { showToast } from '../../toasts'
 import type { ContextMenuItemDef } from '../../../design/components/overlays/ContextMenu'
@@ -102,7 +103,17 @@ function InviteDetails({ invite }: { invite: GuildInvite }) {
 }
 
 /** InstantInviteCreator: the inviter's avatar, their name over their username. */
-function InviteCreator({ user }: { user: User }) {
+function InviteCreator({
+    user,
+    channelId,
+}: {
+    user: User
+    channelId: string | undefined
+}) {
+    const guildId = useSessionStore(channelsStore, state =>
+        channelId ? state.channels[channelId]?.guild_id : undefined,
+    )
+    const nameOf = useNameOf(guildId)
     return (
         <View style={styles.creator}>
             <Avatar user={user} size={24} />
@@ -112,7 +123,7 @@ function InviteCreator({ user }: { user: User }) {
                     color="TEXT_STRONG"
                     lineClamp={1}
                 >
-                    {displayName(user)}
+                    {nameOf(user)}
                 </Text>
                 <Text variant="body-xs/medium" color="TEXT_MUTED" lineClamp={1}>
                     {user.username}
@@ -169,7 +180,12 @@ export function InviteCard({
             <InviteDetails invite={invite} />
             <View style={styles.footer}>
                 <View style={styles.identity}>
-                    {invite.inviter && <InviteCreator user={invite.inviter} />}
+                    {invite.inviter && (
+                        <InviteCreator
+                            user={invite.inviter}
+                            channelId={invite.channel?.id}
+                        />
+                    )}
                 </View>
                 <Text variant="body-md/semibold" color="TEXT_DEFAULT">
                     {t('serverSettings.invites.uses', { uses })}

@@ -112,6 +112,10 @@ class HybridIsocordNotifications : HybridIsocordNotificationsSpec() {
   override fun setNotifyEveryMessage(userId: String, enabled: Boolean) =
     NotificationPrefs.setEveryMessage(context, userId, enabled)
 
+  override fun friendNicknamesInServers() = NotificationPrefs.friendNicknamesInServers(context)
+
+  override fun setFriendNicknamesInServers(enabled: Boolean) = NotificationPrefs.setFriendNicknamesInServers(context, enabled)
+
   override fun isIgnoringBatteryOptimizations() =
     context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 

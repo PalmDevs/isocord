@@ -1,7 +1,7 @@
 import { useSessionStore } from '../../core/react'
 import { settingsStore } from '../../stores/settings/settingsStore'
 import { useUserProfile } from '../../stores/userProfiles'
-import { displayName } from '../../stores/users'
+import { useNameOf } from '../names/names'
 import type { MutualGuild } from '../../stores/userProfiles'
 import type { User } from '../../stores/users'
 
@@ -21,8 +21,10 @@ export function useProfileMutuals(
         const index = order.indexOf(id)
         return index === -1 ? order.length : index
     }
+    // Your friends, by the names you gave them.
+    const nameOf = useNameOf(undefined)
     const friends = [...(profile?.mutual_friends ?? [])].sort((a, b) =>
-        displayName(a).localeCompare(displayName(b)),
+        nameOf(a).localeCompare(nameOf(b)),
     )
     const guilds = [...(profile?.mutual_guilds ?? [])].sort(
         (a, b) => position(a.id) - position(b.id),

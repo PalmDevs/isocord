@@ -1,9 +1,9 @@
 import { ChannelType } from '../../core/discord/channelType'
 import { useSessionStore } from '../../core/react'
-import { computeChannelName } from '../../stores/channels/channelName'
 import { channelsStore } from '../../stores/channels/channels'
 import { presencesStore } from '../../stores/presences'
 import { usersStore } from '../../stores/users'
+import { useChannelName } from '../names/names'
 import type { Presence } from '../../stores/presences'
 import type { User } from '../../stores/users'
 
@@ -29,9 +29,7 @@ export function useDm(channelId: string): DmInfo | undefined {
     const recipient = useSessionStore(usersStore, state =>
         isGroup ? undefined : state.users[recipientIds[0] ?? ''],
     )
-    const name = useSessionStore(usersStore, state =>
-        channel ? computeChannelName(channel, state.users) : '',
-    )
+    const name = useChannelName(channel)
     const presence = useSessionStore(
         presencesStore,
         state => state.presences[recipient?.id ?? ''],

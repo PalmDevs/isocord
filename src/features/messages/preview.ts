@@ -11,8 +11,9 @@ import {
 import { parseMarkdown, toSpans } from '../chat/rows/markdown'
 import { messagePreview } from '../chat/rows/messagePreview'
 import { systemPlainText } from '../chat/system'
+import { useFriendNickOf } from '../names/friendNicknames'
 import type { Message } from '../../stores/readStates'
-import type { User } from '../../stores/users'
+import type { NameOf } from '../../stores/relationships'
 import type { MessagePreview, PreviewIcon } from '../chat/rows/messagePreview'
 import type { Span } from '../chat/rows/rows'
 
@@ -31,12 +32,18 @@ function systemText(message: Message): string {
     return systemPlainText(message) ?? t('messages.previewSystem')
 }
 
-/** One-line text of a message: its content with mentions and emoji flattened, else a label for what it carries. */
-export function previewText(message: Message): string | undefined {
+/**
+ * One-line text of a message: its content with mentions and emoji flattened, else a label for what it carries.
+ * `nameOf` names the mentioned users, their display names by default.
+ */
+export function previewText(
+    message: Message,
+    nameOf: NameOf = displayName,
+): string | undefined {
     const type = message.type ?? MessageType.DEFAULT
     if (!PREVIEW_MESSAGE_TYPES.has(type)) return systemText(message)
     const names = new Map(
-        (message.mentions ?? []).map(user => [user.id, displayName(user)]),
+        (message.mentions ?? []).map(user => [user.id, nameOf(user)]),
     )
     const content = (message.content ?? '')
         .replace(/<@!?(\d+)>/g, (_, id: string) => `@${names.get(id) ?? ''}`)
@@ -62,10 +69,10 @@ export function previewPrefix(
     message: Message,
     selfId: string,
     isGroup: boolean,
-    author?: User,
+    nameOf: NameOf,
 ): string | undefined {
     if (message.author.id === selfId) return `${t('messages.previewYou')}: `
-    if (isGroup) return `${displayName(author ?? message.author)}: `
+    if (isGroup) return `${nameOf(message.author)}: `
     return undefined
 }
 
@@ -97,6 +104,8 @@ export function usePreviewSpans(
     selfId: string,
 ): string | undefined {
     const session = useSession()
+    // Previews are of DMs, where friend nicknames always show.
+    const friendNickname = useFriendNickOf(undefined)
     return useSessionStore(usersStore, ({ users }) => {
         if (!message) return undefined
         // Channel mentions are rare in DMs: read once, not subscribed to.
@@ -107,6 +116,7 @@ export function usePreviewSpans(
             users,
             channels,
             canConnect: connectCheck(session),
+            friendNickname,
         })
         const preview = previewOf(
             message,

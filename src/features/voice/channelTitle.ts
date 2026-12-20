@@ -1,7 +1,6 @@
 import { useSessionStore } from '../../core/react'
-import { computeChannelName } from '../../stores/channels/channelName'
 import { channelsStore, isPrivate } from '../../stores/channels/channels'
-import { usersStore } from '../../stores/users'
+import { sessionChannelName, useChannelName } from '../names/names'
 import type { Session } from '../../core/session'
 
 /**
@@ -12,7 +11,7 @@ export function callChannelName(session: Session, channelId: string): string {
     const channel = session.get(channelsStore).getState().channels[channelId]
     if (!channel) return ''
     if (!isPrivate(channel)) return channel.name ?? ''
-    return computeChannelName(channel, session.get(usersStore).getState().users)
+    return sessionChannelName(session, channel)
 }
 
 /** The hook of `callChannelName`: the call's title in the dock, the panel and the PIP. */
@@ -20,10 +19,8 @@ export function useCallChannelName(channelId: string | null): string {
     const channel = useSessionStore(channelsStore, state =>
         channelId ? state.channels[channelId] : undefined,
     )
-    const name = useSessionStore(usersStore, state =>
-        channel && isPrivate(channel)
-            ? computeChannelName(channel, state.users)
-            : '',
+    const name = useChannelName(
+        channel && isPrivate(channel) ? channel : undefined,
     )
     if (!channel) return ''
     return isPrivate(channel) ? name : (channel.name ?? '')

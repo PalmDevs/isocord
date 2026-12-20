@@ -120,7 +120,7 @@ function relationshipActions(
 
 /** ChatBeginningRowDM: the other user's avatar and names, their mutual servers, and the relationship buttons. */
 export function dmWelcomeRow(recipient: User, context: RowContext): WelcomeRow {
-    const name = displayName(recipient)
+    const name = displayName(recipient, context.friendNickname?.(recipient.id))
     return {
         type: 'welcome',
         key: 'welcome',

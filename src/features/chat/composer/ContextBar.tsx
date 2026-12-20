@@ -17,7 +17,8 @@ import { t } from '../../../i18n'
 import { channelsStore } from '../../../stores/channels/channels'
 import { guildsStore } from '../../../stores/guilds'
 import { membersStore } from '../../../stores/members'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
+import { useNameOf } from '../../names/names'
 import { authorStyle } from '../author'
 import { hexColor } from '../color'
 import { openUserProfile } from '../headerActions'
@@ -56,6 +57,7 @@ export function ContextBar() {
     const author = useSessionStore(usersStore, state =>
         reply ? state.users[reply.authorId] : undefined,
     )
+    const nameOf = useNameOf(guildId)
     const member = useSessionStore(membersStore, state =>
         reply && guildId ? state.members[guildId]?.[reply.authorId] : undefined,
     )
@@ -72,7 +74,7 @@ export function ContextBar() {
     // Its maxHeight grows and shrinks (never on the first mount); the content stays through the exit.
     const progress = useSharedValue(visible ? 1 : 0)
     const [mounted, setMounted] = useState(visible)
-    const name = member?.nick ?? displayName(author)
+    const name = nameOf(author, member?.nick)
     const { color, colors } = authorStyle(guild, member)
     const last = useRef({ reply, editing, name, color, colors, command })
     if (visible) last.current = { reply, editing, name, color, colors, command }

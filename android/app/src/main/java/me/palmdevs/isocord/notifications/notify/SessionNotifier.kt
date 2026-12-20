@@ -43,6 +43,7 @@ class SessionNotifier(
    */
   fun onDispatch(dispatch: GatewayDispatch, state: NotificationState, account: AccountConfig): Boolean {
     val replayed = !live || handover.replaying(inApp)
+    state.friendNicknamesInServers = NotificationPrefs.friendNicknamesInServers(context)
     when (dispatch.type) {
       "MESSAGE_CREATE" -> return onMessage(dispatch.decode(RawMessage.serializer()), state, account)
       "THREAD_CREATE" -> onThread(dispatch.decode(RawChannel.serializer()), state, account, replayed)
@@ -131,7 +132,7 @@ class SessionNotifier(
     if (replayed || state.dnd || !state.statusesNotify) return
     val channel = state.directMessage(presence.id ?: return) ?: return
     val user = state.users[presence.id] ?: return
-    if (!state.muted(channel)) alert(statusAlert(user, status, channel, account))
+    if (!state.muted(channel)) alert(statusAlert(user, state.nameOf(user.id, user.name), status, channel, account))
   }
 
   private fun onEvent(event: ScheduledEvent, state: NotificationState, account: AccountConfig, replayed: Boolean) {

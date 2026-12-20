@@ -6,7 +6,7 @@ import {
 import { TableRowIcon } from '../../../../design/components/table/TableRow'
 import { t } from '../../../../i18n'
 import { useGuildInvites } from '../../../../stores/guildInvites'
-import { displayName } from '../../../../stores/users'
+import { useNameOf } from '../../../names/names'
 import { FilterSheet, useFilters } from './FilterSheet'
 import {
     JOIN_SOURCE_ICONS,
@@ -47,6 +47,7 @@ export function JoinMethodSheet({
 }) {
     const { joinMethod } = useFilters(store)
     const invites = useInvites(guildId)
+    const nameOf = useNameOf(guildId)
     const { update } = store.getState()
     const pick = (value: string) => update({ joinMethod: methodOf(value) })
     return (
@@ -69,9 +70,7 @@ export function JoinMethodSheet({
                             value={`code:${invite.code}`}
                             label={invite.code}
                             icon={<TableRowIcon name="LinkIcon" />}
-                            subLabel={
-                                invite.inviter && displayName(invite.inviter)
-                            }
+                            subLabel={invite.inviter && nameOf(invite.inviter)}
                         />
                     ))}
                 </TableRadioGroup>

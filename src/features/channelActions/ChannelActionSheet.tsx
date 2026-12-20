@@ -12,7 +12,6 @@ import {
 } from '../../design/components/sheets/Sheet'
 import { useCloseSheet } from '../../design/components/sheets/sheetContext'
 import { t } from '../../i18n'
-import { computeChannelName } from '../../stores/channels/channelName'
 import {
     channelsStore,
     isForumPost,
@@ -23,9 +22,9 @@ import { useChannelPermissions } from '../../stores/permissions'
 import { isUnread, readStatesStore } from '../../stores/readStates'
 import { settingsStore } from '../../stores/settings/settingsStore'
 import { isChannelMuted } from '../../stores/unreadPolicy'
-import { usersStore } from '../../stores/users'
 import { GroupAvatar } from '../messages/GroupAvatar'
 import { useDm } from '../messages/useDm'
+import { useChannelName } from '../names/names'
 import { useIsPinned } from '../notificationSettings'
 import { channelActionGroups } from './actions'
 import type { ChannelActionNavigation } from './actions'
@@ -74,11 +73,7 @@ export function ChannelActionSheet({
         channelsStore,
         state => state.channels[channelId],
     )
-    const name = useSessionStore(usersStore, state =>
-        channel
-            ? computeChannelName(channel, state.users, !isThread(channel))
-            : '',
-    )
+    const name = useChannelName(channel, !!channel && !isThread(channel))
     const developerMode = useSessionStore(
         settingsStore,
         state => state.developerMode === true,

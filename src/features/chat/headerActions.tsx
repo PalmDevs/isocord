@@ -5,8 +5,9 @@ import { channelsStore } from '../../stores/channels/channels'
 import { guildsStore } from '../../stores/guilds'
 import { membersStore } from '../../stores/members'
 import { findMessage, messagesStore } from '../../stores/messages/messages'
-import { displayName, fetchUser, usersStore } from '../../stores/users'
+import { fetchUser, usersStore } from '../../stores/users'
 import { openGuildProfileSheet } from '../guildProfile/openGuildProfileSheet'
+import { sessionNameOf } from '../names/names'
 import { openProfileSheet } from '../userProfile/openProfileSheet'
 import { authorStyle } from './author'
 import type { Session } from '../../core/session'
@@ -47,7 +48,7 @@ export function handleHeaderPress(
     const member = guildId
         ? session.get(membersStore).getState().members[guildId]?.[user.id]
         : undefined
-    const name = displayName(user, member?.nick)
+    const name = sessionNameOf(session, guildId)(user, member?.nick)
 
     switch (part) {
         case 'name':

@@ -21,6 +21,7 @@ import { channelsStore } from '../../../stores/channels/channels'
 import { guildsStore } from '../../../stores/guilds'
 import { membersStore } from '../../../stores/members'
 import { usersStore } from '../../../stores/users'
+import { useNameOf } from '../../names/names'
 import { MemberRow } from '../../search/members/MemberRow'
 import { MemberPlaceholderCard } from '../../serverSettings/members/MemberList'
 import { RoleIcon } from '../../serverSettings/roles/RoleRow'
@@ -127,7 +128,14 @@ function AddAccessBody({
     )
     const users = useSessionStore(usersStore, state => state.users)
     const roles = matchRoles(guild, query, picker)
-    const memberIds = matchMembers(members, users, query, picker.skipMember)
+    const nameOf = useNameOf(guild.id)
+    const memberIds = matchMembers(
+        members,
+        users,
+        query,
+        picker.skipMember,
+        nameOf,
+    )
     if (!fetching && roles.length === 0 && memberIds.length === 0)
         return (
             <AlertBody

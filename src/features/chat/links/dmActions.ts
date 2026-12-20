@@ -1,7 +1,8 @@
 import { showToast } from '../../../design/components/overlays/toastStore'
 import { t } from '../../../i18n'
 import { sendFriendRequest } from '../../../stores/relationships'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
+import { sessionNameOf } from '../../names/names'
 import { openMutualsSheet } from '../../userProfile/MutualsSheet'
 import {
     confirmRemoveFriend,
@@ -18,7 +19,7 @@ export function handleDmLink(
     action: DmLinkAction,
 ): void {
     const user = session.get(usersStore).getState().users[userId]
-    const name = user ? displayName(user) : userId
+    const name = user ? sessionNameOf(session, undefined)(user) : userId
     switch (action) {
         case DmLinkAction.add:
             void sendFriendRequest(session, userId).then(() =>

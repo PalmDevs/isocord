@@ -11,7 +11,7 @@ import { TableRowGroup } from '../../design/components/table/TableRowGroup'
 import { t } from '../../i18n'
 import { presencesStore } from '../../stores/presences'
 import { openDmChannel } from '../../stores/relationships'
-import { displayName } from '../../stores/users'
+import { useNameOf } from '../names/names'
 import { FriendsList } from './FriendsList'
 import { openCreatedChannel } from './openCreatedChannel'
 import { useFriends } from './useFriends'
@@ -35,9 +35,10 @@ function FriendRow({
         presencesStore,
         state => state.presences[user.id],
     )
+    const nameOf = useNameOf(undefined)
     return (
         <TableRow
-            label={displayName(user)}
+            label={nameOf(user)}
             labelLineClamp={1}
             subLabel={user.username}
             subLabelLineClamp={1}

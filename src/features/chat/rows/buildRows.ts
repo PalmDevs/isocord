@@ -133,6 +133,8 @@ export interface RowContext {
     loadedMessage?: (messageId: string) => Message | undefined
     /** The user's relationships, by user id. The DM welcome row's buttons follow them. */
     relationships?: Record<string, Relationship>
+    /** A user's friend nickname where it shows (`friendNickname`). Before the display name, after a server nickname. */
+    friendNickname?: (userId: string) => string | undefined
     /** The profile of the DM's other user, for the welcome row's mutual servers. */
     dmProfile?: UserProfile
     /** The invites the client holds, by code (InviteStore). Absent where invite cards are not drawn (search, previews). */
@@ -146,6 +148,12 @@ export interface RowContext {
 }
 
 export type HiddenReason = 'blocked' | 'ignored'
+
+/** Returns the rows' friend nicknames, none where the context has none (search, previews). */
+export const friendNickOf =
+    (context: Pick<RowContext, 'friendNickname'>) =>
+    (userId: string): string | undefined =>
+        context.friendNickname?.(userId)
 
 /** Returns why a user's messages are hidden: blocked first, then ignored (createChannelStream). */
 export function hiddenReasonOf(
@@ -206,7 +214,7 @@ function welcomeRow(
         return recipient ? dmWelcomeRow(recipient, context) : undefined
     }
     if (channel.type === ChannelType.GROUP_DM) {
-        const name = computeChannelName(channel, users)
+        const name = computeChannelName(channel, users, friendNickOf(context))
         return {
             type: 'welcome',
             key: 'welcome',
@@ -415,6 +423,8 @@ export interface MentionSource {
     onUnknownUser?: (id: string) => void
     /** Whether the user can connect to a channel: a voice mention's lock. */
     canConnect: (channelId: string) => boolean
+    /** A user's friend nickname where it shows. Absent outside the message list. */
+    friendNickname?: (userId: string) => string | undefined
 }
 
 /** Returns the names, colours and icons mentions are drawn with, in the message list and in the composer. */
@@ -424,7 +434,11 @@ export function mentionResolver(source: MentionSource): MentionResolver {
         user: id => {
             const user = users[id]
             if (!user) source.onUnknownUser?.(id)
-            return user ? (members?.[id]?.nick ?? displayName(user)) : undefined
+            return user
+                ? (members?.[id]?.nick ??
+                      source.friendNickname?.(id) ??
+                      displayName(user))
+                : undefined
         },
         role: id => {
             const role = guild?.roles[id]
@@ -466,7 +480,9 @@ function inviteSourcesOf(
 function makeEnv(context: RowContext, canView: RowEnv['canView']): RowEnv {
     const { guild, members, users } = context
     const nameOf = (user: User) =>
-        members?.[user.id]?.nick ?? displayName(users[user.id] ?? user)
+        members?.[user.id]?.nick ??
+        context.friendNickname?.(user.id) ??
+        displayName(users[user.id] ?? user)
     const avatarOf = (user: User, size: number) =>
         authorAvatarUrl(
             users[user.id] ?? user,
@@ -760,6 +776,13 @@ function messageRow(
             canView: env.canView,
             guild: id => (id === guild?.id ? guild : context.guilds?.[id]),
             nameOf: env.nameOf,
+            channelName: (channel, prefixed) =>
+                computeChannelName(
+                    channel,
+                    users,
+                    friendNickOf(context),
+                    prefixed,
+                ),
             chatGuild: guild,
             interactions: context.interactions,
         }),

@@ -5,13 +5,15 @@ import { Text } from '../../design/components/Text'
 import { t } from '../../i18n'
 import { channelsStore } from '../../stores/channels/channels'
 import { membersStore } from '../../stores/members'
+import { friendNickname, relationshipsStore } from '../../stores/relationships'
 import { displayName, usersStore } from '../../stores/users'
+import { useFriendNicknamesInServers } from '../names/friendNicknames'
 import type { SemanticColor, TextVariant } from '../../design/tokens'
 
 /**
  * useTypingText: "<a> is typing...", up to three names, then "Several people are typing...". Names are the
- * server nickname or the display name, in bold like the reference's `$b`. Users the client doesn't know are left
- * out, as useTypingUserIds does.
+ * server nickname, the friend nickname or the display name (NicknameUtils.getName), in bold like the reference's
+ * `$b`. Users the client doesn't know are left out, as useTypingUserIds does.
  */
 export function TypingText({
     channelId,
@@ -48,8 +50,17 @@ export function TypingText({
             ),
         ),
     )
+    const inServers = useFriendNicknamesInServers()
+    const friendNicks = useSessionStore(
+        relationshipsStore,
+        useShallow(state =>
+            userIds.map(id =>
+                friendNickname(state.byId, id, guildId, inServers),
+            ),
+        ),
+    )
     const names = displayNames.flatMap((name, index) =>
-        name === undefined ? [] : [nicks[index] ?? name],
+        name === undefined ? [] : [nicks[index] ?? friendNicks[index] ?? name],
     )
     const [a, b, c, d] = names
     if (a === undefined) return null

@@ -22,7 +22,7 @@ import { TableRow } from '../../design/components/table/TableRow'
 import { t } from '../../i18n'
 import { guildsStore } from '../../stores/guilds'
 import { presencesStore } from '../../stores/presences'
-import { displayName } from '../../stores/users'
+import { useNameOf } from '../names/names'
 import { openProfileSheet } from './openProfileSheet'
 import { useProfileMutuals } from './useProfileMutuals'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
@@ -171,9 +171,10 @@ function FriendRow({ friend, start, end }: { friend: User } & RowEnds) {
         state => state.presences[friend.id],
     )
     const status = presence?.status ?? 'offline'
+    const nameOf = useNameOf(undefined)
     return (
         <TableRow
-            label={displayName(friend)}
+            label={nameOf(friend)}
             subLabel={
                 presence?.customStatus ??
                 t(STATUS_KEYS[status] ?? 'messages.status.offline')

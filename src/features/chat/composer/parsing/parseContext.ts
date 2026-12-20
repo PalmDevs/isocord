@@ -3,7 +3,9 @@ import { channelsStore } from '../../../../stores/channels/channels'
 import { guildsStore } from '../../../../stores/guilds'
 import { membersStore } from '../../../../stores/members'
 import { can } from '../../../../stores/permissions'
+import { relationshipsStore } from '../../../../stores/relationships'
 import { usersStore } from '../../../../stores/users'
+import { friendNicknamesStore } from '../../../names/friendNicknames'
 import { connectCheck } from '../../rows/buildRows'
 import { useComposerSlots } from './slots'
 import type { Session } from '../../../../core/session'
@@ -27,6 +29,8 @@ export function parseContext(
         members: guild
             ? session.get(membersStore).getState().members[guild.id]
             : undefined,
+        relationships: session.get(relationshipsStore).getState().byId,
+        friendNicknamesInServers: friendNicknamesStore.getState().inServers,
         channels: channels.channels,
         guildChannelIds: guild ? (channels.byGuild[guild.id] ?? []) : [],
         canMentionEveryone: can(

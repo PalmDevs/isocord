@@ -7,7 +7,7 @@ import { TableRow } from '../../../design/components/table/TableRow'
 import { TableRowGroup } from '../../../design/components/table/TableRowGroup'
 import { Icon } from '../../../design/icons/Icon'
 import { t } from '../../../i18n'
-import { displayName } from '../../../stores/users'
+import { useNameOf } from '../../names/names'
 import { MoreMenuButton } from './MoreMenuButton'
 import { StickerSlot } from './StickerSlot'
 import type { ContextMenuItemDef } from '../../../design/components/overlays/ContextMenu'
@@ -106,6 +106,7 @@ export function StickerTierGroup({
 
 /** The sticker's name over its uploader. */
 function StickerLabel({ sticker }: { sticker: StickerWithUser }) {
+    const nameOf = useNameOf(sticker.guild_id)
     return (
         <View style={styles.label}>
             <Text variant="heading-xs/semibold" color="TEXT_STRONG">
@@ -115,7 +116,7 @@ function StickerLabel({ sticker }: { sticker: StickerWithUser }) {
                 <View style={styles.user}>
                     <Avatar user={sticker.user} size={AVATAR_SIZE} />
                     <Text variant="body-sm/medium" color="TEXT_SUBTLE">
-                        {displayName(sticker.user)}
+                        {nameOf(sticker.user)}
                     </Text>
                 </View>
             )}

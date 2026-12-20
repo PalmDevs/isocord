@@ -18,7 +18,7 @@ import {
     unbanMember,
 } from '../../../stores/moderation'
 import { useGuildPermissions } from '../../../stores/permissions'
-import { displayName } from '../../../stores/users'
+import { sessionNameOf, useNameOf } from '../../names/names'
 import { MemberRow } from '../../search/members/MemberRow'
 import { MemberRows } from '../members/MemberList'
 import { useSettingsGuild } from '../shared/useSettingsGuild'
@@ -108,7 +108,7 @@ function confirmUnban(
         key: 'server-settings-unban',
         title: t('serverSettings.bans.unbanTitle'),
         content: t('serverSettings.bans.unbanBody', {
-            user: displayName(user),
+            user: sessionNameOf(session, guildId)(user),
         }),
         confirmText: t('serverSettings.bans.unban'),
         onConfirm: async () => {
@@ -151,13 +151,14 @@ function Bans({ guildId }: { guildId: string }) {
         (useGuildPermissions(guildId) & Permission.BAN_MEMBERS) !== 0n
     const needle = query.trim()
     const found = useBanSearch(guildId, needle)
+    const nameOf = useNameOf(guildId)
     const shown = needle ? found : bans
 
     const open = (ban: GuildBan) =>
         showSimpleActionSheet({
             key: 'server-settings-ban',
             header: {
-                title: displayName(ban.user),
+                title: nameOf(ban.user),
                 subtitle: ban.reason ?? t('serverSettings.bans.noReason'),
             },
             options: [

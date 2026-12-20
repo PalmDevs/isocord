@@ -5,6 +5,7 @@ import { useSessionStore } from '../../../core/react'
 import { computeChannelName } from '../../../stores/channels/channelName'
 import { channelsStore } from '../../../stores/channels/channels'
 import { displayName, usersStore } from '../../../stores/users'
+import { useFriendNickOf } from '../../names/friendNicknames'
 import type { Channel } from '../../../stores/channels/channels'
 import type { User } from '../../../stores/users'
 
@@ -23,6 +24,7 @@ export function usePrivateChannelEntries(): PrivateChannelEntry[] {
     const channels = useSessionStore(channelsStore, state => state.channels)
     const privateIds = useSessionStore(channelsStore, state => state.privateIds)
     const users = useSessionStore(usersStore, state => state.users)
+    const friendNickOf = useFriendNickOf(undefined)
     return useMemo(() => {
         const entries: PrivateChannelEntry[] = []
         for (const id of privateIds) {
@@ -35,14 +37,20 @@ export function usePrivateChannelEntries(): PrivateChannelEntry[] {
             entries.push({
                 channel,
                 isGroup,
-                name: computeChannelName(channel, users),
+                name: computeChannelName(channel, users, friendNickOf),
                 recipient: isGroup ? undefined : recipients[0],
                 haystack: [
                     ...(isGroup && channel.name ? [channel.name] : []),
                     ...recipients.flatMap(user =>
-                        user ? [user.username, displayName(user)] : [],
+                        user
+                            ? [
+                                  user.username,
+                                  displayName(user),
+                                  friendNickOf(user.id) ?? '',
+                              ]
+                            : [],
                     ),
-                ].map(name => name.toLowerCase()),
+                ].flatMap(name => (name ? [name.toLowerCase()] : [])),
             })
         }
         return entries.sort((a, b) =>
@@ -51,5 +59,5 @@ export function usePrivateChannelEntries(): PrivateChannelEntry[] {
                 a.channel.last_message_id ?? a.channel.id,
             ),
         )
-    }, [channels, privateIds, users])
+    }, [channels, privateIds, users, friendNickOf])
 }

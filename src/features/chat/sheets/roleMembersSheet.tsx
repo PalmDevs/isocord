@@ -16,7 +16,8 @@ import { t } from '../../../i18n'
 import { channelsStore, isThread } from '../../../stores/channels/channels'
 import { guildsStore } from '../../../stores/guilds'
 import { membersStore, requestMembers } from '../../../stores/members'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
+import { useNameOf } from '../../names/names'
 import { GuildMemberList } from '../../search/members/GuildMemberList'
 import { MemberListLoading } from '../../search/members/MemberListLoading'
 import { MemberPlaceholders } from '../../search/members/MemberPlaceholders'
@@ -202,12 +203,13 @@ function RoleMembers({
     const withRole = Object.keys(members ?? {}).filter(id =>
         members?.[id]?.roles.includes(roleId),
     )
+    const nameOf = useNameOf(guildId)
     const names = useSessionStore(
         usersStore,
         useShallow(state =>
             withRole.map(id => {
                 const user = state.users[id]
-                return user && (members?.[id]?.nick ?? displayName(user))
+                return user && nameOf(user, members?.[id]?.nick)
             }),
         ),
     )

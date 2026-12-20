@@ -6,7 +6,6 @@ import {
 import { snowflakeTimestamp } from '../../../core/discord/snowflake'
 import { DAY } from '../../../core/time'
 import { t } from '../../../i18n'
-import { computeChannelName } from '../../../stores/channels/channelName'
 import { chatLink } from '../links/chatLink'
 import { attachmentRows } from '../media'
 import { componentRows } from '../messageComponents/componentRow'
@@ -69,6 +68,8 @@ interface RichHelpers {
     author: (user: InteractionMeta['user'] & {}) => InteractionAuthor
     /** The user's name in the chat, nick first, for a select's picked users. */
     nameOf: (user: User) => string
+    /** A channel's name (computeChannelName), with the rows' friend nicknames. */
+    channelName: (channel: Channel, prefixed?: boolean) => string
     /** The chat's server, for a select's picked roles and channels. */
     chatGuild: Guild | undefined
     /** The session's component interactions; undefined where components cannot be used. */
@@ -117,7 +118,7 @@ function forwardOrigin(
             (!helpers.guild(source.guild_id) || !helpers.canView(source.id))
         )
             return undefined
-        return { origin: computeChannelName(source, helpers.users, true) }
+        return { origin: helpers.channelName(source, true) }
     }
     return byGuild(ref.guild_id)
 }
@@ -152,6 +153,7 @@ export function richParts(
             guild: helpers.chatGuild,
             channels: helpers.channels,
             nameOf: helpers.nameOf,
+            channelName: helpers.channelName,
         },
     }
     const components = componentRows(m.components, {

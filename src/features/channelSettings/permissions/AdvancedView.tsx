@@ -13,7 +13,8 @@ import { t } from '../../../i18n'
 import { channelsStore } from '../../../stores/channels/channels'
 import { guildsStore } from '../../../stores/guilds'
 import { membersStore, requestMembers } from '../../../stores/members'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
+import { useNameOf } from '../../names/names'
 import { MemberRow } from '../../search/members/MemberRow'
 import { areChannelsLocked } from '../../serverSettings/channels/channelsOrder'
 import { RolePage } from '../../serverSettings/roles/RolePage'
@@ -107,9 +108,10 @@ function Overwrites({
         membersStore,
         state => state.members[guild.id],
     )
+    const name = useNameOf(guild.id)
     const nameOf = (id: string) => {
         const user = users[id]
-        return user ? displayName(user, members?.[id]?.nick) : ''
+        return user ? name(user, members?.[id]?.nick) : ''
     }
     const memberIds = memberOverwriteIds(channel).sort((a, b) =>
         (users[a]?.username ?? '').localeCompare(users[b]?.username ?? ''),

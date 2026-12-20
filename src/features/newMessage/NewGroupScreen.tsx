@@ -11,7 +11,7 @@ import { HeaderSubmit } from '../../design/components/layout/SettingsScaffold'
 import { TableCheckboxRow } from '../../design/components/table/TableControlRows'
 import { t } from '../../i18n'
 import { createGroupDm, openDmChannel } from '../../stores/relationships'
-import { displayName } from '../../stores/users'
+import { useNameOf } from '../names/names'
 import { showToast } from '../toasts'
 import { FriendsList } from './FriendsList'
 import { openCreatedChannel } from './openCreatedChannel'
@@ -29,6 +29,7 @@ export function NewGroupScreen() {
     const [creating, setCreating] = useState(false)
     const inFlight = useRef(false)
     const friends = useFriends(query)
+    const nameOf = useNameOf(undefined)
     // The current user is a member too.
     const members = selected.length + 1
 
@@ -92,7 +93,7 @@ export function NewGroupScreen() {
                 <TagListInput
                     tags={selected.map(user => ({
                         id: user.id,
-                        text: displayName(user),
+                        text: nameOf(user),
                     }))}
                     value={query}
                     placeholder={t('share.searchLabel')}
@@ -108,7 +109,7 @@ export function NewGroupScreen() {
                 query={query}
                 renderFriend={(user, position) => (
                     <TableCheckboxRow
-                        label={displayName(user)}
+                        label={nameOf(user)}
                         subLabel={user.username}
                         subLabelLineClamp={1}
                         icon={<Avatar user={user} size={AVATAR_SIZE} />}

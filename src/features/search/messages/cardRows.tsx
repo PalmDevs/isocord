@@ -14,9 +14,9 @@ import { Text } from '../../../design/components/Text'
 import { Icon } from '../../../design/icons/Icon'
 import { t } from '../../../i18n'
 import { channelsStore } from '../../../stores/channels/channels'
-import { displayName } from '../../../stores/users'
 import { GroupAvatar } from '../../messages/GroupAvatar'
 import { useDm } from '../../messages/useDm'
+import { useNameOf } from '../../names/names'
 import { useChannelIcon } from '../../servers/useChannelIcon'
 import { CARD_PLACEHOLDER_BODY_HEIGHT, cardRatio } from './cardRowMetrics'
 import {
@@ -58,6 +58,7 @@ function CardFooter({
     onPress: (press: MessagePress) => void
 }) {
     const channel = useResultChannel(message.channel_id)
+    const nameOf = useNameOf(channel?.guild_id)
     const dm = useDm(message.channel_id)
     // SearchListCard: getChannelIcon with ignoreTraits.
     const icon = useChannelIcon(channel, { ignoreTraits: true })
@@ -80,7 +81,7 @@ function CardFooter({
                     lineClamp={1}
                     style={styles.cardLineText}
                 >
-                    {displayName(message.author)}
+                    {nameOf(message.author)}
                 </Text>
             </View>
             {channel?.guild_id != null ? (

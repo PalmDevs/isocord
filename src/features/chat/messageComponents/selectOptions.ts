@@ -4,7 +4,6 @@ import {
     SelectDefaultValueType,
 } from '../../../core/discord/components'
 import { avatarUrl } from '../../../design/components/avatars/avatarUrl'
-import { computeChannelName } from '../../../stores/channels/channelName'
 import { displayName } from '../../../stores/users'
 import { twemojiUrl } from '../emoji'
 import type { Channel } from '../../../stores/channels/channels'
@@ -35,6 +34,8 @@ export interface SelectLookup {
     channels: Record<string, Channel | undefined>
     /** The user's name in the chat: their nick first. */
     nameOf: (user: User) => string
+    /** A channel's name (computeChannelName), a DM's people by their friend nicknames. */
+    channelName: (channel: Channel) => string
 }
 
 /** A component's emoji: a custom one's image, or the Twemoji of a Unicode one. */
@@ -77,7 +78,7 @@ export const channelOption = (
 ): SelectOption => ({
     kind: 'channel',
     value: channel.id,
-    label: computeChannelName(channel, lookup.users),
+    label: lookup.channelName(channel),
 })
 
 /** Whether a channel select may offer the channel (its `channel_types`, any when empty). */

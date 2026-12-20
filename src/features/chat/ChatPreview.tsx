@@ -22,8 +22,9 @@ import {
     togglePreviewRevealed,
 } from '../../stores/messages/messages'
 import { nearestMessageIndex } from '../../stores/messages/messageWindows'
-import { relationshipsStore } from '../../stores/relationships'
+import { friendNickname, relationshipsStore } from '../../stores/relationships'
 import { usersStore } from '../../stores/users'
+import { useFriendNicknamesInServers } from '../names/friendNicknames'
 import { ChatHeader } from './ChatPanel'
 import { handleChatLink } from './links/links'
 import { handleMessageLongPress } from './longPress'
@@ -71,6 +72,7 @@ export function ChatPreview({
         relationshipsStore,
         state => state.byId,
     )
+    const friendNicknamesInServers = useFriendNicknamesInServers()
     const preview = useSessionStore(messagesStore, state =>
         state.preview?.channelId === channelId &&
         state.preview.messageId === messageId
@@ -154,6 +156,13 @@ export function ChatPreview({
                     onUnknownUser: id => unknownUsers.add(id),
                     hiddenReason: userId =>
                         hiddenReasonOf(relationships[userId]),
+                    friendNickname: userId =>
+                        friendNickname(
+                            relationships,
+                            userId,
+                            guildId,
+                            friendNicknamesInServers,
+                        ),
                 },
             ),
         )
@@ -168,6 +177,8 @@ export function ChatPreview({
         channels,
         channel,
         relationships,
+        guildId,
+        friendNicknamesInServers,
     ])
     // A fetched channel or user lands in its store, which rebuilds the rows.
     useEffect(() => {

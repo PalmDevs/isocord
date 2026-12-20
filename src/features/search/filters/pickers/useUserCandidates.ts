@@ -7,6 +7,7 @@ import {
     searchGuildMembers,
 } from '../../../../stores/members'
 import { displayName, usersStore } from '../../../../stores/users'
+import { useFriendNickOf } from '../../../names/friendNicknames'
 import { usePrivateChannelEntries } from '../../global/dms'
 import { matchRank } from '../../members/matchRank'
 import { useSettledQuery } from '../../useSettledQuery'
@@ -73,13 +74,15 @@ export function useUserCandidates(
         guildId ? state.members[guildId] : undefined,
     )
     const users = useSessionStore(usersStore, state => state.users)
+    const friendNickOf = useFriendNickOf(guildId || undefined)
     const needle = query.toLowerCase()
     return useMemo(() => {
         const found: Array<UserCandidate & { rank: number }> = []
         for (const id of ids) {
             const user = users[id]
             if (!user) continue
-            const nick = members?.[id]?.nick
+            // The server nickname, then the friend nickname, as names are shown.
+            const nick = members?.[id]?.nick ?? friendNickOf(id)
             const name = displayName(user, nick)
             const rank =
                 needle === '' ? 0 : bestRank([name, user.username], needle)
@@ -88,5 +91,5 @@ export function useUserCandidates(
         }
         found.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name))
         return found.slice(0, MEMBER_SEARCH_LIMIT)
-    }, [ids, users, members, needle])
+    }, [ids, users, members, friendNickOf, needle])
 }

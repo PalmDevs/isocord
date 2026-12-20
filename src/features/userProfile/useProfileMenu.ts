@@ -10,16 +10,20 @@ import { channelsStore } from '../../stores/channels/channels'
 import {
     unignoreUser,
     useIsIgnored,
+    useOwnFriendNickname,
     useRelationshipType,
 } from '../../stores/relationships'
+import { displayName } from '../../stores/users'
 import { openContextCommands } from '../chat/composer/commands/AppsSheet'
+import { openFriendNicknameAlert } from './FriendNicknameAlert'
 import { confirmRemoveFriend, unblockWithToast } from './relationshipActions'
 import { openRestrictionConfirmation } from './safety/RestrictionConfirmationSheet'
 import type { ContextMenuItemDef } from '../../design/components/overlays/ContextMenu'
 import type { ProfileView } from './useProfileView'
 
 /**
- * UserProfileOverflowMenu: the server profile switch, copy actions, Remove Friend for a friend, then ignore and block.
+ * UserProfileOverflowMenu: the server profile switch, copy actions, the friend nickname and Remove Friend for a
+ * friend, then ignore and block.
  * Remove Friend confirms in an alert, Ignore and Block in a sheet over the profile. Apps only from a chat.
  * Invite to Server does nothing yet.
  */
@@ -37,6 +41,7 @@ export function useProfileMenu(
     )
     const relationship = useRelationshipType(view.user.id)
     const ignored = useIsIgnored(view.user.id)
+    const friendNickname = useOwnFriendNickname(view.user.id)
     const { id, username } = view.user
     const isNotSelf = session.userId !== id
     const blocked = relationship === RelationshipType.BLOCKED
@@ -61,6 +66,20 @@ export function useProfileMenu(
         items.push({
             label: t('userProfile.inviteToServer'),
             icon: 'UserPlusIcon',
+        })
+    if (relationship === RelationshipType.FRIEND)
+        items.push({
+            label:
+                friendNickname === undefined
+                    ? t('userProfile.addFriendNickname')
+                    : t('userProfile.changeFriendNickname'),
+            icon: 'PencilIcon',
+            onPress: () =>
+                openFriendNicknameAlert(
+                    id,
+                    friendNickname,
+                    displayName(view.user),
+                ),
         })
     items.push(
         {

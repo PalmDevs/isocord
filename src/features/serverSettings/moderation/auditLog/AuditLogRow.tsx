@@ -5,9 +5,9 @@ import { Avatar } from '../../../../design/components/avatars/Avatar'
 import { Card } from '../../../../design/components/layout/Card'
 import { Text } from '../../../../design/components/Text'
 import { Icon } from '../../../../design/icons/Icon'
-import { displayName } from '../../../../stores/users'
 import { systemSpans } from '../../../chat/system/format'
 import { calendarTimestamp } from '../../../chat/timestamp'
+import { useNameOf } from '../../../names/names'
 import { AuditLogChanges } from './AuditLogChanges'
 import { actionIcon, actionKind } from './auditLogActions'
 import { auditLogTitle } from './auditLogText'
@@ -47,6 +47,7 @@ function ActionIcon({ action }: { action: number }) {
  * changes opens them under it, its arrow turning down.
  */
 export function AuditLogRow({
+    guildId,
     entry,
     actor,
     target,
@@ -55,6 +56,7 @@ export function AuditLogRow({
     expanded,
     onToggle,
 }: {
+    guildId: string
     entry: AuditLogEntry
     actor: User | undefined
     target: string
@@ -66,11 +68,12 @@ export function AuditLogRow({
     onToggle: () => void
 }) {
     const expandable = details.length > 0
+    const nameOf = useNameOf(guildId)
     const title = auditLogTitle(entry)
     const spans = systemSpans({
         key: title.key,
         values: {
-            user: displayName(actor),
+            user: nameOf(actor),
             target,
             channel,
             count: title.count ?? 0,

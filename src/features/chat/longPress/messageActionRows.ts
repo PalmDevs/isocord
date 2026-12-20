@@ -10,7 +10,7 @@ import {
 } from '../../../stores/messages/messages'
 import { markMessageUnread } from '../../../stores/readStates'
 import { openDmChannel } from '../../../stores/relationships'
-import { displayName } from '../../../stores/users'
+import { sessionNameOf } from '../../names/names'
 import { discardMessage, retryMessage } from '../composer/outbox/outbox'
 import { toast } from '../composer/toast'
 import { openShare, openThreadCreation } from '../links/openChannel'
@@ -188,7 +188,8 @@ function mentionAction(
                   ]?.[message.author.id]?.nick
                 : undefined
             // `@name`, which parse.ts turns into <@id> on send.
-            composer?.insertText(`@${nick ?? displayName(message.author)}`, {
+            const name = sessionNameOf(session, channel?.guild_id)
+            composer?.insertText(`@${name(message.author, nick)}`, {
                 space: true,
             })
             composer?.focus()

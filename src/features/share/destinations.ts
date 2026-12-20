@@ -5,12 +5,12 @@ import {
 import { canSendMessages, Permission } from '../../core/discord/permissions'
 import { compareSnowflakes } from '../../core/discord/snowflake'
 import { t } from '../../i18n'
-import { computeChannelName } from '../../stores/channels/channelName'
 import { channelsStore, isPrivate } from '../../stores/channels/channels'
 import { guildsStore } from '../../stores/guilds'
 import { channelPermissions } from '../../stores/permissions'
 import { newestMessageId, readStatesStore } from '../../stores/readStates'
 import { usersStore } from '../../stores/users'
+import { sessionChannelName } from '../names/names'
 import type { Session } from '../../core/session'
 import type { Channel } from '../../stores/channels/channels'
 import type { User } from '../../stores/users'
@@ -106,7 +106,7 @@ function collectDestinations(
         if (!accept(channel, permissions)) return []
         const destination: Destination = {
             channel,
-            name: computeChannelName(channel, users),
+            name: sessionChannelName(session, channel),
             guildName: channel.guild_id
                 ? guilds[channel.guild_id]?.name
                 : undefined,

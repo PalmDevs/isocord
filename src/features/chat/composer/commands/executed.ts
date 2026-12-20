@@ -2,7 +2,9 @@ import { CommandOptionType } from '../../../../core/discord/commands'
 import { t } from '../../../../i18n'
 import { channelsStore } from '../../../../stores/channels/channels'
 import { guildsStore } from '../../../../stores/guilds'
-import { displayName, usersStore } from '../../../../stores/users'
+import { membersStore } from '../../../../stores/members'
+import { usersStore } from '../../../../stores/users'
+import { sessionNameOf } from '../../../names/names'
 import { toast } from '../toast'
 import { fetchChannelCommands } from './catalog'
 import { startCommand } from './commandStore'
@@ -144,7 +146,14 @@ function draftOf(
                 ? picked({
                       kind: 'user',
                       id,
-                      name: displayName(user),
+                      name: sessionNameOf(session, guildId)(
+                          user,
+                          guildId
+                              ? session.get(membersStore).getState().members[
+                                    guildId
+                                ]?.[id]?.nick
+                              : undefined,
+                      ),
                   })
                 : { text: id }
         case CommandOptionType.ROLE:

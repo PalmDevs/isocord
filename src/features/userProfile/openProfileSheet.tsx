@@ -3,7 +3,8 @@ import { openActionSheet } from '../../design/components/sheets/sheetStore'
 import { membersStore } from '../../stores/members'
 import { relationshipsStore } from '../../stores/relationships'
 import { settingsStore } from '../../stores/settings/settingsStore'
-import { displayName, usersStore } from '../../stores/users'
+import { usersStore } from '../../stores/users'
+import { sessionNameOf } from '../names/names'
 import { PROFILE_SHEET_KEY } from './constants'
 import { SpeedBumpSheet } from './safety/SpeedBumpSheet'
 import type { ComponentType } from 'react'
@@ -78,7 +79,7 @@ export function openProfileSheet(
         `${SPEED_BUMP_KEY}${userId}`,
         <SpeedBumpSheet
             userId={userId}
-            name={displayName(user, nick)}
+            name={sessionNameOf(session, guildId)(user, nick)}
             restriction={restriction}
             onShow={open}
         />,

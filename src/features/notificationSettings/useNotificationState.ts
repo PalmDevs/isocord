@@ -2,7 +2,6 @@ import { UserNotificationSettings } from '../../core/discord/notificationSetting
 import { ThreadMemberFlags } from '../../core/discord/threadMember'
 import { useSessionStore } from '../../core/react'
 import { t } from '../../i18n'
-import { computeChannelName } from '../../stores/channels/channelName'
 import {
     channelsStore,
     isForumPost,
@@ -18,7 +17,7 @@ import {
     isThreadMuted,
     threadNotificationSetting,
 } from '../../stores/unreadPolicy'
-import { usersStore } from '../../stores/users'
+import { useChannelName } from '../names/names'
 
 /** MuteSettingsUtils.getMessageNotificationsText: the name of a notification level, or undefined for NULL. */
 export function levelText(level: number): string | undefined {
@@ -58,9 +57,7 @@ export function useNotificationState(channelId: string) {
         channelsStore,
         state => state.channels[channelId],
     )
-    const name = useSessionStore(usersStore, state =>
-        channel ? computeChannelName(channel, state.users, true) : '',
-    )
+    const name = useChannelName(channel, true)
     const guildId = channel?.guild_id
     const guildDefault = useSessionStore(guildsStore, state =>
         guildId

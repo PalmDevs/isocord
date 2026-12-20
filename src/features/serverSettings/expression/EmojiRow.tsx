@@ -13,6 +13,7 @@ import { Text } from '../../../design/components/Text'
 import { TableRow } from '../../../design/components/table/TableRow'
 import { renameEmoji } from '../../../stores/expressionAdmin'
 import { membersStore } from '../../../stores/members'
+import { useFriendNickOf } from '../../names/friendNicknames'
 import { runExpressionAction } from './actions'
 import { emojiMenuItems } from './emojiMenu'
 import { MoreMenuButton } from './MoreMenuButton'
@@ -119,12 +120,14 @@ function EmojiName({ name }: { name: string }) {
     )
 }
 
-/** The uploader's nickname here, if any, over their username. */
+/** The uploader's nickname here, then their friend nickname, if any, over their username. */
 function UploaderName({ guildId, user }: { guildId: string; user: Uploader }) {
-    const nick = useSessionStore(
+    const memberNick = useSessionStore(
         membersStore,
         state => state.members[guildId]?.[user.id]?.nick,
     )
+    const friendNick = useFriendNickOf(guildId)(user.id)
+    const nick = memberNick ?? friendNick
     return (
         <View style={styles.names}>
             {nick && (

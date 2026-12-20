@@ -12,10 +12,11 @@ import { Icon } from '../../../design/icons/Icon'
 import { guildsStore } from '../../../stores/guilds'
 import { membersStore } from '../../../stores/members'
 import { presencesStore } from '../../../stores/presences'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
 import { authorStyle } from '../../chat/author'
 import { hexColor } from '../../chat/color'
 import { openUserProfile } from '../../chat/headerActions'
+import { useNameOf } from '../../names/names'
 import { activityLine } from './activityLine'
 import type { ReactNode } from 'react'
 
@@ -73,6 +74,7 @@ export const MemberRow = memo(function MemberRow({
         presencesStore,
         state => state.presences[userId],
     )
+    const nameOf = useNameOf(guildId)
     const { theme } = useUnistyles()
     if (!user) return <MemberPlaceholderRow start={start} end={end} />
 
@@ -85,7 +87,7 @@ export const MemberRow = memo(function MemberRow({
     )
     const status = offline ? undefined : presence?.status
     const line = offline ? undefined : activityLine(presence)
-    const name = member?.nick ?? displayName(user)
+    const name = nameOf(user, member?.nick)
 
     return (
         <TableRow

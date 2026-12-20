@@ -13,6 +13,7 @@ import { t } from '../../../i18n'
 import { membersStore } from '../../../stores/members'
 import { useGuildPermissions } from '../../../stores/permissions'
 import { displayName, usersStore } from '../../../stores/users'
+import { useNameOf } from '../../names/names'
 import { showToast } from '../../toasts'
 import { ProfileModeration } from '../../userProfile/ProfileModeration'
 import { useSettingsGuild } from '../shared/useSettingsGuild'
@@ -44,6 +45,7 @@ export function MemberEditScreen() {
     const [nick, setNick] = useState(member?.nick ?? '')
     const [roles, setRoles] = useState(member?.roles ?? [])
     const [submitting, setSubmitting] = useState(false)
+    const nameOf = useNameOf(guild?.id)
     if (!guild || !user || !member) return null
 
     const manageable = canManageMember(
@@ -83,7 +85,7 @@ export function MemberEditScreen() {
     }
     return (
         <SettingsScaffold
-            title={member.nick ?? displayName(user)}
+            title={nameOf(user, member.nick)}
             trailing={
                 (canNick || canRoles) && (
                     <HeaderSubmit
@@ -114,7 +116,7 @@ export function MemberEditScreen() {
             <ProfileModeration
                 guildId={guild.id}
                 userId={userId}
-                name={displayName(user)}
+                name={nameOf(user, member.nick)}
             />
         </SettingsScaffold>
     )

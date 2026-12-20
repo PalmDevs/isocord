@@ -12,7 +12,9 @@ import {
     membersStore,
     searchGuildMembers,
 } from '../../../stores/members'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
+import { useFriendNickOf } from '../../names/friendNicknames'
+import { useNameOf } from '../../names/names'
 import { MemberPlaceholderRows, useScreenRowCount } from './MemberListLoading'
 import { MemberRow } from './MemberRow'
 import { matchRank } from './matchRank'
@@ -74,6 +76,8 @@ export function GuildMemberSearch({
         }
     }, [active, session, guildId, needle])
 
+    const nameOf = useNameOf(guildId)
+    const friendNickOf = useFriendNickOf(guildId)
     const ids = useMemo(() => {
         if (fetching || needle === '' || !guild || !members) return []
         const matches: Array<{ id: string; rank: number; name: string }> = []
@@ -81,7 +85,12 @@ export function GuildMemberSearch({
             const user = users[id]
             if (!user) continue
             const rank = Math.min(
-                ...[member.nick, user.global_name, user.username]
+                ...[
+                    member.nick,
+                    friendNickOf(id),
+                    user.global_name,
+                    user.username,
+                ]
                     .filter((name): name is string => Boolean(name))
                     .map(name => matchRank(name, needle))
                     .filter(rank => rank >= 0),
@@ -91,12 +100,12 @@ export function GuildMemberSearch({
             matches.push({
                 id,
                 rank,
-                name: (member.nick ?? displayName(user)).toLowerCase(),
+                name: nameOf(user, member.nick).toLowerCase(),
             })
         }
         matches.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name))
         return matches.slice(0, MEMBER_SEARCH_LIMIT).map(match => match.id)
-    }, [fetching, needle, guild, members, users, channel])
+    }, [fetching, needle, guild, members, users, channel, nameOf, friendNickOf])
 
     if (fetching)
         return (

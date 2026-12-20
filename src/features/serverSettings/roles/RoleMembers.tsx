@@ -17,8 +17,9 @@ import {
     roleMemberIdsKey,
     setMemberRoles,
 } from '../../../stores/roleActions'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
 import { AlertBody } from '../../channelSettings/AlertBody'
+import { useNameOf } from '../../names/names'
 import {
     MemberPlaceholderRows,
     useScreenRowCount,
@@ -50,6 +51,7 @@ export function RoleMembers({
         state => state.members[guildId],
     )
     const users = useSessionStore(usersStore, state => state.users)
+    const nameOf = useNameOf(guildId)
 
     const ids = useCachedRequest(
         roleMemberIdsKey(role.id),
@@ -137,7 +139,7 @@ export function RoleMembers({
                                       guildId={guildId}
                                   />,
                               ]
-                    const name = displayName(user, members?.[id]?.nick)
+                    const name = nameOf(user, members?.[id]?.nick)
                     if (
                         needle &&
                         !name.toLowerCase().includes(needle) &&

@@ -83,7 +83,8 @@ private fun conversationIconUrl(channel: ChannelInfo, guild: GuildInfo?, author:
 
 fun describe(message: RawMessage, channel: ChannelInfo, state: NotificationState, account: AccountConfig): Incoming {
   val guild = channel.guildId?.let { state.guilds[it] }
-  val authorName = message.member?.nick ?: message.author.global_name ?: message.author.username ?: ""
+  val author = message.author
+  val authorName = state.nameOf(author.id, author.global_name ?: author.username ?: "", channel.guildId, message.member?.nick)
   return Incoming(
     accountId = account.userId,
     channelId = channel.id,
@@ -112,7 +113,7 @@ fun title(channel: ChannelInfo, state: NotificationState, guild: GuildInfo?, acc
   if (channel.type == ChannelType.DM) return null
   if (channel.isPrivate)
     return channel.name?.takeIf { it.isNotEmpty() }
-      ?: channel.recipientIds.mapNotNull { state.users[it]?.name }.joinToString(", ").takeIf { it.isNotEmpty() }
+      ?: channel.recipientIds.mapNotNull { id -> state.users[id]?.let { state.nameOf(id, it.name) } }.joinToString(", ").takeIf { it.isNotEmpty() }
       ?: account.string("unnamedGroup")
   val name = channel.name ?: return guild?.name
   if (channel.isThread) {
@@ -128,7 +129,12 @@ fun title(channel: ChannelInfo, state: NotificationState, guild: GuildInfo?, acc
  * text from the push, then renders `<t:…>` timestamps (renderNotificationMessageContent). Not done here yet.
  */
 fun previewText(message: RawMessage, state: NotificationState?, guild: GuildInfo?, account: AccountConfig): String {
-  val names = message.mentions.associate { it.id to (it.global_name ?: it.username ?: "") }
+  val guildId = state?.channels?.get(message.channel_id)?.guildId ?: message.guild_id
+  val names =
+    message.mentions.associate {
+      val name = it.global_name ?: it.username ?: ""
+      it.id to (state?.nameOf(it.id, name, guildId) ?: name)
+    }
   val content =
     maskSpoilers(message.content, account)
       .replace(Regex("<@!?(\\d+)>")) { "@" + (names[it.groupValues[1]] ?: "") }
@@ -248,7 +254,7 @@ fun incomingRing(call: CallEvent, channel: ChannelInfo, state: NotificationState
   return IncomingRing(
     accountId = account.userId,
     channelId = channel.id,
-    name = caller?.name ?: group ?: "",
+    name = caller?.let { state.nameOf(it.id, it.name, channel.guildId) } ?: group ?: "",
     group = group,
     avatarUrl = caller?.let { avatarUrl(it.id, it.avatar, it.discriminator) },
     strings =
@@ -280,7 +286,7 @@ fun friendAlert(user: UserInfo, accepted: Boolean, account: AccountConfig) =
  */
 fun reactionAlert(event: ReactionAdd, channel: ChannelInfo, state: NotificationState, account: AccountConfig): Alert {
   val reactor = event.member?.user ?: state.users[event.user_id]?.let { RawUser(it.id, it.name, null, it.avatar, it.discriminator) }
-  val name = event.member?.nick ?: reactor?.global_name ?: reactor?.username ?: ""
+  val name = state.nameOf(event.user_id, reactor?.global_name ?: reactor?.username ?: "", channel.guildId, event.member?.nick)
   val emoji = if (event.emoji.id != null) ":${event.emoji.name}:" else event.emoji.name ?: ""
   val guild = channel.guildId?.let { state.guilds[it] }
   return Alert(
@@ -300,12 +306,12 @@ fun reactionAlert(event: ReactionAdd, channel: ChannelInfo, state: NotificationS
  * A friend's new custom status, under "{name} updated their status". The official push's text comes from the server:
  * the words here are ICYMICustomStatusRow's.
  */
-fun statusAlert(user: UserInfo, status: String, channel: ChannelInfo, account: AccountConfig) =
+fun statusAlert(user: UserInfo, name: String, status: String, channel: ChannelInfo, account: AccountConfig) =
   Alert(
     accountId = account.userId,
     kind = AlertKind.STATUS,
     tag = AlertTag.status(user.id),
-    title = "${user.name} ${account.string("statusUpdated")}",
+    title = "$name ${account.string("statusUpdated")}",
     text = status,
     iconUrl = avatarUrl(user.id, user.avatar, user.discriminator),
     link = Links.channel(null, channel.id, accountId = account.userId),

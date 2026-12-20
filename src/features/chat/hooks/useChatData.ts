@@ -25,6 +25,7 @@ import {
 import { usersStore } from '../../../stores/users'
 import { voiceStatesStore } from '../../../stores/voiceStates'
 import { useForumFirstMessage } from '../../forum/useForumPost'
+import { useFriendNicknamesInServers } from '../../names/friendNicknames'
 import {
     clearFailedInteractions,
     componentInteractionsStore,
@@ -133,6 +134,8 @@ export function useChatRows({
         relationshipsStore,
         state => state.byId,
     )
+    // Friend nicknames name authors and mentions in DMs, and in servers when the setting allows.
+    const friendNicknamesInServers = useFriendNicknamesInServers()
     // A DM's welcome row lists the mutual servers of the other user, fetched with their profile once it shows
     // (ChatBeginningRowDM's maybeFetchUserProfile).
     const recipientId = dmRecipientId(channel)
@@ -180,6 +183,7 @@ export function useChatRows({
                 interactions,
                 forumPostStarter,
                 relationships,
+                friendNicknamesInServers,
                 dmProfile,
                 call: { participants: callParticipants, inDmCall },
             }),
@@ -202,6 +206,7 @@ export function useChatRows({
             interactions,
             forumPostStarter,
             relationships,
+            friendNicknamesInServers,
             dmProfile,
             callParticipants,
             inDmCall,

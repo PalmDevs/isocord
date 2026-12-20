@@ -6,7 +6,9 @@ import { guildsStore } from '../../../stores/guilds'
 import { membersStore } from '../../../stores/members'
 import { messagesStore } from '../../../stores/messages/messages'
 import { can } from '../../../stores/permissions'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
+import { sessionFriendNickOf } from '../../names/friendNicknames'
+import { sessionChannelName, sessionNameOf } from '../../names/names'
 import {
     byActivity,
     fuzzysearch,
@@ -37,13 +39,15 @@ export function sessionLookup(
     const members = guildId
         ? session.get(membersStore).getState().members[guildId]
         : undefined
+    const nameOf = sessionNameOf(session, guildId)
     return {
         users: session.get(usersStore).getState().users,
         guild: guildId
             ? session.get(guildsStore).getState().guilds[guildId]
             : undefined,
         channels,
-        nameOf: (user: User) => displayName(user, members?.[user.id]?.nick),
+        nameOf: (user: User) => nameOf(user, members?.[user.id]?.nick),
+        channelName: channel => sessionChannelName(session, channel),
     }
 }
 
@@ -62,9 +66,13 @@ function queryUsers(
         channel && isPrivate(channel)
             ? [...(channel.recipient_ids ?? []), session.userId]
             : Object.keys(members ?? {})
+    // Friend nicknames are matched as nicknames, after the server's own.
+    const friendNickOf = sessionFriendNickOf(session, lookup.guild?.id)
     const candidates = ids.flatMap(id => {
         const user = lookup.users[id]
-        return user ? [{ user, nick: members?.[id]?.nick }] : []
+        return user
+            ? [{ user, nick: members?.[id]?.nick ?? friendNickOf(id) }]
+            : []
     })
     const messages = session.get(messagesStore).getState().channels[
         channelId

@@ -74,6 +74,8 @@ export interface ResultContext {
     channels: Record<string, Channel>
     words: Set<string>
     lineClamp: number
+    /** A user's friend nickname where it shows, in the result's own channel. */
+    friendNickname: (userId: string) => string | undefined
 }
 
 /** MessageRow's channel icon: getChannelIcon with isRulesChannel. Sent as its icon name. */

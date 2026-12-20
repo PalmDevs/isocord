@@ -20,7 +20,8 @@ import {
     searchGuildMembers,
 } from '../../../stores/members'
 import { addRoleMembers } from '../../../stores/roleActions'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
+import { useNameOf } from '../../names/names'
 import { MemberRow } from '../../search/members/MemberRow'
 import { showToast } from '../../toasts'
 
@@ -68,12 +69,13 @@ function AddMembersSheet({ guildId, roleId, onAdded }: AddMembersProps) {
         return () => clearTimeout(timer)
     }, [session, guildId, query])
 
+    const nameOf = useNameOf(guildId)
     const needle = query.trim().toLowerCase()
     const matches = Object.entries(members ?? {})
         .flatMap(([id, member]) => {
             const user = users[id]
             if (!user || member.roles.includes(roleId)) return []
-            const name = displayName(user, member.nick)
+            const name = nameOf(user, member.nick)
             const found =
                 name.toLowerCase().includes(needle) ||
                 user.username.toLowerCase().includes(needle)

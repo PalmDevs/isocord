@@ -15,10 +15,9 @@ import {
     isManagedChannel,
     updateChannel,
 } from '../../stores/channels/channelActions'
-import { computeChannelName } from '../../stores/channels/channelName'
 import { channelsStore } from '../../stores/channels/channels'
-import { usersStore } from '../../stores/users'
 import { GroupAvatar } from '../messages/GroupAvatar'
+import { useChannelName } from '../names/names'
 import { showToast } from '../toasts'
 import { pickGroupIcon } from './pickGroupIcon'
 import type { Channel } from '../../stores/channels/channels'
@@ -119,9 +118,7 @@ function CustomizeGroupForm({ channel }: { channel: Channel }) {
     const [name, setName] = useState(channel.name ?? '')
     const [icon, setIcon] = useState<IconChange>()
     // useComputedGroupDmName: the names of the members stand in for a name that is not set.
-    const placeholder = useSessionStore(usersStore, state =>
-        computeChannelName({ ...channel, name: undefined }, state.users),
-    )
+    const placeholder = useChannelName({ ...channel, name: undefined })
     const { save, submitting, rateLimited } = useSaveGroup(channel, name, icon)
     const hasChanges = name !== (channel.name ?? '') || icon !== undefined
     const hasIcon = icon === undefined ? !!channel.icon : icon !== 'cleared'

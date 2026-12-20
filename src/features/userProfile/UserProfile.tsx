@@ -181,7 +181,10 @@ function ProfileContent({
     )
 }
 
-/** UserProfilePrimaryInfo: the display name, then the username, pronouns, tags and badges. */
+/**
+ * UserProfilePrimaryInfo: the display name, then the username, pronouns, tags and badges.
+ * Isocord's own: a friend nickname comes first, with the display name after it in brackets.
+ */
 export function ProfileIdentity({ view }: { view: ProfileView }) {
     const { user, profile, guildId } = view
     return (
@@ -191,7 +194,12 @@ export function ProfileIdentity({ view }: { view: ProfileView }) {
                     variant="heading-xl/semibold"
                     color="MOBILE_TEXT_HEADING_PRIMARY"
                 >
-                    {view.name}
+                    {view.friendNickname ?? view.name}
+                    {view.friendNickname !== undefined && (
+                        <Text variant="heading-xl/semibold" color="TEXT_SUBTLE">
+                            {` (${view.name})`}
+                        </Text>
+                    )}
                 </Text>
             </View>
             <View style={styles.usernameLine}>

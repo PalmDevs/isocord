@@ -11,6 +11,9 @@ export const RelationshipType = {
 /** AddFriendById: the longest personalized message of a friend request. */
 export const MAX_REQUEST_NOTE_LENGTH = 120
 
+/** AddFriendNicknameModal: the longest friend nickname. */
+export const MAX_FRIEND_NICKNAME_LENGTH = 32
+
 /** AbortCodes: the JSON error codes a friend request fails with. */
 export const RelationshipErrorCode = {
     TOO_MANY_FRIENDS: 30002,

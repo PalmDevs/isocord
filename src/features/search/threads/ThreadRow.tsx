@@ -13,11 +13,12 @@ import { threadsStore } from '../../../stores/channels/threads'
 import { guildsStore } from '../../../stores/guilds'
 import { membersStore, requestMembers } from '../../../stores/members'
 import { readStatesStore } from '../../../stores/readStates'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
 import { openChannelActionSheet } from '../../channelActions'
 import { authorStyle } from '../../chat/author'
 import { hexColor } from '../../chat/color'
 import { previewText } from '../../messages/preview'
+import { useNameOf } from '../../names/names'
 import { timestampString } from './timestampString'
 import type { ReactNode } from 'react'
 import type { Channel } from '../../../stores/channels/channels'
@@ -37,6 +38,7 @@ function Username({ user, guildId }: { user: User; guildId?: string }) {
         guildId ? state.guilds[guildId] : undefined,
     )
     const { color, colors } = authorStyle(guild, member)
+    const nameOf = useNameOf(guildId)
     return (
         <Text
             variant="body-sm/semibold"
@@ -46,7 +48,7 @@ function Username({ user, guildId }: { user: User; guildId?: string }) {
             // Kept whole while the message beside it is cut, as in one line of text.
             style={color !== undefined && { color: hexColor(color) }}
         >
-            {member?.nick ?? displayName(user)}
+            {nameOf(user, member?.nick)}
         </Text>
     )
 }
@@ -145,6 +147,7 @@ function MessageContent({
         usersStore,
         state => state.users[message.author.id] ?? message.author,
     )
+    const nameOf = useNameOf(thread.guild_id)
     // useSubscribeGuildMembers: the author's member, for the nickname and colour.
     useEffect(() => {
         if (thread.guild_id)
@@ -176,7 +179,7 @@ function MessageContent({
                             lineClamp={1}
                             style={styles.shrink}
                         >
-                            {previewText(message) ?? ''}
+                            {previewText(message, nameOf) ?? ''}
                         </Text>
                     ),
                 }}

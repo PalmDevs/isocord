@@ -6,7 +6,7 @@ import {
     MAX_CHANNEL_NAME_LENGTH,
 } from '../../core/discord/channelLimits'
 import { ChannelType } from '../../core/discord/channelType'
-import { useSession, useSessionStore } from '../../core/react'
+import { useSession } from '../../core/react'
 import { TextInput } from '../../design/components/inputs/TextInput'
 import {
     HeaderSubmit,
@@ -14,10 +14,9 @@ import {
 } from '../../design/components/layout/SettingsScaffold'
 import { t } from '../../i18n'
 import { createGuildChannel } from '../../stores/channels/channelActions'
-import { computeChannelName } from '../../stores/channels/channelName'
-import { usersStore } from '../../stores/users'
 import { openChannel } from '../chat/links/openChannel'
 import { systemPlain } from '../chat/system/format'
+import { useChannelName } from '../names/names'
 import { showToast } from '../toasts'
 import { useManagedChannel } from './permissions'
 import { sanitizeChannelName } from './sanitizeChannelName'
@@ -46,9 +45,7 @@ function cloneOf(channel: Channel, name: string): NewChannel {
 function DuplicateChannelForm({ channel }: { channel: Channel }) {
     const session = useSession()
     const navigation = useNavigation()
-    const displayName = useSessionStore(usersStore, state =>
-        computeChannelName(channel, state.users, true),
-    )
+    const displayName = useChannelName(channel, true)
     const [name, setName] = useState(channel.name ?? '')
     const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState<string>()

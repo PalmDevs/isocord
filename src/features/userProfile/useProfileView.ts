@@ -4,6 +4,7 @@ import { membersStore } from '../../stores/members'
 import { useUserProfile } from '../../stores/userProfiles'
 import { displayName, usersStore } from '../../stores/users'
 import { authorAvatarUrl } from '../chat/author'
+import { useFriendNickOf } from '../names/friendNicknames'
 import type { UserProfile } from '../../stores/userProfiles'
 import type { User } from '../../stores/users'
 
@@ -14,6 +15,8 @@ export interface ProfileView {
     /** The server whose profile is shown, undefined for the main profile. */
     guildId: string | undefined
     name: string
+    /** The friend nickname shown before `name`. In a server only with the setting, and never over a server nickname. */
+    friendNickname: string | undefined
     pronouns: string | null | undefined
     bio: string | null | undefined
     themeColors: [number, number] | undefined
@@ -38,6 +41,7 @@ export function useProfileView(
     const member = useSessionStore(membersStore, state =>
         guildId ? state.members[guildId]?.[userId] : undefined,
     )
+    const friendNick = useFriendNickOf(guildId)(userId)
     const user = profile?.user ?? known
     if (!user) return undefined
     const guildMember = guildId ? (profile?.guild_member ?? member) : undefined
@@ -51,6 +55,7 @@ export function useProfileView(
         profile,
         guildId,
         name: displayName(user, guildMember?.nick),
+        friendNickname: guildMember?.nick ? undefined : friendNick,
         // DisplayProfile.isUsingGuildMemberBio: an empty server value means none.
         pronouns: server?.pronouns || main?.pronouns,
         bio: server?.bio || main?.bio || profile?.user.bio,

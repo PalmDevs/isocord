@@ -17,8 +17,10 @@ import { TableRowGroup } from '../../../design/components/table/TableRowGroup'
 import { t } from '../../../i18n'
 import { channelsStore } from '../../../stores/channels/channels'
 import { guildsStore } from '../../../stores/guilds'
+import { membersStore } from '../../../stores/members'
 import { findMessage, messagesStore } from '../../../stores/messages/messages'
-import { displayName, usersStore } from '../../../stores/users'
+import { usersStore } from '../../../stores/users'
+import { useNameOf } from '../../names/names'
 import { hexColor } from '../color'
 import {
     commandCopyText,
@@ -106,6 +108,7 @@ function ExecutedCommandSheet({
                         {/* Who ran it and the application come from the message, when it is still loaded. */}
                         {message && (
                             <Title
+                                channelId={channelId}
                                 data={data}
                                 ranBy={
                                     (
@@ -167,11 +170,13 @@ function ExecutedCommandSheet({
 
 /** "{user} used {command} with {application}", the application with its avatar. */
 function Title({
+    channelId,
     data,
     ranBy,
     application,
     slash,
 }: {
+    channelId: string
     data: MessageInteractionData
     ranBy: InteractionMeta['user']
     application: { id: string; username: string; avatar: string | null }
@@ -180,7 +185,14 @@ function Title({
     const user = useSessionStore(usersStore, state =>
         ranBy ? state.users[ranBy.id] : undefined,
     )
-    const name = displayName(user ?? ranBy)
+    const guildId = useSessionStore(
+        channelsStore,
+        state => state.channels[channelId]?.guild_id,
+    )
+    const nick = useSessionStore(membersStore, state =>
+        guildId && ranBy ? state.members[guildId]?.[ranBy.id]?.nick : undefined,
+    )
+    const name = useNameOf(guildId)(user ?? ranBy, nick)
     const hooks: Record<string, ReactNode> = {
         user: (
             <Text

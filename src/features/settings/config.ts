@@ -32,6 +32,7 @@ import {
     canSaveSettings,
     SwipeRightToLeftMode,
 } from '../../stores/settings/settingsStore'
+import { setFriendNicknamesInServers } from '../names/friendNicknames'
 import {
     accountNotificationPrefs,
     enabledGatewayCount,
@@ -67,6 +68,8 @@ export interface SettingContext {
     /** Account currently selected in Notification settings. */
     notificationAccountId: string
     chatGestures: ChatGestureState
+    /** Friend nicknames show in servers too. */
+    friendNicknamesInServers: boolean
     /** The device's voice settings. */
     voice: VoiceSettings
 }
@@ -89,6 +92,7 @@ export type SettingKey =
     | 'TAP_INLINE_CODE_TO_COPY'
     | 'HOLD_EMBED_TO_COPY'
     | 'VOICE_MESSAGE_BUTTON'
+    | 'FRIEND_NICKNAMES_IN_SERVERS'
     | 'NOTIFICATIONS'
     | 'IN_APP_NOTIFICATIONS'
     | 'NEW_UNREADS'
@@ -453,6 +457,15 @@ export const SETTING_RENDERER_CONFIG: Record<SettingKey, SettingNode> = {
         value: ({ chatGestures }) => chatGestures.voiceMessageButton,
         onValueChange: (_context, value) =>
             setChatGesture('voiceMessageButton', value),
+    },
+    // Isocord's own: the reference shows friend nicknames in DMs only (NicknameUtils.getNickname). Kept natively.
+    FRIEND_NICKNAMES_IN_SERVERS: {
+        type: 'toggle',
+        parent: 'CHAT',
+        title: () => t('settings.friendNicknamesInServers'),
+        description: () => t('settings.friendNicknamesInServers.description'),
+        value: ({ friendNicknamesInServers }) => friendNicknamesInServers,
+        onValueChange: (_context, value) => setFriendNicknamesInServers(value),
     },
     // NotificationsSetting
     NOTIFICATIONS: {

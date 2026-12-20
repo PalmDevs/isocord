@@ -9,7 +9,8 @@ import { Text } from '../../../../design/components/Text'
 import { t } from '../../../../i18n'
 import { channelsStore } from '../../../../stores/channels/channels'
 import { expressionsStore } from '../../../../stores/expressions'
-import { displayName, usersStore } from '../../../../stores/users'
+import { usersStore } from '../../../../stores/users'
+import { sessionNameOf } from '../../../names/names'
 import { useSettingsGuild } from '../../shared/useSettingsGuild'
 import { AuditLogFilters } from './AuditLogFilters'
 import { AuditLogRow } from './AuditLogRow'
@@ -37,6 +38,7 @@ function useLogContext(
         expressionsStore,
         state => state.guilds[guild.id],
     )
+    const nameOf = sessionNameOf(session, guild.id)
     const expressionNames = Object.fromEntries(
         [...(expressions?.emojis ?? []), ...(expressions?.stickers ?? [])].map(
             item => [item.id, item.name],
@@ -51,7 +53,7 @@ function useLogContext(
         user: id => {
             const user =
                 users[id] ?? session.get(usersStore).getState().users[id]
-            return user && displayName(user)
+            return user && nameOf(user)
         },
     }
 }
@@ -72,6 +74,7 @@ function Entry({
 }) {
     return (
         <AuditLogRow
+            guildId={context.guildId}
             entry={entry}
             actor={actor}
             target={targetName(entry, context)}

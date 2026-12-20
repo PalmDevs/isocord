@@ -90,6 +90,10 @@ class NotificationState(selfId: String = "") {
   val users = HashMap<String, UserInfo>()
   /** RelationshipType by user id. */
   private val relationships = HashMap<String, Int>()
+  /** The account's friend nicknames, by user id (RelationshipStore.getNickname). */
+  private val nicknames = HashMap<String, String>()
+  /** "Show friend nicknames in servers", read from [NotificationPrefs] before each dispatch ([SessionNotifier]). */
+  var friendNicknamesInServers = false
   /** Users the account ignores (`user_ignored`). */
   private val ignored = HashSet<String>()
   /** By guild id, null for direct messages. */
@@ -130,6 +134,7 @@ class NotificationState(selfId: String = "") {
   /** READY's relationships, replacing those known. */
   fun onRelationships(list: List<RawRelationship>) {
     relationships.clear()
+    nicknames.clear()
     ignored.clear()
     for (relationship in list) onRelationship(relationship)
   }
@@ -138,11 +143,13 @@ class NotificationState(selfId: String = "") {
   fun onRelationship(raw: RawRelationship): Int? {
     raw.user?.let { users[it.id] = user(it) }
     if (raw.user_ignored) ignored.add(raw.id) else ignored.remove(raw.id)
+    if (raw.nickname != null) nicknames[raw.id] = raw.nickname else nicknames.remove(raw.id)
     return relationships.put(raw.id, raw.type)
   }
 
   fun onRelationshipRemove(id: String) {
     relationships.remove(id)
+    nicknames.remove(id)
     ignored.remove(id)
   }
 
@@ -374,6 +381,13 @@ class NotificationState(selfId: String = "") {
     if (level == NotificationLevel.ALL_MESSAGES && !channel.isThread) return true
     return settings.mentioned(message, selfId, guild?.myRoles.orEmpty())
   }
+
+  /**
+   * NicknameUtils.getName: the server nickname [nick], then the friend nickname, then [name]. In a server ([guildId])
+   * the friend nickname shows only with [friendNicknamesInServers].
+   */
+  fun nameOf(userId: String, name: String, guildId: String? = null, nick: String? = null): String =
+    nick ?: nicknames[userId]?.takeIf { guildId == null || friendNicknamesInServers } ?: name
 
   fun user(raw: RawUser) =
     UserInfo(raw.id, raw.global_name ?: raw.username ?: "", raw.avatar, raw.discriminator)

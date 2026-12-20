@@ -8,7 +8,6 @@ import {
     resolveScopedTheme,
 } from '../../design/components/overlays/scopedTheme'
 import { t } from '../../i18n'
-import { computeChannelName } from '../../stores/channels/channelName'
 import {
     channelsStore,
     isPrivate,
@@ -16,10 +15,10 @@ import {
 } from '../../stores/channels/channels'
 import { guildsStore } from '../../stores/guilds'
 import { settingsStore } from '../../stores/settings/settingsStore'
-import { usersStore } from '../../stores/users'
 import { hexColor } from '../chat/color'
 import { buildMessageRow, standaloneRow } from '../chat/rows/rowEncoder'
 import { previewText } from '../messages/preview'
+import { sessionChannelName, sessionNameOf } from '../names/names'
 import { channelIcon } from '../servers/channelIcon'
 import { forwardMessage } from '../systemNotifications/forward'
 import type { UnistylesThemes } from 'react-native-unistyles'
@@ -101,11 +100,10 @@ function locationOf(
     session: Session,
     channel: Channel,
     channels: Record<string, Channel>,
-    users: Record<string, User>,
 ): string | undefined {
     if (channel.type === ChannelType.DM) return undefined
     if (channel.type === ChannelType.GROUP_DM)
-        return computeChannelName(channel, users)
+        return sessionChannelName(session, channel)
     const parent = isThread(channel)
         ? channels[channel.parent_id ?? '']
         : undefined
@@ -124,7 +122,6 @@ function build(
     buttonTheme?: ButtonTheme | null,
 ): InAppNotification | undefined {
     const channels = session.get(channelsStore).getState().channels
-    const known = session.get(usersStore).getState().users
     const row = buildMessageRow(session, message)
     if (!row) return undefined
     const authorName = row.authorName
@@ -139,7 +136,7 @@ function build(
                 ? undefined
                 : hexColor(row.authorColor),
         authorColors: row.authorColors,
-        location: locationOf(session, channel, channels, known),
+        location: locationOf(session, channel, channels),
         locationIcon: isPrivate(channel)
             ? undefined
             : channelIcon(channel.type),
@@ -147,7 +144,11 @@ function build(
         row: JSON.stringify(standaloneRow(row)),
         announcement: t('inAppNotifications.received', {
             userName: authorName,
-            message: previewText(message) ?? '',
+            message:
+                previewText(
+                    message,
+                    sessionNameOf(session, channel.guild_id),
+                ) ?? '',
         }),
         order: nextInAppNotificationOrder(),
         theme: resolveScopedTheme(theme),

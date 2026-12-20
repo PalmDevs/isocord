@@ -14,10 +14,12 @@ import { channelsStore } from '../../stores/channels/channels'
 import { guildsStore } from '../../stores/guilds'
 import { membersStore, requestMembers } from '../../stores/members'
 import { readStatesStore } from '../../stores/readStates'
+import { friendNickname, relationshipsStore } from '../../stores/relationships'
 import { usersStore } from '../../stores/users'
 import { parseChatLink } from '../chat/links/chatLink'
 import { useChatTheme } from '../chat/rows/rowEncoder'
 import { RequestsButton } from '../friends/RequestsButton'
+import { useFriendNicknamesInServers } from '../names/friendNicknames'
 import {
     RESULT_MAX_CONTENT_HEIGHT,
     SEARCH_ROW_TAP_STATE_PADDING,
@@ -86,6 +88,11 @@ export function NotificationsTab() {
     const guilds = useSessionStore(guildsStore, store => store.guilds)
     const members = useSessionStore(membersStore, store => store.members)
     const users = useSessionStore(usersStore, store => store.users)
+    const relationships = useSessionStore(
+        relationshipsStore,
+        store => store.byId,
+    )
+    const friendNicknamesInServers = useFriendNicknamesInServers()
     const acks = useSessionStore(readStatesStore, store => store.acks)
 
     // The first page is fetched again every time the tab is shown; the cached items stay up meanwhile.
@@ -124,6 +131,13 @@ export function NotificationsTab() {
             channels,
             words: NO_WORDS,
             lineClamp: LINE_CLAMP,
+            friendNickname: userId =>
+                friendNickname(
+                    relationships,
+                    userId,
+                    guildId,
+                    friendNicknamesInServers,
+                ),
         })
         if (!row.message) continue
         const unread = isUnreadMention(item, acks)

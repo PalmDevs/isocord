@@ -8,10 +8,14 @@ import { invitesStore, resolveInvite } from '../../../stores/invites'
 import { membersStore } from '../../../stores/members'
 import { messagesStore, PAGE_SIZE } from '../../../stores/messages/messages'
 import { readStatesStore } from '../../../stores/readStates'
-import { relationshipsStore } from '../../../stores/relationships'
+import {
+    friendNickname,
+    relationshipsStore,
+} from '../../../stores/relationships'
 import { userProfilesStore } from '../../../stores/userProfiles'
 import { usersStore } from '../../../stores/users'
 import { voiceStatesStore } from '../../../stores/voiceStates'
+import { friendNicknamesStore } from '../../names/friendNicknames'
 import { canReact, messageSwipeActions } from '../longPress/actions'
 import { componentInteractionsStore } from '../messageComponents/interactionStore'
 import { pollStateStore } from '../polls/pollState'
@@ -54,6 +58,8 @@ export interface ChatRowInputs
     /** Bumped when a poll's time-left label changes or it ends. */
     pollClock: number
     relationships: Record<string, Relationship>
+    /** Whether friend nicknames show in servers too (Settings, Chat). */
+    friendNicknamesInServers: boolean
     /** The shown channel's call: who is connected, ids joined by commas, and whether we are in a DM call. */
     call: CallInputs
 }
@@ -77,7 +83,14 @@ const noUnknownIds = (): UnknownIds => ({
 })
 
 function rowContext(inputs: ChatRowInputs, unknown: UnknownIds): RowContext {
-    const { session, channel, swipeOpensDetails, relationships, call } = inputs
+    const {
+        session,
+        channel,
+        swipeOpensDetails,
+        relationships,
+        friendNicknamesInServers,
+        call,
+    } = inputs
     return {
         ...inputs,
         callParticipants: id => (id === channel?.id ? call.participants : ''),
@@ -92,6 +105,13 @@ function rowContext(inputs: ChatRowInputs, unknown: UnknownIds): RowContext {
         resolveInvite: code =>
             queueMicrotask(() => void resolveInvite(session, code)),
         hiddenReason: userId => hiddenReasonOf(relationships[userId]),
+        friendNickname: userId =>
+            friendNickname(
+                relationships,
+                userId,
+                channel?.guild_id,
+                friendNicknamesInServers,
+            ),
     }
 }
 
@@ -149,6 +169,7 @@ function readInputs(
             channelId
         ],
         relationships: session.get(relationshipsStore).getState().byId,
+        friendNicknamesInServers: friendNicknamesStore.getState().inServers,
         dmProfile: recipientId
             ? session.get(userProfilesStore).getState().profiles[recipientId]
             : undefined,

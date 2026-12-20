@@ -64,6 +64,8 @@ export interface SearchScope {
     users: Record<string, User>
     /** The channel's loaded messages, newest first. */
     messages: Message[] | undefined
+    /** A user's friend nickname where it shows in the channel. Matched and shown as a nickname, after the server's. */
+    friendNickname: (userId: string) => string | undefined
 }
 
 /** The `@` being typed right before the cursor: what follows it. */
@@ -247,14 +249,16 @@ export function userItems(
     query: string,
     anyMember = false,
 ): Item[] {
-    const { session, guild, members, users, messages } = scope
+    const { session, guild, members, users, messages, friendNickname } = scope
     const recency = recentAuthors(messages)
     if (isPrivate(parent)) {
         // queryChannelUsers in a DM: its recipients and the current user.
         const candidates = [
             ...(parent.recipient_ids ?? []),
             session.userId,
-        ].flatMap(id => (users[id] ? [{ user: users[id], nick: null }] : []))
+        ].flatMap(id =>
+            users[id] ? [{ user: users[id], nick: friendNickname(id) }] : [],
+        )
         return queryMemberList(query, candidates, MAX_RESULTS, recency).map(
             ({ user, nick }) => userItem(user, nick),
         )
@@ -265,7 +269,7 @@ export function userItems(
             const user =
                 users[id] ?? messages?.find(m => m.author.id === id)?.author
             return user && members?.[id]
-                ? [userItem(user, members[id].nick)]
+                ? [userItem(user, members[id].nick ?? friendNickname(id))]
                 : []
         })
         if (recent.length > 0) return recent.slice(0, MAX_RESULTS)
@@ -281,7 +285,7 @@ export function userItems(
                 anyMember ||
                 memberCanView(guild, parent, id, member.roles))
         )
-            candidates.push({ user, nick: member.nick })
+            candidates.push({ user, nick: member.nick ?? friendNickname(id) })
     }
     return queryMemberList(query, candidates, MAX_RESULTS, recency).map(
         ({ user, nick }) => userItem(user, nick),

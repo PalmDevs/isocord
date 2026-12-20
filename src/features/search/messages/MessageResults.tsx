@@ -7,10 +7,15 @@ import SearchResultsView from '../../../native/SearchResultsViewNativeComponent'
 import { channelsStore } from '../../../stores/channels/channels'
 import { guildsStore } from '../../../stores/guilds'
 import { membersStore, requestMembers } from '../../../stores/members'
+import {
+    friendNickname,
+    relationshipsStore,
+} from '../../../stores/relationships'
 import { usersStore } from '../../../stores/users'
 import { handleChatLink } from '../../chat/links/links'
 import { jumpFromDetails } from '../../chat/links/openChannel'
 import { useChatTheme } from '../../chat/rows/rowEncoder'
+import { useFriendNicknamesInServers } from '../../names/friendNicknames'
 import { useOpenSearchPreview } from '../useOpenSearchPreview'
 import {
     RESULT_MAX_CONTENT_HEIGHT,
@@ -65,6 +70,11 @@ export function MessageResults({
     const indexed = useSearchResults(results => results.documentsIndexed)
     const known = useSessionStore(channelsStore, store => store.channels)
     const users = useSessionStore(usersStore, store => store.users)
+    const relationships = useSessionStore(
+        relationshipsStore,
+        store => store.byId,
+    )
+    const friendNicknamesInServers = useFriendNicknamesInServers()
     const guildId =
         context.type === 'GUILD_CHANNEL'
             ? context.guildId
@@ -130,6 +140,8 @@ export function MessageResults({
                 guild,
                 query,
                 lineClamp,
+                relationships,
+                friendNicknamesInServers,
             ]
             let entry = previous.get(message.id)
             if (!entry || !sameDeps(entry.deps, deps))
@@ -143,6 +155,13 @@ export function MessageResults({
                             channels,
                             words,
                             lineClamp,
+                            friendNickname: userId =>
+                                friendNickname(
+                                    relationships,
+                                    userId,
+                                    channels[message.channel_id]?.guild_id,
+                                    friendNicknamesInServers,
+                                ),
                         }),
                     ),
                 }
@@ -161,6 +180,8 @@ export function MessageResults({
         guild,
         query,
         lineClamp,
+        relationships,
+        friendNicknamesInServers,
         more,
         historical,
         indexed,

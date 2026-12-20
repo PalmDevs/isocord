@@ -2,6 +2,7 @@ import { emojiUrl } from '../../../../core/discord/cdn'
 import { nodeType } from '../../../../native/IsocordConstants'
 import { channelMentionNames } from '../../../../stores/channels/channelName'
 import { isPrivate } from '../../../../stores/channels/channels'
+import { friendNickname } from '../../../../stores/relationships'
 import { displayName } from '../../../../stores/users'
 import { argb, rgbInt } from '../../color'
 import { mentionResolver } from '../../rows/buildRows'
@@ -11,6 +12,7 @@ import type { UnistylesThemes } from 'react-native-unistyles'
 import type { Channel } from '../../../../stores/channels/channels'
 import type { Guild } from '../../../../stores/guilds'
 import type { Member } from '../../../../stores/members'
+import type { Relationship } from '../../../../stores/relationships'
 import type { User } from '../../../../stores/users'
 import type { MentionResolver } from '../../rows/markdown'
 import type { ResolvedEmoji } from './slots'
@@ -51,6 +53,10 @@ export interface ParseContext {
     channel: Channel | undefined
     users: Record<string, User>
     members: Record<string, Member> | undefined
+    /** The user's relationships, for friend nicknames. */
+    relationships: Record<string, Relationship>
+    /** Whether friend nicknames show in servers too. */
+    friendNicknamesInServers: boolean
     channels: Record<string, Channel>
     /** Channel ids of the guild, for `#channel`. */
     guildChannelIds: string[]
@@ -87,9 +93,25 @@ interface NameIndex {
 let indexKey: unknown[] = []
 let indexValue: NameIndex = { map: new Map() }
 
+/** A user's friend nickname where it shows in the channel (`friendNickname`). */
+const friendNickOf = (context: ParseContext, id: string) =>
+    friendNickname(
+        context.relationships,
+        id,
+        context.guild?.id,
+        context.friendNicknamesInServers,
+    )
+
 function userNames(context: ParseContext): NameIndex {
     const { channel, members, users, guild } = context
-    const key = [members, users, channel?.recipient_ids, guild?.id]
+    const key = [
+        members,
+        users,
+        channel?.recipient_ids,
+        guild?.id,
+        context.relationships,
+        context.friendNicknamesInServers,
+    ]
     if (key.every((value, index) => value === indexKey[index]))
         return indexValue
     const map = new Map<string, string>()
@@ -102,6 +124,7 @@ function userNames(context: ParseContext): NameIndex {
             : Object.keys(members ?? {})
     for (const id of ids) {
         add(members?.[id]?.nick, id)
+        add(friendNickOf(context, id), id)
         add(users[id]?.global_name, id)
         add(users[id]?.username, id)
     }
@@ -246,10 +269,15 @@ function scanTokens(text: string, context: ParseContext): Token[] {
     return tokens.sort((a, b) => a.start - b.start)
 }
 
-/** A user's name in the mention: the server nickname, else the display name. */
+/** A user's name in the mention: the server nickname, else the friend nickname, else the display name. */
 function memberName(context: ParseContext, id: string): string | undefined {
     const user = context.users[id]
-    return user ? (context.members?.[id]?.nick ?? displayName(user)) : undefined
+    return user
+        ? displayName(
+              user,
+              context.members?.[id]?.nick ?? friendNickOf(context, id),
+          )
+        : undefined
 }
 
 /** Mentions already in their sent form, pasted or typed: `<@id>`, `<@&id>`, `<#id>` and `<id:route>`. */
@@ -505,7 +533,10 @@ export function styleBlocks(
         }
     }
 
-    const resolver = mentionResolver(context)
+    const resolver = mentionResolver({
+        ...context,
+        friendNickname: id => friendNickOf(context, id),
+    })
     // Mentions go last so their colours win where they overlap markdown.
     const tokens = scanTokens(text, context)
     // First at its start, so it wins over a name the scan reads there.
