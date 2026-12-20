@@ -171,6 +171,8 @@ function ProfileContent({
                     guildId={guildId}
                     userId={user.id}
                     name={view.name}
+                    // The guild profile fetch omits guild_member once they left.
+                    isMember={!profile || !!profile.guild_member}
                 />
             )}
             <ProfileConnections accounts={profile?.connected_accounts ?? []} />

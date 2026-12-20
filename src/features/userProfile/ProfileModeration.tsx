@@ -25,10 +25,13 @@ export function ProfileModeration({
     guildId,
     userId,
     name,
+    isMember = true,
 }: {
     guildId: string
     userId: string
     name: string
+    /** False once the user has left the guild. Ban still applies. */
+    isMember?: boolean
 }) {
     const session = useSession()
     const guild = useSessionStore(guildsStore, state => state.guilds[guildId])
@@ -38,9 +41,9 @@ export function ProfileModeration({
     const isOther = userId !== session.userId && userId !== guild.ownerId
     const permissions = computePermissions(guild, undefined, session.userId)
     const can = (bit: bigint) => (permissions & bit) === bit
-    const canManageRoles = isOther && can(Permission.MANAGE_ROLES)
-    const canTimeout = isOther && can(Permission.MODERATE_MEMBERS)
-    const canKick = isOther && can(Permission.KICK_MEMBERS)
+    const canManageRoles = isOther && isMember && can(Permission.MANAGE_ROLES)
+    const canTimeout = isOther && isMember && can(Permission.MODERATE_MEMBERS)
+    const canKick = isOther && isMember && can(Permission.KICK_MEMBERS)
     const canBan = isOther && can(Permission.BAN_MEMBERS)
     if (
         !canTimeout &&
