@@ -23,16 +23,20 @@ const width = (event: LayoutChangeEvent) => event.nativeEvent.layout.width
 
 /**
  * VoiceUserNameItem: the name, then the server tag when both fit on the line. The tag is measured once, hidden
- * (`measuringTag`), and then dropped rather than squeezing the name. `color` is the member's role colour.
+ * (`measuringTag`), and then dropped rather than squeezing the name. `color` and `colors` are the member's role
+ * colour and gradient. The reference draws the name in body-sm/medium without them. Ours is semibold, as in the
+ * member list.
  */
 export function VoiceUserName({
     user,
     name,
     color,
+    colors,
 }: {
     user: User | undefined
     name: string
     color: number | undefined
+    colors: number[] | undefined
 }) {
     const tag = user ? clanTag(user) : undefined
     const [boxWidth, setBoxWidth] = useState(0)
@@ -47,9 +51,10 @@ export function VoiceUserName({
             style={[styles.container, measuring && styles.measuring]}
         >
             <Text
-                variant="body-sm/medium"
+                variant="body-sm/semibold"
                 color="REDESIGN_CHANNEL_NAME_MUTED_TEXT"
                 lineClamp={1}
+                gradientColors={colors}
                 onLayout={event => setNameWidth(width(event))}
                 style={color !== undefined && { color: hexColor(color) }}
             >

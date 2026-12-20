@@ -58,7 +58,8 @@ private fun IconSystemRow(row: ChatRow.System) {
   val theme = LocalChatTheme.current
   val fonts = LocalChatFonts.current
   val actions = LocalChatActions.current
-  val text = remember(row, theme) { systemText(row.content, theme) { actions.onLinkPress(it) } }
+  val runs = remember { TextRuns() }
+  val text = remember(row, theme) { systemText(row.content, theme, runs) { actions.onLinkPress(it) } }
 
   Row(
     modifier = Modifier
@@ -84,6 +85,7 @@ private fun IconSystemRow(row: ChatRow.System) {
         BasicText(
           text = text,
           style = TextStyle(color = theme.textDefault, fontFamily = fonts.sans, fontSize = 16.sp, lineHeight = 20.sp),
+          onTextLayout = runs::onTextLayout,
         )
       }
       // TimestampMessageAccessory: PrimaryMedium, text-muted.
@@ -132,14 +134,27 @@ private fun WaveButton(label: String, url: String) {
   )
 }
 
-/** The text of a system message: links medium in their colour (formatUsernameOnClick's `medium`), `$b` parts bold. */
-internal fun systemText(spans: List<Span>, theme: ChatTheme, onLink: (String) -> Unit): AnnotatedString = buildAnnotatedString {
+/**
+ * The text of a system message: links medium in their colour (formatUsernameOnClick's `medium`), `$b` parts bold.
+ * A username with enhanced role colours takes its gradient from [runs].
+ */
+internal fun systemText(
+  spans: List<Span>,
+  theme: ChatTheme,
+  runs: TextRuns,
+  onLink: (String) -> Unit,
+): AnnotatedString = buildAnnotatedString {
+  runs.reset()
   spans.forEach { span ->
     val weight = if (span.bold) FontWeight.Bold else if (span.link != null) FontWeight.Medium else null
     val style = SpanStyle(color = span.color ?: Color.Unspecified, fontWeight = weight)
     val url = span.link
     if (url != null) {
-      val linkStyle = style.copy(color = span.color ?: theme.textDefault)
+      val linkStyle = if (span.colors.size >= 2) {
+        SpanStyle(brush = runs.gradient(span.colors, length, length + span.text.length), fontWeight = weight)
+      } else {
+        style.copy(color = span.color ?: theme.textDefault)
+      }
       withLink(LinkAnnotation.Clickable(url, TextLinkStyles(linkStyle)) { onLink(url) }) { append(span.text) }
     } else {
       withStyle(style) { append(span.text) }

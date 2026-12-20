@@ -6,6 +6,7 @@ import { MessageType } from '../../../core/discord/messages'
 import { snowflakeTimestamp } from '../../../core/discord/snowflake'
 import { useSession, useSessionStore } from '../../../core/react'
 import { Text } from '../../../design/components/Text'
+import { TextRow } from '../../../design/components/TextRow'
 import { TableRow } from '../../../design/components/table/TableRow'
 import { t } from '../../../i18n'
 import { threadsStore } from '../../../stores/channels/threads'
@@ -27,14 +28,7 @@ import type { User } from '../../../stores/users'
 const CHANNEL_NAME_CHANGE = MessageType.CHANNEL_NAME_CHANGE
 const THREAD_STARTER_MESSAGE = MessageType.THREAD_STARTER_MESSAGE
 
-/** Fills a message's `{name}` placeholders with elements (intl.format with hooks). */
-function rich(template: string, parts: Record<string, ReactNode>): ReactNode[] {
-    return template
-        .split(/\{(\w+)\}/)
-        .map((piece, index) => (index % 2 === 1 ? parts[piece] : piece))
-}
-
-/** Username: the name in the colour of the member's role (the default role style, "username"). */
+/** Username: the name in the colour or gradient of the member's role (the default role style, "username"). */
 function Username({ user, guildId }: { user: User; guildId?: string }) {
     const member = useSessionStore(membersStore, state =>
         guildId ? state.members[guildId]?.[user.id] : undefined,
@@ -42,11 +36,14 @@ function Username({ user, guildId }: { user: User; guildId?: string }) {
     const guild = useSessionStore(guildsStore, state =>
         guildId ? state.guilds[guildId] : undefined,
     )
-    const color = authorStyle(guild, member).color
+    const { color, colors } = authorStyle(guild, member)
     return (
         <Text
             variant="body-sm/semibold"
             color="MOBILE_TEXT_HEADING_PRIMARY"
+            lineClamp={1}
+            gradientColors={colors}
+            // Kept whole while the message beside it is cut, as in one line of text.
             style={color !== undefined && { color: hexColor(color) }}
         >
             {member?.nick ?? displayName(user)}
@@ -114,15 +111,13 @@ function CreatedBy({ thread }: { thread: Channel }) {
           : snowflakeTimestamp(thread.id)
     return (
         <SubstringRow user={user} timestamp={timestampString(time)}>
-            <Text
-                variant="body-sm/medium"
-                color="TEXT_DEFAULT"
-                lineClamp={1}
-                ellipsizeMode="tail"
-                style={styles.subtextContent}
-            >
-                {user &&
-                    rich(t('threads.startedBy'), {
+            {user && (
+                <TextRow
+                    template={t('threads.startedBy')}
+                    variant="body-sm/medium"
+                    color="TEXT_DEFAULT"
+                    style={styles.shrink}
+                    parts={{
                         username: (
                             <Username
                                 key="username"
@@ -130,8 +125,9 @@ function CreatedBy({ thread }: { thread: Channel }) {
                                 guildId={thread.guild_id}
                             />
                         ),
-                    })}
-            </Text>
+                    }}
+                />
+            )}
         </SubstringRow>
     )
 }
@@ -159,14 +155,12 @@ function MessageContent({
             user={user}
             timestamp={timestampString(snowflakeTimestamp(message.id))}
         >
-            <Text
+            <TextRow
+                template={t('threads.lastMessage')}
                 variant="body-sm/medium"
                 color="TEXT_DEFAULT"
-                lineClamp={1}
-                ellipsizeMode="tail"
-                style={styles.subtextContent}
-            >
-                {rich(t('threads.lastMessage'), {
+                style={styles.shrink}
+                parts={{
                     username: (
                         <Username
                             key="username"
@@ -174,9 +168,19 @@ function MessageContent({
                             guildId={thread.guild_id}
                         />
                     ),
-                    message: previewText(message) ?? '',
-                })}
-            </Text>
+                    message: (
+                        <Text
+                            key="message"
+                            variant="body-sm/medium"
+                            color="TEXT_DEFAULT"
+                            lineClamp={1}
+                            style={styles.shrink}
+                        >
+                            {previewText(message) ?? ''}
+                        </Text>
+                    ),
+                }}
+            />
         </SubstringRow>
     )
 }
@@ -230,7 +234,7 @@ export function ThreadRow({
 const styles = StyleSheet.create(theme => ({
     subLabel: { maxWidth: '100%', marginTop: 2 },
     row: { flexDirection: 'row' },
-    subtextContent: { lineHeight: 18, flexShrink: 1 },
+    shrink: { flexShrink: 1 },
     timestamp: { lineHeight: 18 },
     dividerDot: {
         width: 4,

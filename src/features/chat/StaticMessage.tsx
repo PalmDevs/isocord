@@ -37,6 +37,7 @@ export function StaticMessage({
                     variant="body-md/semibold"
                     color="MOBILE_TEXT_HEADING_PRIMARY"
                     lineClamp={1}
+                    gradientColors={row.authorColors}
                     style={authorColor ? { color: authorColor } : undefined}
                 >
                     {row.authorName}

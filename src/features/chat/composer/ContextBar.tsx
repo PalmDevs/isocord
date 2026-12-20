@@ -10,6 +10,7 @@ import { StyleSheet } from 'react-native-unistyles'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useSession, useSessionStore } from '../../../core/react'
 import { Text } from '../../../design/components/Text'
+import { TextRow } from '../../../design/components/TextRow'
 import { Icon } from '../../../design/icons/Icon'
 import { CONTEXT_BAR_HEIGHT_TIMING } from '../../../design/tokens/motion'
 import { t } from '../../../i18n'
@@ -72,9 +73,9 @@ export function ContextBar() {
     const progress = useSharedValue(visible ? 1 : 0)
     const [mounted, setMounted] = useState(visible)
     const name = member?.nick ?? displayName(author)
-    const color = authorStyle(guild, member).color
-    const last = useRef({ reply, editing, name, color, command })
-    if (visible) last.current = { reply, editing, name, color, command }
+    const { color, colors } = authorStyle(guild, member)
+    const last = useRef({ reply, editing, name, color, colors, command })
+    if (visible) last.current = { reply, editing, name, color, colors, command }
     const shown = last.current
     const shownReply = shown.reply
     if (visible && !mounted) setMounted(true)
@@ -129,6 +130,7 @@ export function ContextBar() {
                         <ReplyLabel
                             name={shown.name}
                             color={shown.color}
+                            colors={shown.colors}
                             onPressName={() =>
                                 shownReply &&
                                 openUserProfile(
@@ -210,37 +212,43 @@ export function ContextBar() {
     )
 }
 
-// ChatInputReplyBar: inline semibold name in the author's role colour.
+// ChatInputReplyBar: semibold name in the author's role colour or gradient, beside the text around it.
 function ReplyLabel({
     name,
     color,
+    colors,
     onPressName,
 }: {
     name: string
     color?: number
+    colors?: number[]
     onPressName: () => void
 }) {
-    const [before, after] = t('composer.replyingTo').split('{name}')
     return (
-        <Text
+        <TextRow
+            template={t('composer.replyingTo')}
             variant="body-sm/medium"
             color="TEXT_MUTED"
-            lineClamp={1}
             style={styles.label}
-        >
-            {before}
-            <Text
-                variant="body-sm/semibold"
-                color="TEXT_STRONG"
-                onPress={onPressName}
-                style={
-                    color !== undefined ? { color: hexColor(color) } : undefined
-                }
-            >
-                {name}
-            </Text>
-            {after}
-        </Text>
+            parts={{
+                name: (
+                    <Text
+                        key="name"
+                        variant="body-sm/semibold"
+                        color="TEXT_STRONG"
+                        lineClamp={1}
+                        gradientColors={colors}
+                        onPress={onPressName}
+                        style={[
+                            styles.name,
+                            color !== undefined && { color: hexColor(color) },
+                        ]}
+                    >
+                        {name}
+                    </Text>
+                ),
+            }}
+        />
     )
 }
 
@@ -263,6 +271,7 @@ const styles = StyleSheet.create(theme => ({
         borderBottomColor: theme.colors.BORDER_MUTED,
     },
     label: { flexShrink: 1, minWidth: 0 },
+    name: { flexShrink: 1 },
     actions: {
         flexGrow: 1,
         flexShrink: 0,

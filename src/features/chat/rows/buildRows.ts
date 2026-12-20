@@ -474,7 +474,7 @@ function makeEnv(context: RowContext, canView: RowEnv['canView']): RowEnv {
             guild?.id,
             size,
         )
-    const colorOf = (user: User) => authorStyle(guild, members?.[user.id]).color
+    const nameColors = (user: User) => authorStyle(guild, members?.[user.id])
     const resolver = mentionResolver({
         ...context,
         canConnect: connectCheck(context.session),
@@ -486,10 +486,10 @@ function makeEnv(context: RowContext, canView: RowEnv['canView']): RowEnv {
         canView,
         system: {
             name: nameOf,
-            userLink: user => ({
-                url: chatLink.user(user.id),
-                color: colorOf(user),
-            }),
+            userLink: user => {
+                const { color, colors } = nameColors(user)
+                return { url: chatLink.user(user.id), color, colors }
+            },
             channel: id => context.channels[id],
             guild,
             guildOf: id => (id === guild?.id ? guild : context.guilds?.[id]),
@@ -508,7 +508,7 @@ function makeEnv(context: RowContext, canView: RowEnv['canView']): RowEnv {
             thread: id => context.threads?.[id] ?? context.channels[id],
             mostRecent: id => context.threadMessages?.[id],
             name: nameOf,
-            color: colorOf,
+            nameColors,
             avatarUrl: avatarOf,
             preview: message =>
                 messagePreview(message, markup =>

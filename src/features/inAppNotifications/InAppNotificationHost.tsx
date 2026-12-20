@@ -281,13 +281,15 @@ function NotificationCard({
 
 /** MessageNotificationHeader: the author's name, then "· <icon> channel, server" in muted text. */
 function Header({ notification }: { notification: InAppNotification }) {
-    const { authorName, authorColor, location, locationIcon } = notification
+    const { authorName, authorColor, authorColors, location, locationIcon } =
+        notification
     return (
         <View style={styles.header}>
             <Text
                 variant="body-md/semibold"
                 color="MOBILE_TEXT_HEADING_PRIMARY"
                 lineClamp={1}
+                gradientColors={authorColors}
                 style={[
                     styles.name,
                     authorColor ? { color: authorColor } : undefined,

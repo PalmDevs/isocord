@@ -65,6 +65,7 @@ function automodParts(message: Message, env: SystemEnv) {
             flagged: {
                 authorName: env.name(message.author),
                 authorColor: link.color,
+                authorColors: link.colors,
                 avatarUrl: env.avatarUrl(message.author, FLAGGED_AVATAR_SIZE),
                 content: env.spans(message.embeds?.[0]?.description ?? ''),
                 keyword:

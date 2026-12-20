@@ -18,6 +18,9 @@ interface AuthorStyle {
     roleIconRoleId?: string
 }
 
+/** A username's flat colour and, with enhanced role colours, its gradient. */
+export type NameColors = Pick<AuthorStyle, 'color' | 'colors'>
+
 interface ClanTag {
     tag: string
     badgeUrl?: string
@@ -33,12 +36,9 @@ const sortsHigher = (a: Role, b: Role) =>
  * A role's flat colour (the primary one) and, in servers with enhanced role colours, the two or three colours of
  * its gradient. Used for usernames and role mentions (useProcessColorStringsArray / ERC eligibility).
  */
-export function roleColors(
-    guild: Guild,
-    role: Role,
-): Pick<AuthorStyle, 'color' | 'colors'> {
+export function roleColors(guild: Guild, role: Role): NameColors {
     const { colors } = role
-    const style: Pick<AuthorStyle, 'color' | 'colors'> = {
+    const style: NameColors = {
         color: rgbInt(colors?.primary_color || role.color),
     }
     if (guild.enhancedRoleColors && colors?.secondary_color) {

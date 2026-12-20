@@ -85,10 +85,17 @@ private fun ThreadPreview(thread: ThreadEmbed, bold: TextStyle, modifier: Modifi
     fontWeight = if (thread.note) FontWeight.Normal else FontWeight.Medium,
     fontStyle = if (thread.note) FontStyle.Italic else FontStyle.Normal,
   )
+  val runs = remember { TextRuns() }
   val prefix = remember(thread, theme) {
+    runs.reset()
     thread.authorName?.let { name ->
       buildAnnotatedString {
-        withStyle(SpanStyle(color = thread.authorColor ?: theme.textDefault, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Normal)) {
+        val nameStyle = if (thread.authorColors.size >= 2) {
+          SpanStyle(brush = runs.gradient(thread.authorColors, 0, name.length), fontWeight = FontWeight.Bold, fontStyle = FontStyle.Normal)
+        } else {
+          SpanStyle(color = thread.authorColor ?: theme.textDefault, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Normal)
+        }
+        withStyle(nameStyle) {
           append(name)
         }
         append(" ")
@@ -106,7 +113,14 @@ private fun ThreadPreview(thread: ThreadEmbed, bold: TextStyle, modifier: Modifi
       Spacer(Modifier.size(4.dp))
     }
     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-      SpanText(thread.preview, style, maxLines = 2, prefix = prefix, modifier = Modifier.weight(1f, fill = false))
+      SpanText(
+        thread.preview,
+        style,
+        maxLines = 2,
+        prefix = prefix,
+        modifier = Modifier.weight(1f, fill = false),
+        onTextLayout = runs::onTextLayout,
+      )
       thread.trailingIcon?.let { PreviewIcon(it, theme.textDefault) }
     }
   }

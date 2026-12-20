@@ -170,7 +170,7 @@ function ForumPostFooter({
     const guild = useSessionStore(guildsStore, state =>
         post.guild_id ? state.guilds[post.guild_id] : undefined,
     )
-    const roleColor = authorStyle(guild, member).color
+    const { color: roleColor, colors: roleColors } = authorStyle(guild, member)
     const user = author ?? first?.author
     const comments = post.message_count ?? 0
     return (
@@ -181,6 +181,7 @@ function ForumPostFooter({
                     variant="body-sm/semibold"
                     color="TEXT_DEFAULT"
                     lineClamp={1}
+                    gradientColors={roleColors}
                     style={[
                         styles.shrink,
                         roleColor !== undefined && {

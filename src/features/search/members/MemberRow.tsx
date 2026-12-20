@@ -76,7 +76,7 @@ export const MemberRow = memo(function MemberRow({
     const { theme } = useUnistyles()
     if (!user) return <MemberPlaceholderRow start={start} end={end} />
 
-    const color = authorStyle(guild, member).color
+    const { color, colors } = authorStyle(guild, member)
     // CutoutBackgroundProvider: the row's card over the details' background. The status is then drawn with views,
     // not react-native-svg masks, which redrew every row in software as the list scrolled.
     const cutout = flattenColor(
@@ -115,6 +115,7 @@ export const MemberRow = memo(function MemberRow({
                         variant="body-md/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                         lineClamp={1}
+                        gradientColors={colors}
                         style={[
                             styles.nameText,
                             color !== undefined && { color: hexColor(color) },

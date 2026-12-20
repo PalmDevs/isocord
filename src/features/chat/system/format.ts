@@ -2,10 +2,11 @@ import { t } from '../../../i18n'
 import type { MessageKey } from '../../../i18n'
 import type { Span } from '../rows/rows'
 
-/** A tappable part of a system message: where it leads, and the role colour of a username. */
+/** A tappable part of a system message: where it leads, and the role colour and gradient of a username. */
 export interface SystemLink {
     url: string
     color?: number
+    colors?: number[]
 }
 
 /** A system message's text: a message key in Discord's markup and the values it names. */
@@ -95,7 +96,12 @@ function toSpans(
                 body,
                 values,
                 typeof link === 'object'
-                    ? { ...style, link: link.url, color: link.color }
+                    ? {
+                          ...style,
+                          link: link.url,
+                          color: link.color,
+                          colors: link.colors,
+                      }
                     : style,
                 out,
             )

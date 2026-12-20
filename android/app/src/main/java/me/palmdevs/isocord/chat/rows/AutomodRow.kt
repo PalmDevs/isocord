@@ -44,7 +44,8 @@ fun AutomodRow(row: ChatRow.System, automod: Automod) {
   val theme = LocalChatTheme.current
   val fonts = LocalChatFonts.current
   val actions = LocalChatActions.current
-  val text = remember(row, theme) { systemText(row.content, theme) { actions.onLinkPress(it) } }
+  val runs = remember { TextRuns() }
+  val text = remember(row, theme) { systemText(row.content, theme, runs) { actions.onLinkPress(it) } }
   // The same insets as a message: 16dp above the group, the avatar at 12dp, the text at 64dp.
   Row(
     modifier = Modifier
@@ -60,6 +61,7 @@ fun AutomodRow(row: ChatRow.System, automod: Automod) {
       BasicText(
         text = text,
         style = TextStyle(color = theme.textDefault, fontFamily = fonts.sans, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp),
+        onTextLayout = runs::onTextLayout,
       )
       automod.channel?.let { ChannelChip(it) }
       automod.flagged?.let { FlaggedCard(it, Modifier.padding(top = 12.dp)) }
@@ -147,7 +149,12 @@ private fun FlaggedCard(flagged: FlaggedMessage, modifier: Modifier) {
         flagged.authorName,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        style = TextStyle(color = flagged.authorColor ?: theme.textStrong, fontFamily = fonts.sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 20.sp),
+        style = nameStyle(
+          TextStyle(fontFamily = fonts.sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 20.sp),
+          flagged.authorColor,
+          flagged.authorColors,
+          theme.textStrong,
+        ),
       )
       MessageText(flagged.content)
       val footer = listOfNotNull(flagged.keyword, flagged.rule).joinToString(" • ")

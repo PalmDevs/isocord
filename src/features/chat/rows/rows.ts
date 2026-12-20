@@ -22,7 +22,10 @@ export interface Span {
     mention?: boolean
     /** Overrides the text colour (role mentions). */
     color?: number
-    /** Two or three colours the text of a role mention is painted with (enhanced role colours); `color` is the first. */
+    /**
+     * Enhanced role colours of a role mention or a system message's username. The text is painted with them, and
+     * `color` is the first.
+     */
     colors?: number[]
     /** An inline icon drawn in place of `text`, in the mention colour: a channel type, `message`, `caret`, `image` or a route. */
     icon?: string
@@ -355,6 +358,8 @@ export interface ThreadEmbedRow {
     /** The newest message's author, drawn before its text. Absent when `preview` is a note. */
     authorName?: string
     authorColor?: number
+    /** Two or three colours for a gradient username. */
+    authorColors?: number[]
     authorAvatarUrl?: string
     /** The newest message on one line, or a note ("There are no messages in this thread yet."). */
     preview: Span[]
@@ -555,6 +560,8 @@ export interface CallRow {
 export interface FlaggedMessageRow {
     authorName: string
     authorColor?: number
+    /** Two or three colours for a gradient username. */
+    authorColors?: number[]
     avatarUrl: string
     content: Span[]
     /** "Keyword: {keyword}" and "Rule: {ruleName}" (FlaggedMessageEmbedFooterView). */

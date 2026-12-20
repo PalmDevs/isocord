@@ -5,6 +5,7 @@ import { chatLink } from '../links/chatLink'
 import type { Channel } from '../../../stores/channels/channels'
 import type { Message } from '../../../stores/readStates'
 import type { User } from '../../../stores/users'
+import type { NameColors } from '../author'
 import type { MessagePreview } from './messagePreview'
 import type { ThreadEmbedRow } from './rows'
 
@@ -25,7 +26,7 @@ export interface ThreadEmbedSources {
     /** ThreadMessageStore.getMostRecentMessage, by thread id. */
     mostRecent: (threadId: string) => Message | undefined
     name: (user: User) => string
-    color: (user: User) => number | undefined
+    nameColors: (user: User) => NameColors
     avatarUrl: (user: User, size: number) => string
     /** A message's one-line preview (messagePreview); undefined without anything to show. */
     preview: (message: Message) => MessagePreview | undefined
@@ -70,6 +71,7 @@ function previewOf(
     | 'trailingIcon'
     | 'authorName'
     | 'authorColor'
+    | 'authorColors'
     | 'authorAvatarUrl'
 > {
     if (count <= 0) return note(t('chat.thread.empty'))
@@ -82,9 +84,11 @@ function previewOf(
     )
         return note(t('chat.thread.noRecent'))
     const preview = sources.preview(recent)
+    const { color, colors } = sources.nameColors(recent.author)
     return {
         authorName: sources.name(recent.author),
-        authorColor: sources.color(recent.author),
+        authorColor: color,
+        authorColors: colors,
         authorAvatarUrl: sources.avatarUrl(recent.author, AUTHOR_AVATAR_SIZE),
         // A message with nothing to preview reads like a reply to it.
         ...(preview && preview.spans.length > 0

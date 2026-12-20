@@ -40,6 +40,8 @@ export interface InAppNotification {
     authorName: string
     /** The author's role colour, `#rrggbb`. */
     authorColor?: string
+    /** The author's role gradient, two or three ARGB colours. */
+    authorColors?: number[]
     /** MessageNotificationHeader getLocationLabel: "channel, server", "thread, channel", the group's name. */
     location?: string
     locationIcon?: IconName
@@ -136,6 +138,7 @@ function build(
             row.authorColor === undefined
                 ? undefined
                 : hexColor(row.authorColor),
+        authorColors: row.authorColors,
         location: locationOf(session, channel, channels, known),
         locationIcon: isPrivate(channel)
             ? undefined

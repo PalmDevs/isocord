@@ -75,6 +75,7 @@ export function VoiceParticipant({
     // The row outlives the voice state by a render when the user leaves.
     if (!voice) return null
     const name = displayName(user, member?.nick)
+    const { color, colors } = authorStyle(guild, member)
     return (
         <RipplePressable
             accessibilityRole="button"
@@ -98,7 +99,8 @@ export function VoiceParticipant({
                 key={userId}
                 user={user}
                 name={name}
-                color={authorStyle(guild, member).color}
+                color={color}
+                colors={colors}
             />
             <VoiceStateIcons
                 voice={voice}

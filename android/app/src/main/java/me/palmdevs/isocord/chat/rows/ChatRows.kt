@@ -59,7 +59,10 @@ data class Span(
   val token: String? = null,
   /** A word of the search query (search results only): drawn on the highlight background. */
   val highlight: Boolean = false,
-  /** Role mentions with enhanced role colours: the text is painted with this gradient (`color` is its first colour). */
+  /**
+   * Enhanced role colours of a role mention or a system message's username. The text is painted with this gradient,
+   * and [color] is its first colour.
+   */
   val colors: List<Color> = emptyList(),
   /** An inline icon drawn in place of the text (see [mentionIcon]). */
   val icon: String? = null,
@@ -201,6 +204,8 @@ data class ThreadEmbed(
   val countLabel: String = "",
   val authorName: String? = null,
   val authorColor: Color? = null,
+  /** Two or three colours for a gradient username. */
+  val authorColors: List<Color> = emptyList(),
   val authorAvatarUrl: String? = null,
   /** The newest message on one line, or a note when [note] is set. */
   val preview: List<Span> = emptyList(),
@@ -306,6 +311,8 @@ data class CallCard(
 data class FlaggedMessage(
   val authorName: String = "",
   val authorColor: Color? = null,
+  /** Two or three colours for a gradient username. */
+  val authorColors: List<Color> = emptyList(),
   val avatarUrl: String = "",
   val content: List<Span> = emptyList(),
   val keyword: String? = null,
