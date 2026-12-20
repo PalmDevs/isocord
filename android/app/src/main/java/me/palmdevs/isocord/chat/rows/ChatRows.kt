@@ -264,6 +264,8 @@ data class InviteProfile(
   val splashUrl: String? = null,
   /** The gradient's colour, the one the server picked. The icon's without. */
   val bannerColor: Color? = null,
+  /** The icon the gradient's colour is read from without [bannerColor]. */
+  val iconColorUrl: String? = null,
   /** The gradient's colour while the icon's isn't known. */
   val bannerDefault: InviteBannerColors = InviteBannerColors(),
   val badge: InviteBadge? = null,
@@ -280,6 +282,8 @@ data class InviteProfile(
   val button: String = "",
   /** Reported when the button is tapped. */
   val url: String = "",
+  /** Reported when the rest of the card is tapped. */
+  val profileUrl: String = "",
 )
 
 /** A DM call drawn as a card (CallSystemMessageView). The system row's content is its title. */

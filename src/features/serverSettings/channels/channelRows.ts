@@ -1,6 +1,6 @@
 import { ChannelType } from '../../../core/discord/channelType'
 import { isThread, isVoice } from '../../../stores/channels/channels'
-import { byPosition, sortChannels } from '../../servers/channelList'
+import { byPosition, sortChannels } from '../../servers/channelListRows'
 import type { Channel } from '../../../stores/channels/channels'
 import type { ChannelSettingsRow } from './channelsOrder'
 

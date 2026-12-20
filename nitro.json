@@ -51,6 +51,12 @@
         "implementationClassName": "HybridIsocordHaptics"
       }
     },
+    "IsocordImageColor": {
+      "android": {
+        "language": "kotlin",
+        "implementationClassName": "HybridIsocordImageColor"
+      }
+    },
     "IsocordKeys": {
       "android": {
         "language": "kotlin",

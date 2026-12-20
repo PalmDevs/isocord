@@ -1,13 +1,15 @@
-import {
-    guildBannerUrl,
-    guildDiscoverySplashUrl,
-    guildIconUrl,
-} from '../../../core/discord/cdn'
+import { guildBannerUrl, guildIconUrl } from '../../../core/discord/cdn'
 import { GuildFeature } from '../../../core/discord/guild'
+import {
+    guildProfileBannerUrl,
+    guildProfileBrandColor,
+    guildProfileIconColorUrl,
+} from '../../../core/discord/guildProfile'
 import {
     compareSnowflakes,
     snowflakeTimestamp,
 } from '../../../core/discord/snowflake'
+import { formatEstablishedDate } from '../../../core/format'
 import { cdnSize } from '../../../design/components/avatars/avatarUrl'
 import { guildAcronym } from '../../../design/components/avatars/guildAcronym'
 import { rawColors } from '../../../design/tokens/generated/rawColors'
@@ -25,7 +27,6 @@ const ICON_SIZE = 128
 const BANNER_WIDTH = 400
 /** GuildProfileInvite: the counts show from this many members, or with anyone online. */
 const MIN_MEMBERS_SHOWN = 5
-const BRAND_COLOR = /^#[0-9a-f]{6}$/i
 
 /** What buildGuildProfileFromInvite makes of an invite: the server's profile, or its guild without one. */
 interface GuildProfile {
@@ -72,28 +73,19 @@ function guildProfile(
             tier: guild.premium_tier ?? 0,
         }
     }
-    const brand = profile.brand_color_primary
-    const brandColor = brand && BRAND_COLOR.test(brand) ? brand : undefined
-    // Departure: the reference only shows a discoverable server's banner. Others have one too, shown here unless
-    // the server picked a colour.
-    const showBanner =
-        profile.features?.includes(GuildFeature.DISCOVERABLE) || !brandColor
     return {
         id: guild.id,
         name: profile.name ?? guild.name,
         description: profile.description ?? '',
         icon: profile.icon_hash,
-        bannerUrl:
-            showBanner && profile.custom_banner_hash
-                ? guildDiscoverySplashUrl(
-                      guild.id,
-                      profile.custom_banner_hash,
-                      cdnSize(BANNER_WIDTH),
-                  )
-                : undefined,
+        bannerUrl: guildProfileBannerUrl(
+            guild.id,
+            profile,
+            cdnSize(BANNER_WIDTH),
+        ),
         memberCount,
         onlineCount,
-        brandColor,
+        brandColor: guildProfileBrandColor(profile),
         traits: (profile.traits ?? []).filter(trait => trait.label?.trim())
             .length,
         games: profile.game_application_ids?.length ?? 0,
@@ -180,6 +172,10 @@ export function inviteProfileRow(
         thumbnailText: profile.icon ? undefined : guildAcronym(profile.name),
         splashUrl: profile.bannerUrl,
         bannerColor: profile.brandColor ? argb(profile.brandColor) : undefined,
+        iconColorUrl:
+            profile.icon && !profile.brandColor
+                ? guildProfileIconColorUrl(profile.id, profile.icon)
+                : undefined,
         bannerDefault: BANNER_DEFAULT,
         ...badgeOf(profile),
         online:
@@ -198,12 +194,9 @@ export function inviteProfileRow(
                   )
                 : undefined,
         established: t('chat.invite.established', {
-            createdAtDate: new Date(
+            createdAtDate: formatEstablishedDate(
                 snowflakeTimestamp(profile.id),
-            ).toLocaleDateString(undefined, {
-                year: 'numeric',
-                month: 'short',
-            }),
+            ),
         }),
         body: profile.description || undefined,
         overflow: profile.traits > 0 || profile.games > 0,
@@ -212,5 +205,6 @@ export function inviteProfileRow(
         roles: roles.length > 0 ? roles.map(roleRow) : undefined,
         button: buttonOf(invite, member),
         url: chatLink.inviteEmbed(code),
+        profileUrl: chatLink.inviteProfile(code),
     }
 }

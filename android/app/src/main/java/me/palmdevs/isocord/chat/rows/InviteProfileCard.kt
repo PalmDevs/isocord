@@ -82,10 +82,11 @@ private val ROLE_ICON_SIZE = 16.dp
 private val ROLE_GAP = 4.dp
 private val ROLE_MARGIN = 8.dp
 
-/** The card of an invite to a server. Only the button takes a tap: the reference opens the server's profile sheet. */
+/** The card of an invite to a server. A tap opens the server's profile sheet, the button joins (handleTapInviteEmbed). */
 @Composable
 fun InviteProfileCard(profile: InviteProfile, modifier: Modifier = Modifier) {
   val theme = LocalChatTheme.current
+  val actions = LocalChatActions.current
   BoxWithConstraints(
     modifier
       .padding(top = 4.dp)
@@ -93,7 +94,8 @@ fun InviteProfileCard(profile: InviteProfile, modifier: Modifier = Modifier) {
       .fillMaxWidth()
       .clip(CARD_SHAPE)
       .background(theme.inviteBackground)
-      .border(CARD_BORDER, theme.separator, CARD_SHAPE),
+      .border(CARD_BORDER, theme.separator, CARD_SHAPE)
+      .chatPress(onClick = { actions.onLinkPress(profile.profileUrl) }),
   ) {
     val bannerHeight = maxOf(BANNER_MIN_HEIGHT, (maxWidth - CARD_BORDER * 2) * BANNER_HEIGHT_RATIO)
     val countWidth = maxWidth * COUNT_MAX_WIDTH_FRACTION
@@ -113,7 +115,7 @@ fun InviteProfileCard(profile: InviteProfile, modifier: Modifier = Modifier) {
 @Composable
 private fun BannerWithAvatar(profile: InviteProfile, height: Dp) {
   val theme = LocalChatTheme.current
-  val icon = rememberIconColor(profile.thumbnailUrl.takeIf { profile.bannerColor == null })
+  val icon = rememberIconColor(profile.iconColorUrl.takeIf { profile.bannerColor == null })
   val color = profile.bannerColor ?: icon ?: if (theme.dark) profile.bannerDefault.dark else profile.bannerDefault.light
   val colors = remember(color, theme.dark) { bannerGradient(color, theme.dark) }
   val topShape = RoundedCornerShape(topStart = AVATAR_CORNER, topEnd = AVATAR_CORNER)

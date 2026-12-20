@@ -51,10 +51,14 @@ internal fun rememberIconColor(url: String?): Color? {
   val context = LocalContext.current
   var color by remember(url) { mutableStateOf(url?.let(iconColors::get)) }
   LaunchedEffect(url) {
-    if (url != null && color == null) color = iconColor(context, url)?.also { iconColors.put(url, it) }
+    if (url != null && color == null) color = cachedIconColor(context, url)
   }
   return color?.let { Color(it) }
 }
+
+/** getProfilePrimaryColor: the main colour of the icon at [url], from the cache when known. Null without one. */
+internal suspend fun cachedIconColor(context: Context, url: String): Int? =
+  iconColors.get(url) ?: iconColor(context, url)?.also { iconColors.put(url, it) }
 
 private suspend fun iconColor(context: Context, url: String): Int? {
   val request = ImageRequest.Builder(context).data(url).size(ICON_PX).allowHardware(false).build()

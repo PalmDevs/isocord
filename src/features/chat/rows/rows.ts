@@ -406,6 +406,8 @@ export interface InviteProfileRow {
     splashUrl?: string
     /** The gradient's colour, the one the server picked. The icon's without. */
     bannerColor?: number
+    /** The icon the gradient's colour is read from without `bannerColor` (getProfilePrimaryColor's size). */
+    iconColorUrl?: string
     /** The gradient's colour by theme while the icon's isn't known. */
     bannerDefault: { light: number; dark: number }
     badge?: InviteBadge
@@ -425,6 +427,8 @@ export interface InviteProfileRow {
     button: string
     /** Reported when the button is tapped (`isocord://invite-embed/<code>`). */
     url: string
+    /** Reported when the rest of the card is tapped (`isocord://invite-profile/<code>`). */
+    profileUrl: string
 }
 
 export interface MessageRow {

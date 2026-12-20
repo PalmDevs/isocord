@@ -5,3 +5,10 @@ export function formatBytes(bytes: number): string {
     if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`
     return `${(bytes / 1024 ** 3).toFixed(1)} GB`
 }
+
+/** getEstablishedDate: a server's creation as a short month and the year ("Jan 2019"). */
+export const formatEstablishedDate = (timestamp: number) =>
+    new Date(timestamp).toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+    })

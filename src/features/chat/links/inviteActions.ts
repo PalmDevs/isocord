@@ -1,5 +1,6 @@
 import { guildsStore } from '../../../stores/guilds'
 import { acceptInvite, invitesStore } from '../../../stores/invites'
+import { openGuildProfileSheet } from '../../guildProfile/openGuildProfileSheet'
 import type { Session } from '../../../core/session'
 
 /** Where a tapped invite card leads. */
@@ -9,7 +10,7 @@ export interface InviteTarget {
 }
 
 /**
- * handleTapInviteEmbed and handleTapInviteEmbedAccept: a member who has the invite's roles goes to its channel, anyone
+ * handleTapInviteEmbedAccept: a member who has the invite's roles goes to its channel, anyone
  * else accepts the invite first (an account write). Undefined when there is nowhere to go, or the accept failed (the
  * card then shows why).
  */
@@ -29,4 +30,18 @@ export async function tapInviteEmbed(
     return invite.channel
         ? { guildId, channelId: invite.channel.id }
         : undefined
+}
+
+/**
+ * handleTapInviteEmbed: the card opens its server's profile sheet. Its button joins as the card's own does
+ * (`join`).
+ */
+export function openInviteProfile(
+    session: Session,
+    code: string,
+    join: () => void,
+): void {
+    const guildId = session.get(invitesStore).getState().invites[code]?.invite
+        ?.guild?.id
+    if (guildId) openGuildProfileSheet(guildId, { code, join })
 }

@@ -1,15 +1,14 @@
 import { logger } from '../../core/log'
 import { showToast } from '../../design/components/overlays/toastStore'
-import { openActionSheet } from '../../design/components/sheets/sheetStore'
 import { t } from '../../i18n'
 import { channelsStore } from '../../stores/channels/channels'
 import { guildsStore } from '../../stores/guilds'
 import { membersStore } from '../../stores/members'
 import { findMessage, messagesStore } from '../../stores/messages/messages'
 import { displayName, fetchUser, usersStore } from '../../stores/users'
+import { openGuildProfileSheet } from '../guildProfile/openGuildProfileSheet'
 import { openProfileSheet } from '../userProfile/openProfileSheet'
 import { authorStyle } from './author'
-import { TempGuildInfoSheet } from './TempGuildInfoSheet'
 import type { Session } from '../../core/session'
 import type { User } from '../../stores/users'
 import type { ComposerApi } from './composer'
@@ -61,7 +60,7 @@ export function handleHeaderPress(
             openProfileSheet(session, user.id, guildId, channelId)
             return
         case 'guild-tag':
-            openGuildTagSheet(session, user)
+            openGuildTagSheet(user)
             return
         case 'role-icon': {
             const style = authorStyle(guild, member)
@@ -106,28 +105,12 @@ export function openUserProfile(
     )
 }
 
-/** Opens the server of a user's server tag (GuildTag press). Nothing for a user without one. */
-export function openGuildTagSheet(session: Session, user: User): void {
+/** Opens the profile of a user's server tag's server (handleTapClanTagChiplet). Nothing for a user without one. */
+export function openGuildTagSheet(user: User): void {
     const tagGuild = user.primary_guild
     const tagGuildId = tagGuild?.identity_guild_id
     if (!tagGuild?.tag || !tagGuildId) return
-    const known = session.get(guildsStore).getState().guilds[tagGuildId]
-    if (known) {
-        void import('../servers/guildActions').then(
-            ({ openGuildActionSheet }) => {
-                openGuildActionSheet(known)
-            },
-        )
-        return
-    }
-    openActionSheet(
-        'guild-tag',
-        <TempGuildInfoSheet
-            guildId={tagGuildId}
-            icon={null}
-            tag={tagGuild.tag}
-        />,
-    )
+    openGuildProfileSheet(tagGuildId)
 }
 
 /** The toast of a tapped role icon: the role's icon (image or emoji) and its name. */

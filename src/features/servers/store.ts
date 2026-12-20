@@ -3,7 +3,7 @@ import { defineStore } from '../../core/session'
 import { readJson, writeJson } from '../../core/storage'
 import { channelsStore } from '../../stores/channels/channels'
 import { guildsStore } from '../../stores/guilds'
-import { defaultChannelId } from './channelList'
+import { defaultChannelId } from './channelListRows'
 import type { Session } from '../../core/session'
 
 interface ServersUiState {

@@ -1,4 +1,5 @@
 import { guildBannerUrl, guildDiscoverySplashUrl, guildSplashUrl } from './cdn'
+import type { GuildProfile } from './guildProfile'
 
 /** AbortCodes: the JSON error codes the invite embeds name. */
 export const InviteErrorCode = {
@@ -46,29 +47,12 @@ export interface InviteRole {
     unicode_emoji?: string | null
 }
 
-/** The server's profile the invite carries (buildGuildProfileFromServer reads it). */
-export interface InviteProfile {
-    name?: string
-    description?: string | null
-    icon_hash?: string | null
-    custom_banner_hash?: string | null
-    member_count?: number | null
-    online_count?: number | null
-    /** `#rrggbb`. */
-    brand_color_primary?: string | null
-    traits?: Array<{ label?: string | null }> | null
-    game_application_ids?: string[] | null
-    features?: string[] | null
-    premium_subscription_count?: number | null
-    premium_tier?: number | null
-}
-
 /** `GET /invites/{code}` with counts, trimmed to the fields the embed reads. */
 export interface Invite {
     code: string
     guild?: InviteGuild
     channel?: InviteChannel | null
-    profile?: InviteProfile | null
+    profile?: GuildProfile | null
     approximate_member_count?: number | null
     approximate_presence_count?: number | null
     /** Roles the invite grants. */

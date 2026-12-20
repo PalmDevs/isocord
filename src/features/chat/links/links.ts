@@ -37,7 +37,7 @@ import { showReactionsSheet } from '../sheets/reactionsSheet'
 import { openRoleMembers } from '../sheets/roleMembersSheet'
 import { chatLink, PostLinkAction, parseChatLink } from './chatLink'
 import { handleDmLink } from './dmActions'
-import { tapInviteEmbed } from './inviteActions'
+import { openInviteProfile, tapInviteEmbed } from './inviteActions'
 import { openMaskedLink } from './maskedLink'
 import {
     closePanels,
@@ -162,6 +162,11 @@ export function handleChatLink(url: string, context: LinkContext): void {
                         context,
                     )
             })
+            return
+        case 'inviteProfile':
+            openInviteProfile(session, link.code, () =>
+                handleChatLink(chatLink.inviteEmbed(link.code), context),
+            )
             return
         case 'component':
             if (channelId)

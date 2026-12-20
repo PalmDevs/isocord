@@ -1,6 +1,5 @@
 import { Image } from 'expo-image'
 import { StyleSheet } from 'react-native-unistyles'
-import { useSession } from '../../core/react'
 import { RipplePressable } from '../../design/components/buttons/RipplePressable'
 import { Text } from '../../design/components/Text'
 import { clanTag } from '../chat/author'
@@ -12,14 +11,13 @@ const BADGE_SIZE = 16
 
 /** GuildTag in UserProfilePrimaryInfo: the server tag chip after the username. A tap opens its server. */
 export function ProfileGuildTag({ user }: { user: User }) {
-    const session = useSession()
     const tag = clanTag(user)
     if (!tag) return null
     return (
         <RipplePressable
             accessibilityRole="button"
             accessibilityLabel={tag.tag}
-            onPress={() => openGuildTagSheet(session, user)}
+            onPress={() => openGuildTagSheet(user)}
             style={styles.chip}
         >
             {tag.badgeUrl && (

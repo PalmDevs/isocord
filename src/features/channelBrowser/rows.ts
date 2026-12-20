@@ -3,7 +3,7 @@ import { Permission } from '../../core/discord/permissions'
 import { isThread } from '../../stores/channels/channels'
 import { can } from '../../stores/permissions'
 import { fuzzysearch } from '../chat/composer/suggestions/search'
-import { sortChannels } from '../servers/channelList'
+import { sortChannels } from '../servers/channelListRows'
 import type { Session } from '../../core/session'
 import type { Channel } from '../../stores/channels/channels'
 

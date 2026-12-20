@@ -49,7 +49,7 @@ import {
     readFlags,
     voiceUserIds,
     withVoiceUsers,
-} from './channelList'
+} from './channelListRows'
 import { serversUiStore } from './store'
 import { UnreadBar } from './UnreadBar'
 import { useChannelIcon } from './useChannelIcon'
@@ -59,7 +59,7 @@ import type { FlashListRef } from '@shopify/flash-list'
 import type { ReactElement } from 'react'
 import type { SharedValue } from 'react-native-reanimated'
 import type { Guild } from '../../stores/guilds'
-import type { ChannelRow } from './channelList'
+import type { ChannelRow } from './channelListRows'
 
 // Reanimated's scroll handler runs on the UI thread, so the guild header follows the list without a JS round trip.
 const AnimatedFlashList = Animated.createAnimatedComponent(

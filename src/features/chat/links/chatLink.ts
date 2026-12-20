@@ -41,6 +41,7 @@ const jsKind = {
     dm: 'dm',
     welcome: 'welcome',
     inviteEmbed: 'invite-embed',
+    inviteProfile: 'invite-profile',
     executedCommand: 'executed-command',
 } as const
 
@@ -139,8 +140,10 @@ export type ChatLink =
     | { kind: 'dismiss'; messageId: string }
     | { kind: 'executedCommand'; messageId: string }
     | { kind: 'reveal'; groupIds: string[] }
-    /** An invite card or its Join button (handleTapInviteEmbed, handleTapInviteEmbedAccept). */
+    /** An invite card's Join button (handleTapInviteEmbedAccept). */
     | { kind: 'inviteEmbed'; code: string }
+    /** An invite card's body: the server's profile sheet (handleTapInviteEmbed). */
+    | { kind: 'inviteProfile'; code: string }
     /** A button or select of a message, by its component id (handleTapButtonActionComponent, handleTapSelectActionComponent). */
     | {
           kind: 'component'
@@ -280,6 +283,9 @@ export const chatLink = {
         `${linkScheme}${jsKind.reveal}/${groupIds.join('/')}`,
     /** An invite card, by its invite code. */
     inviteEmbed: (code: string) => `${linkScheme}${jsKind.inviteEmbed}/${code}`,
+    /** An invite card's body, by its invite code. */
+    inviteProfile: (code: string) =>
+        `${linkScheme}${jsKind.inviteProfile}/${code}`,
     /** A message's button or select, by its component id (`childPath`). */
     component: (messageId: string, componentId: string) =>
         `${linkScheme}${jsKind.component}/${messageId}/${encodeURIComponent(componentId)}`,
@@ -537,6 +543,8 @@ export function parseChatLink(url: string): ChatLink | undefined {
             return first ? { kind: 'reveal', groupIds: parts } : undefined
         case jsKind.inviteEmbed:
             return first ? { kind: 'inviteEmbed', code: first } : undefined
+        case jsKind.inviteProfile:
+            return first ? { kind: 'inviteProfile', code: first } : undefined
         case jsKind.component:
             // <messageId>/<component id>
             return first && second

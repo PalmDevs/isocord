@@ -1,6 +1,5 @@
 /// <reference types="bun" />
 import { describe, expect, mock, test } from 'bun:test'
-import { ApiError } from '../../core/api/rest'
 import { ChannelType } from '../../core/discord/channelType'
 import { Permission } from '../../core/discord/permissions'
 import { stubNativeModules } from '../../features/chat/rows/nativeStubs'
@@ -14,6 +13,7 @@ mock.module('expo-web-browser', () => ({
     warmUpAsync: async () => {},
     openBrowserAsync: async () => {},
 }))
+const { ApiError } = await import('../../core/api/rest')
 const { channelsStore } = await import('./channels')
 const { threadsStore } = await import('./threads')
 const { guildsStore } = await import('../guilds')

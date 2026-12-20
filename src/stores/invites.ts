@@ -4,6 +4,7 @@ import { ApiError } from '../core/api/rest'
 import { InviteErrorCode } from '../core/discord/invite'
 import { logger } from '../core/log'
 import { defineStore } from '../core/session'
+import { holdGuildProfile } from './guildProfile'
 import type { AcceptedInvite, Invite } from '../core/discord/invite'
 import type { Session } from '../core/session'
 
@@ -66,6 +67,9 @@ export async function resolveInvite(
                 with_permissions: true,
             },
         })
+        // GuildProfileStore handleInviteResolveOrCreate.
+        if (invite.guild && invite.profile)
+            holdGuildProfile(session, invite.guild.id, invite.profile)
         setEntry(session, code, { state: 'resolved', invite })
     } catch (error) {
         log.debug('Resolving an invite failed')
