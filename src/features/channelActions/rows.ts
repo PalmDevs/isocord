@@ -48,6 +48,8 @@ export interface ChannelActionEnv {
     pinned: boolean
     /** ChannelRecord.isForumPost: the thread is a post of a forum or media channel. */
     forumPost: boolean
+    /** ChannelSpoilerAgreeStore.didAgree: the user revealed this spoiler channel. */
+    spoilerAgreed: boolean
 }
 
 export const isCategory = (channel: Channel) =>

@@ -20,6 +20,8 @@ export interface User {
     phone?: string | null
     /** Known for the current user only: the email is verified. */
     verified?: boolean
+    /** Known for the current user only: false for an account under the age to view age-restricted content. */
+    nsfw_allowed?: boolean | null
     avatar_decoration_data?: { asset: string; sku_id?: string } | null
     /** The server tag the user displays next to their name. */
     primary_guild?: {
@@ -99,6 +101,7 @@ export const usersStore = defineStore(
                     keeps(known, user, 'email') &&
                     keeps(known, user, 'phone') &&
                     keeps(known, user, 'verified') &&
+                    keeps(known, user, 'nsfw_allowed') &&
                     known.avatar_decoration_data?.asset ===
                         user.avatar_decoration_data?.asset &&
                     known.primary_guild?.tag === user.primary_guild?.tag &&

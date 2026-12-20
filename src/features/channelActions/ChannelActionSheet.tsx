@@ -17,6 +17,7 @@ import {
     isForumPost,
     isThread,
 } from '../../stores/channels/channels'
+import { contentGatesStore } from '../../stores/contentGates'
 import { guildsStore } from '../../stores/guilds'
 import { useChannelPermissions } from '../../stores/permissions'
 import { isUnread, readStatesStore } from '../../stores/readStates'
@@ -98,6 +99,10 @@ export function ChannelActionSheet({
             channel !== undefined &&
             isForumPost(channel, state.channels[channel.parent_id ?? '']),
     )
+    const spoilerAgreed = useSessionStore(
+        contentGatesStore,
+        state => state.spoilerChannels[channelId] === true,
+    )
     const pinned = useIsPinned({ id: channelId, guild_id: channel?.guild_id })
     // Re-renders the sheet when the permissions that show the Edit rows change.
     useChannelPermissions(channelId)
@@ -119,6 +124,7 @@ export function ChannelActionSheet({
             hasLastMessage && channel.type !== ChannelType.GUILD_CATEGORY,
         pinned,
         forumPost,
+        spoilerAgreed,
     })
     return (
         <ActionSheet

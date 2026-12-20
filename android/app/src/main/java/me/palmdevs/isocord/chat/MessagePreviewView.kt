@@ -48,17 +48,19 @@ import me.palmdevs.isocord.core.DisposeAfterDetach
 private val FADE = 24.dp
 
 /**
- * Cuts content taller than [maxHeight] (no limit at 0) and fades out its last [FADE]. The content keeps its own
- * height; whatever passes the limit is cut off. The offscreen layer the fade needs is only made while it is cut.
+ * Cuts content taller than [maxHeight] (no limit at 0) and fades out its last [FADE], or with [fadeEnd] even when
+ * nothing is cut. The content keeps its own height. Whatever passes the limit is cut off. The offscreen layer the
+ * fade needs is only made while it fades.
  */
 @Composable
-fun Modifier.fadeCut(maxHeight: Dp): Modifier {
+fun Modifier.fadeCut(maxHeight: Dp, fadeEnd: Boolean = false): Modifier {
   var cut by remember { mutableStateOf(false) }
+  val faded = cut || fadeEnd
   return this
-    .graphicsLayer { compositingStrategy = if (cut) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
+    .graphicsLayer { compositingStrategy = if (faded) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
     .drawWithContent {
       drawContent()
-      if (cut) {
+      if (faded) {
         val fade = FADE.toPx()
         drawRect(
           Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = size.height - fade, endY = size.height),

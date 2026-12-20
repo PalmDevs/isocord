@@ -14,6 +14,7 @@ export const HelpdeskArticle = {
     STEALTH_REMEDIATION_FEATURE_GUIDE: '28084948873623',
     INVITE_DISABLED: '8458903738647',
     PERMISSIONS_TUTORIAL: '206029707',
+    NSFW_AGE_GATING: '115000084051#h_5206f3f2-0ee4-4380-b50a-25319e45bc7c',
 } as const
 
 /** Returns a help center article's link (HelpdeskUtils.getArticleURL). */

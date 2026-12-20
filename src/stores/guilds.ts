@@ -85,6 +85,8 @@ export interface Guild {
     /** An `ExplicitContentFilter`, a `GuildNsfwLevel` and an `MfaLevel`. */
     explicitContentFilter?: number
     nsfwLevel?: number
+    /** The owner's age restriction, a `GuildNsfwLevel` (GuildRecord.ownerConfiguredContentLevel). */
+    ownerConfiguredContentLevel?: number
     mfaLevel?: number
     /** The Community server's safety notifications channel. */
     safetyAlertsChannelId?: string | null
@@ -154,6 +156,7 @@ interface RawGuildProperties {
     afk_timeout?: number
     explicit_content_filter?: number
     nsfw_level?: number
+    owner_configured_content_level?: number
     mfa_level?: number
     safety_alerts_channel_id?: string | null
     preferred_locale?: string
@@ -369,6 +372,9 @@ export const guildsStore = defineStore(
                     properties?.explicit_content_filter ??
                     previous?.explicitContentFilter,
                 nsfwLevel: properties?.nsfw_level ?? previous?.nsfwLevel,
+                ownerConfiguredContentLevel:
+                    properties?.owner_configured_content_level ??
+                    previous?.ownerConfiguredContentLevel,
                 mfaLevel: properties?.mfa_level ?? previous?.mfaLevel,
                 preferredLocale:
                     properties?.preferred_locale ?? previous?.preferredLocale,
@@ -513,5 +519,6 @@ export const guildsStore = defineStore(
         return store
     },
     // 1: rules and public updates channel ids. 2: premium tier. 3: video channel limits. 4: verification level.
-    { cache: ['guilds'], cacheVersion: 6 },
+    // 7: owner configured content level.
+    { cache: ['guilds'], cacheVersion: 7 },
 )

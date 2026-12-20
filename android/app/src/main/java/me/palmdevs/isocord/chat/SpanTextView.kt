@@ -57,6 +57,8 @@ class SpanTextView(context: Context) : FrameLayout(context) {
   var lineClamp by mutableIntStateOf(0)
   var trailingIcon by mutableStateOf<String?>(null)
   var markdown by mutableStateOf(false)
+  /** Markdown mode: fades the text's end even when it fits. */
+  var fadeEnd by mutableStateOf(false)
 
   /** [lineClamp] as Compose's line limit. */
   private val maxLines get() = if (lineClamp > 0) lineClamp else Int.MAX_VALUE
@@ -143,7 +145,7 @@ class SpanTextView(context: Context) : FrameLayout(context) {
       LocalChatActions provides actions,
       LocalHeldLink provides heldLink,
     ) {
-      MessageText(spans, fontSize = fontSize.sp, lineHeight = lineHeight.sp, maxLines = maxLines)
+      MessageText(spans, fontSize = fontSize.sp, lineHeight = lineHeight.sp, maxLines = maxLines, fadeEnd = fadeEnd)
     }
   }
 

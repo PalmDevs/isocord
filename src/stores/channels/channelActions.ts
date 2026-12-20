@@ -58,6 +58,11 @@ export interface ChannelEdit {
     video_quality_mode?: number
     /** Voice channels: the region override, null for automatic. */
     rtc_region?: string | null
+    /** ChannelFlags bits: a thread's IS_SPOILER_CHANNEL. */
+    flags?: number
+}
+
+/** The body of a guild channel to create| null
 }
 
 /** The body of a guild channel to create (CreateChannelActionCreators.createChannel). */

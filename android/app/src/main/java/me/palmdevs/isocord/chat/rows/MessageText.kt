@@ -171,6 +171,8 @@ fun MessageText(
   lineHeight: TextUnit = 22.sp,
   /** Search results: the text is cut after this many lines (each block of text on its own, then the whole). */
   maxLines: Int = Int.MAX_VALUE,
+  /** Fades the text's end even when it fits: a folded channel topic that expands. */
+  fadeEnd: Boolean = false,
 ) {
   val theme = LocalChatTheme.current
   val fonts = LocalChatFonts.current
@@ -189,7 +191,8 @@ fun MessageText(
   val clamped = maxLines != Int.MAX_VALUE
   val density = LocalDensity.current
   // Headings and their spacers are taller than a line, so the clamp can cut mid-line. It fades like the preview's cut.
-  Column(if (clamped) Modifier.fadeCut(with(density) { (lineHeight * maxLines).toDp() }) else Modifier) {
+  val limit = if (clamped) with(density) { (lineHeight * maxLines).toDp() } else 0.dp
+  Column(if (clamped || fadeEnd) Modifier.fadeCut(limit, fadeEnd) else Modifier) {
     // The trailing spacer of the previous segment, which collapses with the next one's leading spacer.
     var trailing = 0.dp
     segments.forEachIndexed { index, segment ->

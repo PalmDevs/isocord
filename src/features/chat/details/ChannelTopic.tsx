@@ -69,7 +69,7 @@ function useTopicSpans(
 }
 
 /**
- * ChannelDetailsTopic: the topic's markdown in heading-xs/medium, three lines of it until tapped, then springing open
+ * ChannelDetailsTopic: the topic's markdown in heading-xs/medium, `lineClamp` lines of it until tapped, then springing open
  * to its full height. Like the reference, a hidden unclamped copy measures that height. The native text has no
  * height until it reports one: `onReady` fires once both are known.
  */
@@ -79,9 +79,12 @@ export function ChannelTopic({
     onReady,
     onBack,
     height,
+    lineClamp = CHANNEL_TOPIC_LINE_CLAMP,
 }: {
     channelId: string
     topic: string
+    /** Lines shown until tapped. */
+    lineClamp?: number
     /** The topic's shown height, springing; the details size their header by it. */
     height: SharedValue<number | undefined>
     /** The topic's height is known. */
@@ -159,7 +162,9 @@ export function ChannelTopic({
                     <SpanTextView
                         {...text}
                         spans={folded ? spans.folded : spans.full}
-                        lineClamp={folded ? CHANNEL_TOPIC_LINE_CLAMP : 0}
+                        lineClamp={folded ? lineClamp : 0}
+                        // ChannelDetailsTopicGradient: the folded topic fades out while it can expand.
+                        fadeEnd={folded && truncated}
                         onContentHeight={event => {
                             // Unfolded, it reports the full height, which the hidden copy already has.
                             if (folded)

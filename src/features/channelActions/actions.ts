@@ -2,6 +2,8 @@ import { ChannelType } from '../../core/discord/channelType'
 import { channelPermalink } from '../../core/discord/permalink'
 import { t } from '../../i18n'
 import { isPrivate, isThread } from '../../stores/channels/channels'
+import { isSpoilerChannel } from '../../stores/channels/channelTraits'
+import { clearSpoilerAgree } from '../../stores/contentGates'
 import { openFollowChannel } from '../channelFollowing'
 import {
     canDuplicateChannel,
@@ -119,6 +121,23 @@ function notificationActions(env: ChannelActionEnv): ChannelAction[] {
     return [...readActions(env), ...muteActions(env)]
 }
 
+/** The "spoiler" section: Re-hide Spoiler Channel, once a spoiler channel was revealed. */
+function spoilerActions({
+    session,
+    channel,
+    spoilerAgreed,
+}: ChannelActionEnv): ChannelAction[] {
+    if (!isSpoilerChannel(channel) || !spoilerAgreed) return []
+    return [
+        {
+            key: 'rehideSpoiler',
+            label: t('channelActions.rehideSpoiler'),
+            icon: 'EyeSlashIcon',
+            onPress: () => clearSpoilerAgree(session, channel.id),
+        },
+    ]
+}
+
 /** The "admin-actions" section: Edit Channel or Category, Duplicate Channel, Copy Channel ID. */
 function adminActions(env: ChannelActionEnv): ChannelAction[] {
     const { session, channel, navigation } = env
@@ -182,6 +201,7 @@ export function channelActionGroups(env: ChannelActionEnv): ChannelAction[][] {
         dmActions(env),
         linkActions(env),
         notificationActions(env),
+        spoilerActions(env),
         adminActions(env),
         ...groupActions(env),
     ].filter(group => group.length > 0)

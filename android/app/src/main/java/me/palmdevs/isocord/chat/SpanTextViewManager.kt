@@ -79,6 +79,11 @@ class SpanTextViewManager :
     view.markdown = value
   }
 
+  @ReactProp(name = "fadeEnd")
+  override fun setFadeEnd(view: SpanTextView, value: Boolean) {
+    view.fadeEnd = value
+  }
+
   // Lays the text out once per batch, with every prop of the batch applied.
   override fun onAfterUpdateTransaction(view: SpanTextView) {
     super.onAfterUpdateTransaction(view)

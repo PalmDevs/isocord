@@ -22,6 +22,8 @@ import {
     isThread,
 } from '../../../stores/channels/channels'
 import { guildsStore } from '../../../stores/guilds'
+import { ChannelContentGate } from '../../contentGate/ChannelContentGate'
+import { useChannelContentGate } from '../../contentGate/useChannelContentGate'
 import { useDm } from '../../messages/useDm'
 import { ChannelsPage } from '../../search/channels/ChannelsPage'
 import { FilterBar } from '../../search/filters/FilterBar'
@@ -113,6 +115,7 @@ export function ChannelDetails({
         state => state.channels[channelId],
     )
     const dm = useDm(channelId)
+    const contentGate = useChannelContentGate(channelId)
     const guildName = useSessionStore(guildsStore, state =>
         channel && !isPrivate(channel)
             ? state.guilds[channel.guild_id ?? '']?.name
@@ -281,6 +284,15 @@ export function ChannelDetails({
                     onPageReady={() => {
                         setPageReady(true)
                     }}
+                    gate={
+                        // SearchTabsPage: only a channel's own search, not the server's.
+                        contentGate && !guildSearch ? (
+                            <ChannelContentGate
+                                gate={contentGate}
+                                onBack={onBack}
+                            />
+                        ) : undefined
+                    }
                 />
                 {searching && <FilterBar context={context} search={search} />}
             </View>

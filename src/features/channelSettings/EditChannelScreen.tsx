@@ -1,6 +1,7 @@
 import { useNavigation, useRoute } from '@react-navigation/native'
 import { useState } from 'react'
 import { fieldErrors } from '../../core/api/auth'
+import { ChannelFlags } from '../../core/discord/channelFlags'
 import {
     MAX_CHANNEL_NAME_LENGTH,
     MAX_CHANNEL_TOPIC_LENGTH,
@@ -28,9 +29,11 @@ import { TableRowGroup } from '../../design/components/table/TableRowGroup'
 import { t } from '../../i18n'
 import { updateChannel } from '../../stores/channels/channelActions'
 import { isThread } from '../../stores/channels/channels'
+import { isSpoilerChannel } from '../../stores/channels/channelTraits'
 import { threadMetadataOf } from '../../stores/channels/threadModeration'
 import { isPostPinned } from '../../stores/forumPosts'
 import { useChannelPermissions } from '../../stores/permissions'
+import { setFlag } from '../../stores/settings/settingsActions'
 import { showToast } from '../toasts'
 import {
     AnnouncementSetting,
@@ -71,6 +74,8 @@ interface Form {
     name: string
     topic: string
     nsfw: boolean
+    /** ChannelFlags.IS_SPOILER_CHANNEL. */
+    spoiler: boolean
     type: number
     slowmode: number
     autoArchive: number
@@ -87,6 +92,7 @@ const formOf = (session: Session, channel: Channel): Form => ({
     // Edited as typed: `<@id>` shows as `@name`.
     topic: unparseTopic(session, channel.id, channel.topic ?? ''),
     nsfw: channel.nsfw ?? false,
+    spoiler: isSpoilerChannel(channel),
     type: channel.type,
     slowmode: channel.rate_limit_per_user ?? 0,
     autoArchive:
@@ -114,6 +120,13 @@ function changesOf(
     if (form.topic !== held.topic)
         edit.topic = serializeTopic(session, channel.id, form.topic)
     if (form.nsfw !== held.nsfw) edit.nsfw = form.nsfw
+    // handleThreadSpoilerChange.
+    if (form.spoiler !== held.spoiler)
+        edit.flags = setFlag(
+            channel.flags ?? 0,
+            ChannelFlags.IS_SPOILER_CHANNEL,
+            form.spoiler,
+        )
     if (form.type !== held.type) edit.type = form.type
     if (form.slowmode !== held.slowmode)
         edit.rate_limit_per_user = form.slowmode
@@ -417,6 +430,19 @@ function EditChannelForm({ channel }: { channel: Channel }) {
                         label={t('channelSettings.ageRestricted')}
                         value={form.nsfw}
                         onValueChange={nsfw => setForm({ ...form, nsfw })}
+                    />
+                </TableRowGroup>
+            )}
+            {/* renderThreadSpoiler: a thread's, open to those who manage it. */}
+            {thread && (
+                <TableRowGroup
+                    helperText={t('channelSettings.spoilerChannelHelper')}
+                >
+                    <TableSwitchRow
+                        label={t('channelSettings.spoilerChannel')}
+                        value={form.spoiler}
+                        disabled={!access.manage}
+                        onValueChange={spoiler => setForm({ ...form, spoiler })}
                     />
                 </TableRowGroup>
             )}

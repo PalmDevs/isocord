@@ -18,6 +18,8 @@ import {
     isPrivate,
     isThread,
 } from '../../stores/channels/channels'
+import { ChannelContentGate } from '../contentGate/ChannelContentGate'
+import { useChannelContentGate } from '../contentGate/useChannelContentGate'
 import { DMHeader } from '../messages/DMHeader'
 import { useChannelIcon } from '../servers/useChannelIcon'
 import { ChatList } from './ChatList'
@@ -31,6 +33,7 @@ import { useReadSession } from './hooks/useReadSession'
 import { ThreadBars } from './threadBars/ThreadBars'
 import type { HostInstance } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
+import type { ContentGate } from '../../stores/contentGates'
 import type { SearchTab } from '../search/types'
 
 interface Props {
@@ -104,6 +107,8 @@ function ChatPanelContent({
     swipeOpensDetails,
 }: Props) {
     const inputReady = useComposerInputReady(visible, panelX)
+    const gate = useChannelContentGate(channelId)
+    const listGate = useChannelContentGate(listChannelId)
     // Measured before the frame is drawn, so the placeholder's gradient lines up from its first frame.
     const container = useRef<HostInstance>(null)
     const list = useRef<HostInstance>(null)
@@ -119,7 +124,7 @@ function ChatPanelContent({
                 onBack={onBack}
                 onOpenDetails={onOpenDetails}
             />
-            <ThreadBars channelId={channelId} />
+            {!gate && <ThreadBars channelId={channelId} />}
             <View ref={list} style={styles.list}>
                 {mountList && (
                     <View
@@ -130,17 +135,28 @@ function ChatPanelContent({
                             showRows ? 'auto' : 'no-hide-descendants'
                         }
                     >
-                        <ChatPanelMessages
-                            channelId={listChannelId}
-                            visible={visible && listChannelId === channelId}
-                            jump={
-                                listChannelId === channelId ? jump : undefined
-                            }
-                            onRowsDrawn={onRowsDrawn}
-                            onOpenDetails={onOpenDetails}
-                            swipeOpensDetails={swipeOpensDetails}
-                            waitForDraw={prepareComposer}
-                        />
+                        {listGate ? (
+                            <GatedList
+                                gate={listGate}
+                                channelId={listChannelId}
+                                onBack={onBack}
+                                onRowsDrawn={onRowsDrawn}
+                            />
+                        ) : (
+                            <ChatPanelMessages
+                                channelId={listChannelId}
+                                visible={visible && listChannelId === channelId}
+                                jump={
+                                    listChannelId === channelId
+                                        ? jump
+                                        : undefined
+                                }
+                                onRowsDrawn={onRowsDrawn}
+                                onOpenDetails={onOpenDetails}
+                                swipeOpensDetails={swipeOpensDetails}
+                                waitForDraw={prepareComposer}
+                            />
+                        )}
                     </View>
                 )}
                 {!showRows && (
@@ -150,9 +166,35 @@ function ChatPanelContent({
                     />
                 )}
             </View>
-            <Composer inputReady={prepareComposer ? undefined : inputReady} />
+            {!gate && (
+                <Composer
+                    inputReady={prepareComposer ? undefined : inputReady}
+                />
+            )}
         </View>
     )
+}
+
+/** The channel's gate in the list's place. Reports itself drawn, as the list's first rows would be. */
+function GatedList({
+    gate,
+    channelId,
+    onBack,
+    onRowsDrawn,
+}: {
+    gate: ContentGate
+    channelId: string
+    onBack: () => void
+    onRowsDrawn?: (channelId: string) => void
+}) {
+    const reportDrawn = useEffectEvent((id: string) => onRowsDrawn?.(id))
+    useEffect(() => {
+        let frame = requestAnimationFrame(() => {
+            frame = requestAnimationFrame(() => reportDrawn(channelId))
+        })
+        return () => cancelAnimationFrame(frame)
+    }, [channelId])
+    return <ChannelContentGate gate={gate} onBack={onBack} />
 }
 
 function ChatPanelMessages({

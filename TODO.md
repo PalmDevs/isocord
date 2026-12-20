@@ -170,7 +170,7 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 ### Interaction (read-only parts)
 - [x] Long-press message action sheet (`src/features/chat/longPress/`): quick reactions + picker, edit, reply, open thread, copy text, mark unread, publish, pin, DM, mention, copy link, copy ID (developer mode), remove all reactions, delete; failed-message retry/delete. Untested on device as of 2026-11-13.
 - [x] Channel long-press sheet (`src/features/channelActions/`): long press on channel, category, thread, DM and group DM rows (servers list, Messages tab) and the channel details' settings button (a DM, group DM, thread or channel without MANAGE_CHANNELS). Rows: Profile, Close DM, Pin Channel to Top, Copy Link, Mark Unread, Mark As Read, Mute/Unmute, Notification Settings, Edit Channel/Category, Duplicate Channel (ours), Copy Channel ID (developer mode), Customize Group, Leave Group. Built 2026-11-19, untested on device.
-  - [ ] Not done: Invite, favorites rows, opt-in channels rows (category), Threads browser, stage/voice rows (Connect, Open Chat, End Stage, Report, collapse), Re-hide Spoiler Channel, the experimental rows, Mute Thread (no thread notification settings), mention count of Mark Unread, DM icons in the guilds bar (isocord's bar has none).
+  - [ ] Not done: Invite, favorites rows, opt-in channels rows (category), Threads browser, stage/voice rows (Connect, Open Chat, End Stage, Report, collapse), the experimental rows, Mute Thread (no thread notification settings), mention count of Mark Unread, DM icons in the guilds bar (isocord's bar has none).
   - [ ] Missing rows (features don't exist yet):
     - View Reactions;
     - Report;
@@ -683,7 +683,7 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
       - "Required options", "Other options" and "+{count} more" have no Discord text, so we wrote our own.
       - The dice roll built-in (experiment) and the app launcher are left out.
       - The search's `CommandPicker` fetches the index itself. It could read `commandIndexStore`.
-      - NSFW commands ignore the user's own age gate (`nsfw_allowed`), which the user store doesn't keep.
+      - NSFW commands ignore the user's own age gate (`nsfw_allowed`). The users store keeps it now (2026-12-21).
       - A space after `/name` while the indexes still load picks nothing, and the text stays as typed.
       - Commands only run in the chat's own composer: not while editing, creating a thread, or forwarding/sharing.
   - [x] Command categories, mentions, executed command sheet, Apps menus. Built 2026-12-15, installed on the emulator, **not looked at on a device yet**.
@@ -746,7 +746,9 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 - [ ] Send typing (`POST /channels/:id/typing`).
 - [x] Drafts per channel no longer get lost: offscreen chats restore into the input when it attaches, stale input events after a text replacement are dropped (`flushText` barrier), the last keystroke is kept on switch and edit start (`keepDraft`, `flushPendingDraftSave`), uploads keep text typed meanwhile, composers on the same channel sync (`onDraftSaved`), backgrounding flushes the pending save. Built 2026-11-15, untested on device.
 - [x] Reactions add/remove (optimistic, from the long-press sheet). Tapping a reaction chip in chat is still TODO (see Interaction, under Chat: message rendering).
-- [ ] Slowmode, permissions (no send, no attach), age-gated channels, rules screening.
+- [ ] Slowmode, permissions (no send, no attach), rules screening.
+- [x] Age-restricted and spoiler channel gates (`features/contentGate`, `stores/contentGates.ts`, reference useChannelContentGate, GuildNSFW, ChannelSpoiler). 2026-12-21, built, untested on device. A guild channel that is age-restricted, in an age-restricted server (`ownerConfiguredContentLevel`), or a spoiler channel or its thread shows a gate instead of its messages and composer: in the chat panel, the search message preview, and the channel details' search tabs (all but Members, nothing is searched). Continue agrees per server (age) or per spoiler channel, kept per account on the device. Go Back closes the panel. An account with `nsfw_allowed` false gets the underage text and only Go Back. The spoiler gate's topic is the details' native `ChannelTopic` at 8 lines (the reference cuts at 3 with "See More"). Re-hide Spoiler Channel in the channel long press sheet. Spoiler Channel switch in thread settings (reference: threads only).
+  - Not done: age verification (Confirm Age, Update Age), the server-nsfw-level experiment (`nsfwLevel`), the voice join alerts (useGuardedVoiceJoin, VoicePanelNsfwAlert, VoicePanelSpoilerAlert), in-app notifications of spoiler-gated channels (InAppNotificationStore skips them), blurred media of gated channels in search (SearchMediaImage), admin-restricted server gates. The topic is left-aligned (SpanTextView has no alignment), the reference centres it. Forum panels are not gated (none found in the reference). Messages of a gated channel still load in the background.
 
 ---
 
@@ -938,7 +940,7 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
   - [ ] Safety Setup (the web's page): Activity Alerts (RAID_ALERTS_DISABLED for Community servers, NON_COMMUNITY_RAID_ALERTS for the rest, as GuildAntiRaidActionCreators), Require 2FA (owner only, applied at once), Restrict member prune to admins (PRUNE_REQUIRES_ADMIN), verification level (moved from Access) and content filter. "Activity Alerts" and "Restrict member prune to admins" are our own strings. Whether a non-Community server may set NON_COMMUNITY_RAID_ALERTS by PATCH is unverified.
   - [ ] Two-factor prompt (`core/mfa.ts`, `features/mfa`): any request answered with 60003 asks for an authenticator or backup code, then retries with `X-Discord-MFA-Authorization`. No SMS, security key or password methods. Code type is told by length.
   - [ ] Engagement: the role-subscription switches always show (the reference only for eligible servers).
-  - [ ] Access: Apply to Join (member verification form, manual approval) not built. Age-Restricted reads `nsfwLevel`, not the owner-configured level, and isn't hidden for teen accounts. Discoverable may be refused for servers that don't meet discovery requirements. Own strings: the prune-to-admins hint in Safety Setup (no Discord message exists). The join-mode hints are the desktop Access page's, given by the user.
+  - [ ] Access: Apply to Join (member verification form, manual approval) not built. Age-Restricted reads `nsfwLevel`, not the owner-configured level (the guilds store keeps `ownerConfiguredContentLevel` now), and isn't hidden for teen accounts. Discoverable may be refused for servers that don't meet discovery requirements. Own strings: the prune-to-admins hint in Safety Setup (no Discord message exists). The join-mode hints are the desktop Access page's, given by the user.
   - [ ] Boost Perks: no check for servers with a published discovery page; the reference's vanity error-code messages aren't copied.
   - [ ] Insights: response shape inferred from `GuildSettingsAnalyticsStore`, not checked against a live response. The web link skips the reference's login handoff token.
   - [ ] Template: no unsynced-changes notice (`is_dirty` unused), no preview.

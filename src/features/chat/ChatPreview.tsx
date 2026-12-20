@@ -24,6 +24,8 @@ import {
 import { nearestMessageIndex } from '../../stores/messages/messageWindows'
 import { friendNickname, relationshipsStore } from '../../stores/relationships'
 import { usersStore } from '../../stores/users'
+import { ChannelContentGate } from '../contentGate/ChannelContentGate'
+import { useChannelContentGate } from '../contentGate/useChannelContentGate'
 import { useFriendNicknamesInServers } from '../names/friendNicknames'
 import { ChatHeader } from './ChatPanel'
 import { handleChatLink } from './links/links'
@@ -86,6 +88,7 @@ export function ChatPreview({
         return () => clearPreview(session)
     }, [session, channelId, messageId])
 
+    const gate = useChannelContentGate(channelId)
     const scrollKey = `preview:${channelId}:${messageId}`
     // A message that is gone: the one nearest to its time is shown instead.
     const anchorId =
@@ -200,42 +203,47 @@ export function ChatPreview({
     return (
         <View style={styles.container}>
             <ChatHeader channelId={channelId} onBack={onBack} />
-            <View style={styles.chat}>
-                <ChatView
-                    style={styles.chat}
-                    scrollKey={scrollKey}
-                    scrollTarget={scrollTarget}
-                    jumpTarget={anchorId}
-                    rows={rowsJson}
-                    theme={themeJson}
-                    onLoadOlder={() => loadPreviewPage(session, true)}
-                    onLoadNewer={() => loadPreviewPage(session, false)}
-                    onMessageLongPress={event =>
-                        handleMessageLongPress(
-                            session,
-                            channelId,
-                            event.nativeEvent.messageId,
-                            {
-                                openChannel: id => onJump(id),
-                                openLink,
-                                media: event.nativeEvent.media,
-                            },
-                        )
-                    }
-                    onLinkPress={event => openLink(event.nativeEvent.url)}
-                />
-                {preview?.error && (
-                    <View style={styles.error}>
-                        <Text color="TEXT_MUTED">
-                            {t(
-                                preview.error === 'missing'
-                                    ? 'chat.jump.notFound'
-                                    : 'chat.loadFailed',
-                            )}
-                        </Text>
-                    </View>
-                )}
-            </View>
+            {/* ChatPreviewBase: a gated channel shows its gate instead of the messages. */}
+            {gate ? (
+                <ChannelContentGate gate={gate} onBack={onBack} />
+            ) : (
+                <View style={styles.chat}>
+                    <ChatView
+                        style={styles.chat}
+                        scrollKey={scrollKey}
+                        scrollTarget={scrollTarget}
+                        jumpTarget={anchorId}
+                        rows={rowsJson}
+                        theme={themeJson}
+                        onLoadOlder={() => loadPreviewPage(session, true)}
+                        onLoadNewer={() => loadPreviewPage(session, false)}
+                        onMessageLongPress={event =>
+                            handleMessageLongPress(
+                                session,
+                                channelId,
+                                event.nativeEvent.messageId,
+                                {
+                                    openChannel: id => onJump(id),
+                                    openLink,
+                                    media: event.nativeEvent.media,
+                                },
+                            )
+                        }
+                        onLinkPress={event => openLink(event.nativeEvent.url)}
+                    />
+                    {preview?.error && (
+                        <View style={styles.error}>
+                            <Text color="TEXT_MUTED">
+                                {t(
+                                    preview.error === 'missing'
+                                        ? 'chat.jump.notFound'
+                                        : 'chat.loadFailed',
+                                )}
+                            </Text>
+                        </View>
+                    )}
+                </View>
+            )}
             {/* ChatPreview's jumpToChatButton, in a bottom safe area view. */}
             <View style={styles.footer}>
                 <RipplePressable

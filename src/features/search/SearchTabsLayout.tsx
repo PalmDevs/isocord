@@ -70,6 +70,8 @@ export interface SearchTabsLayoutProps {
     deferPages?: boolean
     /** The selected page is laid out. */
     onPageReady?: () => void
+    /** SearchTabsPage's gate of an age-restricted or spoiler channel: every page but Members, and nothing is searched. */
+    gate?: ReactNode
 }
 
 /** The pages of the message tabs. */
@@ -219,6 +221,7 @@ export function SearchTabsLayout({
     initialTab,
     deferPages = false,
     onPageReady,
+    gate,
 }: SearchTabsLayoutProps): ReactNode {
     const session = useSession()
     const key = contextKey(context)
@@ -232,10 +235,10 @@ export function SearchTabsLayout({
 
     // Typing settles before it searches; a filter searches at once.
     const settled = useSettledQuery(query)
-    useEffect(
-        () => controller.fetchInitial({ text: settled, filters }),
-        [controller, settled, filters],
-    )
+    const gated = gate !== undefined
+    useEffect(() => {
+        if (!gated) controller.fetchInitial({ text: settled, filters })
+    }, [controller, settled, filters, gated])
 
     const empty = isEmptyQuery({ text: query, filters })
     const searchKey = queryKey({ text: query, filters })
@@ -298,15 +301,18 @@ export function SearchTabsLayout({
                         key: tab,
                         label: t(`search.tab.${tab}`),
                         count: total ?? undefined,
-                        page: (
-                            <TabPage
-                                id={tab}
-                                Page={Page}
-                                context={context}
-                                query={query}
-                                onDismiss={onDismiss}
-                            />
-                        ),
+                        page:
+                            gate !== undefined && tab !== 'members' ? (
+                                gate
+                            ) : (
+                                <TabPage
+                                    id={tab}
+                                    Page={Page}
+                                    context={context}
+                                    query={query}
+                                    onDismiss={onDismiss}
+                                />
+                            ),
                     },
                 ]
             }),
@@ -319,6 +325,7 @@ export function SearchTabsLayout({
             context,
             query,
             onDismiss,
+            gate,
         ],
     )
 

@@ -27,6 +27,8 @@ export interface NativeProps extends ViewProps {
      * `onLinkPress`. Other touches pass through. Inline text otherwise, passing every touch.
      */
     markdown?: boolean
+    /** Markdown mode: fades the text's end even when it fits, as a folded topic that expands does. */
+    fadeEnd?: boolean
     /** Height (dp) of the text, and whether `lineClamp` cut it. The view has no height of its own until JS sets it. */
     onContentHeight?: CodegenTypes.DirectEventHandler<{
         height: CodegenTypes.Double
