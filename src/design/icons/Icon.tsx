@@ -17,9 +17,14 @@ function resolve<T>(name: string, thunk: () => T): T {
 
 const SIZES = { xxs: 12, xs: 16, sm: 18, md: 24, lg: 32 } as const
 
+export type IconSize = keyof typeof SIZES
+
+/** An icon size, in dp. */
+export const iconSize = (size: IconSize) => SIZES[size]
+
 export interface IconProps {
     name: IconName
-    size?: keyof typeof SIZES
+    size?: IconSize
     color?: SemanticColor
     /** Fill for the back layer of two-layer icons. Transparent when omitted. */
     secondaryColor?: SemanticColor
@@ -46,23 +51,32 @@ export function Icon({
             name,
             duotoneIconSources[name as keyof typeof duotoneIconSources],
         )
+        const { primaryBelow } = layers
+        const secondary = secondaryColor && (
+            <Image
+                source={layers.secondary}
+                fadeDuration={0}
+                style={[
+                    styles.icon(SIZES[size], secondaryColor),
+                    style,
+                    primaryBelow && styles.overlay,
+                ]}
+            />
+        )
+        const primary = (
+            <Image
+                source={layers.primary}
+                fadeDuration={0}
+                style={[
+                    iconStyle,
+                    secondaryColor && !primaryBelow && styles.overlay,
+                ]}
+            />
+        )
         return (
             <View {...accessibility}>
-                {secondaryColor && (
-                    <Image
-                        source={layers.secondary}
-                        fadeDuration={0}
-                        style={[
-                            styles.icon(SIZES[size], secondaryColor),
-                            style,
-                        ]}
-                    />
-                )}
-                <Image
-                    source={layers.primary}
-                    fadeDuration={0}
-                    style={[iconStyle, secondaryColor && styles.overlay]}
-                />
+                {primaryBelow ? primary : secondary}
+                {primaryBelow ? secondary : primary}
             </View>
         )
     }

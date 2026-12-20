@@ -325,6 +325,7 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 - [ ] `:shortcode:` emoji table (needs a decision on the data source).
 
 ### Design system
+- [x] `scripts/extract-icons.ts` records which image of a two-layer icon the reference draws below (`primaryBelow`), extracts into a staging folder, and stops when the res.apk lacks an icon the app has (`--allow-removed` drops them). Regenerated 2026-12-20 from the 360.8 res.apk (`~/Desktop/RN/Discord/res.apk`); `RemixIcon`, unused and gone from the reference, was dropped.
 - [ ] Tabs / SegmentedControl paging (`Pages.tsx`, `react-native-pager-view@10`) is untested on device: swipe, fling, tap-to-jump across unmounted pages, lazy mounting.
 - [x] Scoped tab labels and counts use Reanimated for color.
 - [ ] `Pages.tsx` passes `onPageScroll` as `never` (Reanimated handler vs codegen event type).
