@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from 'zustand'
 import { accountsStore } from '../../core/accounts'
 import { LoginFlow } from '../../core/api/auth'
+import { authScreenLayout } from '../auth/authScreenLayout'
 import { Login } from '../auth/Login'
 import { LoginFlowContext } from '../auth/loginFlowContext'
 import { Mfa } from '../auth/Mfa'
@@ -30,6 +31,7 @@ export function AddAccount({ navigation }: Props) {
     return (
         <LoginFlowContext value={flow}>
             <Stack.Navigator
+                screenLayout={authScreenLayout}
                 initialRouteName="login"
                 screenOptions={{ headerShown: false, inactiveBehavior: 'none' }}
             >
