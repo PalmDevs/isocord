@@ -100,6 +100,13 @@ internal class ChatArrivals(private val lazyKey: (String) -> String = { it }) {
   var fresh = false
     private set
 
+  /**
+   * Rows the last fresh [update] put before the previous newest row: arrivals, or a confirmed message that moved
+   * above messages received while it was sending (confirmPending). 0 when the window was replaced.
+   */
+  var ahead = 0
+    private set
+
   fun update(next: List<ChatRow>): Set<String> {
     fresh = next !== rows
     if (!fresh) return entering
@@ -112,6 +119,7 @@ internal class ChatArrivals(private val lazyKey: (String) -> String = { it }) {
       val newestKey = lazyKey(newest.key)
       next.indexOfFirst { lazyKey(it.key) == newestKey }
     }
+    ahead = at.coerceAtLeast(0)
     if (at < 0) {
       entering.clear()
     } else if (at > 0) {
@@ -205,11 +213,12 @@ internal fun rememberArrivals(
   val entering = arrivals.update(rows)
   // Only on the pass that got the new rows: later recompositions (the jump button, an inset) return the same set,
   // and scrolling again then would pull back a user who scrolled up while their message is still sending.
-  if (arrivals.fresh && entering.isNotEmpty()) {
+  // A known row that moved ahead counts too: the list would keep the old newest row in place and hide it below.
+  if (arrivals.fresh && arrivals.ahead > 0) {
     val newest = rows.first()
     val own = newest is ChatRow.Message && newest.status == "sending" && changes.lazyKey(newest.key) in entering
     // Read without subscribing: this composable must not recompose on every scrolled frame.
-    if (own || Snapshot.withoutReadObservation { state.isAtBottom(atBottomBuffer + typingInset, maxIndex = entering.size) }) {
+    if (own || Snapshot.withoutReadObservation { state.isAtBottom(atBottomBuffer + typingInset, maxIndex = arrivals.ahead) }) {
       state.requestScrollToItem(0)
     }
   }

@@ -93,4 +93,30 @@ class ChatArrivalsTest {
     assertTrue(arrivals.consume(confirmed.key))
     assertFalse(arrivals.consume(pending.key))
   }
+
+  @Test
+  fun confirmedMessageMovingAheadCounts() {
+    val aliases = mutableMapOf<String, String>()
+    val arrivals = ChatArrivals { aliases[it] ?: it }
+    arrivals.update(listOf(message("0")))
+    arrivals.update(listOf(message("nonce-1", status = "sending"), message("0")))
+    assertTrue(arrivals.consume("nonce-1"))
+
+    // Someone else's message arrives above the pending one.
+    arrivals.update(listOf(message("2"), message("nonce-1", status = "sending"), message("0")))
+    assertEquals(1, arrivals.ahead)
+    assertTrue(arrivals.consume("2"))
+
+    // The server's id for the pending message is newer: it moves back above.
+    aliases["server-3"] = "nonce-1"
+    val entering = arrivals.update(listOf(message("server-3"), message("2"), message("0")))
+    assertTrue(entering.isEmpty())
+    assertEquals(1, arrivals.ahead)
+
+    arrivals.update(listOf(message("server-3"), message("2").copy(content = emptyList()), message("0")))
+    assertEquals(0, arrivals.ahead)
+
+    arrivals.update(listOf(message("50"), message("49")))
+    assertEquals(0, arrivals.ahead)
+  }
 }
