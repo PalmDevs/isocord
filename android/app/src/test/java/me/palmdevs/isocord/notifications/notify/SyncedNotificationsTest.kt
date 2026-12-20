@@ -129,15 +129,15 @@ class SyncedNotificationsTest {
   @Test
   fun aNewStatusNotifies() {
     val state = withFriend()
-    assertNull(state.onPresence(presence("old")))
-    assertEquals("new", state.onPresence(presence("new")))
+    assertNull(state.onPresence(presence("old", timestamp = 1), now = 0))
+    assertEquals("new", state.onPresence(presence("new", timestamp = 2), now = STATUS_SETTLE_MS))
   }
 
   @Test
   fun aFirstStatusNotifies() {
     val state = withFriend()
-    state.onPresence(presence(null))
-    assertEquals("new", state.onPresence(presence("new")))
+    state.onPresence(presence(null, timestamp = 1), now = 0)
+    assertEquals("new", state.onPresence(presence("new", timestamp = 2), now = STATUS_SETTLE_MS))
   }
 
   @Test
@@ -174,9 +174,9 @@ class SyncedNotificationsTest {
   @Test
   fun aNewTimestampIsANewStatus() {
     val state = withFriend()
-    state.onPresence(presence("old", timestamp = 1))
-    assertEquals("new", state.onPresence(presence("new", timestamp = 2)))
-    assertNull(state.onPresence(presence("old", timestamp = 1)))
+    state.onPresence(presence("old", timestamp = 1), now = 0)
+    assertEquals("new", state.onPresence(presence("new", timestamp = 2), now = STATUS_SETTLE_MS))
+    assertNull(state.onPresence(presence("old", timestamp = 1), now = STATUS_SETTLE_MS))
   }
 
   @Test
@@ -185,6 +185,43 @@ class SyncedNotificationsTest {
     state.onPresence(presence("old"))
     assertNull(state.onPresence(presence(null, status = "offline")))
     assertNull(state.onPresence(presence("set while away")))
+  }
+
+  @Test
+  fun aStatusSentJustAfterComingOnlineDoesNotNotify() {
+    val state = withFriend()
+    // Their session connecting, without a timestamp or the status, then the status from their client.
+    state.onPresence(presence(null), now = 0)
+    assertNull(state.onPresence(presence("set before", timestamp = 1), now = 1_000))
+    assertEquals("new", state.onPresence(presence("new", timestamp = 2), now = STATUS_SETTLE_MS))
+  }
+
+  @Test
+  fun aNewSessionsOldStatusDoesNotNotify() {
+    val state = withFriend()
+    state.onPresence(presence("current", timestamp = 1), now = 0)
+    val connected = 10 * STATUS_SETTLE_MS
+    // Another of their sessions connects, sends an old status, then catches up.
+    assertNull(state.onPresence(presence("current"), now = connected))
+    assertNull(state.onPresence(presence("old", timestamp = 2), now = connected + 400))
+    assertNull(state.onPresence(presence("current", timestamp = 3), now = connected + 800))
+    assertEquals("new", state.onPresence(presence("new", timestamp = 4), now = connected + STATUS_SETTLE_MS))
+  }
+
+  @Test
+  fun aPresenceWithoutATimestampDoesNotNotify() {
+    val state = withFriend()
+    state.onPresence(presence("old", timestamp = 1), now = 0)
+    assertNull(state.onPresence(presence("new"), now = STATUS_SETTLE_MS))
+  }
+
+  @Test
+  fun aPresenceWithoutATimestampKeepsTheOrder() {
+    val state = withFriend()
+    state.onPresence(presence("current", timestamp = 2), now = 0)
+    state.onPresence(presence("current"), now = 0)
+    assertNull(state.onPresence(presence("older", timestamp = 1), now = 2 * STATUS_SETTLE_MS))
+    assertEquals("new", state.onPresence(presence("new", timestamp = 3), now = 2 * STATUS_SETTLE_MS))
   }
 
   @Test
@@ -214,9 +251,18 @@ class SyncedNotificationsTest {
   @Test
   fun theEmojiIsPartOfTheStatus() {
     val state = withFriend()
+    var timestamp = 1L
     fun emoji(emoji: RawEmoji, text: String? = null) =
-      state.onPresence(RawPresence(user_id = "friend", status = "idle", activities = listOf(RawActivity(type = 4, state = text, emoji = emoji))))
-    state.onPresence(presence(null))
+      state.onPresence(
+        RawPresence(
+          user_id = "friend",
+          status = "idle",
+          activities = listOf(RawActivity(type = 4, state = text, emoji = emoji)),
+          processed_at_timestamp = ++timestamp,
+        ),
+        now = STATUS_SETTLE_MS,
+      )
+    state.onPresence(presence(null, timestamp = timestamp), now = 0)
     assertEquals("🎉", emoji(RawEmoji(name = "🎉")))
     assertEquals("🎉 hi", emoji(RawEmoji(name = "🎉"), "hi"))
     assertEquals(":party: hi", emoji(RawEmoji(id = "1", name = "party"), "hi"))

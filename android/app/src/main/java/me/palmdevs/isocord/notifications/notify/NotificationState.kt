@@ -38,6 +38,12 @@ import me.palmdevs.isocord.notifications.gateway.SettingsProtoUpdate
 
 private const val TAG = "IsocordNotifyState"
 
+/**
+ * How long a friend's status changes stay quiet after one of their sessions connects. The client sends its custom
+ * status within seconds, sometimes an old one first.
+ */
+internal const val STATUS_SETTLE_MS = 60_000L
+
 /** The types drawn as a message. System messages never notify. */
 private val MESSAGE_TYPES = setOf(MessageType.DEFAULT, MessageType.REPLY, MessageType.CHAT_INPUT_COMMAND)
 
@@ -104,8 +110,11 @@ class NotificationState(selfId: String = "") {
   /** The custom status of each friend seen online, "" for none. One seen offline or not at all has no entry. */
   private val statuses = HashMap<String, SeenStatus>()
 
-  /** A friend's custom status, "" for none, and the presence's processed_at_timestamp when it has one. */
-  private class SeenStatus(val value: String, val timestamp: Long?)
+  /**
+   * A friend's custom status, "" for none, the latest processed_at_timestamp seen, and when a change starts to be
+   * news ([STATUS_SETTLE_MS]).
+   */
+  private data class SeenStatus(val value: String, val timestamp: Long?, val settlesAt: Long)
 
   fun onReady(ready: Ready) {
     guilds.clear()
@@ -209,6 +218,8 @@ class NotificationState(selfId: String = "") {
    * earlier, not news ([onPresence]). The app's session keeps its state across READY, so it calls this too.
    */
   fun forgetStatuses() {
+    // TODO(debug): remove once the spurious status alert is found.
+    Log.d(TAG, "forgetting ${statuses.size} statuses")
     statuses.clear()
   }
 
@@ -217,13 +228,16 @@ class NotificationState(selfId: String = "") {
     channels.values.firstOrNull { it.type == ChannelType.DM && it.recipientIds.singleOrNull() == userId }
 
   /**
-   * Learns a friend's presence. Returns the custom status they just set, or null. Coming online shows a status set
-   * before, so only a change seen while they were online counts.
+   * Learns a friend's presence. Returns the custom status they just set, or null. A session of theirs that connects
+   * sends a presence without a timestamp, then its custom status. Only a change seen [STATUS_SETTLE_MS] after that
+   * counts.
    */
-  fun onPresence(presence: RawPresence): String? {
+  fun onPresence(presence: RawPresence, now: Long = System.currentTimeMillis()): String? {
     val id = presence.id ?: return null
     if (relationships[id] != RelationshipType.FRIEND) return null
     if (presence.status == null || presence.status == Status.OFFLINE) {
+      // TODO(debug): remove once the spurious status alert is found.
+      Log.d(TAG, "presence $id ${presence.status}: forgotten (had=${statuses.containsKey(id)})")
       statuses.remove(id)
       return null
     }
@@ -233,24 +247,46 @@ class NotificationState(selfId: String = "") {
     val status = listOfNotNull(emoji, custom?.state?.takeIf { it.isNotBlank() }).joinToString(" ")
     val timestamp = presence.processed_at_timestamp?.takeIf { it > 0 }
     val previous = statuses[id]
+    // Seen first, or a session of theirs connecting: what follows shortly is a state they had.
+    val settlesAt = if (previous == null || timestamp == null) now + STATUS_SETTLE_MS else previous.settlesAt
+    // TODO(debug): remove once the spurious status alert is found.
+    val trace =
+      "presence $id ${presence.status} types=${presence.activities.map { it.type }} custom=${custom != null} " +
+        "status=${describeStatus(status)} at=$timestamp previous=${previous?.let { "${describeStatus(it.value)} at=${it.timestamp}" }} " +
+        "settling=${previous?.let { (it.settlesAt - now).coerceAtLeast(0) }}"
     if (previous != null) {
       val seen = previous.timestamp
       if (timestamp != null && seen != null) {
         // A presence older than the one known says nothing.
-        if (timestamp < seen) return null
+        if (timestamp < seen) {
+          Log.d(TAG, "$trace: older")
+          return null
+        }
         // Discord sends one presence per server: the copies share the timestamp, and some leave the activities
         // out. The same presence again is a state already seen, not news.
         if (timestamp == seen) {
-          if (custom != null && status != previous.value) statuses[id] = SeenStatus(status, timestamp)
+          if (custom != null && status != previous.value) statuses[id] = previous.copy(value = status)
+          Log.d(TAG, "$trace: same timestamp")
           return null
         }
       }
       // A copy without the activities, or a cleared status with no timestamp to order it by.
-      if (custom == null && timestamp == null) return null
+      if (custom == null && timestamp == null) {
+        statuses[id] = previous.copy(settlesAt = settlesAt)
+        Log.d(TAG, "$trace: no activities, no timestamp")
+        return null
+      }
     }
-    statuses[id] = SeenStatus(status, timestamp)
-    return status.takeIf { previous != null && it.isNotEmpty() && it != previous.value }
+    // One without a timestamp keeps the one known, to order the next presences by.
+    statuses[id] = SeenStatus(status, timestamp ?: previous?.timestamp, settlesAt)
+    val settled = previous != null && timestamp != null && now >= previous.settlesAt
+    val result = status.takeIf { settled && it.isNotEmpty() && it != previous?.value }
+    Log.d(TAG, "$trace: ${if (result != null) "NOTIFY" else "stored"}")
+    return result
   }
+
+  /** TODO(debug): remove with the presence logs. Length and hash, so logs hold no status text. */
+  private fun describeStatus(status: String) = if (status.isEmpty()) "none" else "${status.length}#${status.hashCode()}"
 
   /**
    * A new post in a forum or media channel set to notify on all messages, which is when Discord pushes "Forum

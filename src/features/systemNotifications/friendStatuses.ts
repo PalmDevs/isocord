@@ -34,8 +34,8 @@ function directMessageOf(session: Session, userId: string): string | undefined {
 }
 
 /**
- * Returns whether a presence is of a friend and its custom status, or being online at all, differs from the last one
- * asked about. A presence repeats for every shared server and changes with every game.
+ * Returns whether a presence is of a friend and its custom status, being online at all, or having a timestamp differs
+ * from the last one asked about. A presence repeats for every shared server and changes with every game.
  */
 export function createStatusFilter(isFriend: (userId: string) => boolean) {
     const last = new Map<string, string>()
@@ -46,6 +46,8 @@ export function createStatusFilter(isFriend: (userId: string) => boolean) {
         const [custom] = activities
         const state = JSON.stringify([
             status === 'offline',
+            // A session of theirs connecting, which quiets the changes after it (NotificationState.onPresence).
+            presence.processed_at_timestamp == null,
             custom?.state,
             custom?.emoji?.id,
             custom?.emoji?.name,

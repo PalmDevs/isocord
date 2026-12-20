@@ -69,3 +69,11 @@ test('supplemental presences name the user by id', () => {
     expect(changed(update)).toBe(true)
     expect(changed(presence('a'))).toBe(false)
 })
+
+test('a session connecting is, so native sees what it quiets', () => {
+    const { changed } = filter()
+    changed(presence('a', { processed_at_timestamp: 1 }))
+    expect(changed(presence('a'))).toBe(true)
+    expect(changed(presence('a'))).toBe(false)
+    expect(changed(presence('b', { processed_at_timestamp: 2 }))).toBe(true)
+})
