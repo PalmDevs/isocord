@@ -9,6 +9,7 @@ import android.text.TextPaint
 import android.text.style.MetricAffectingSpan
 import android.text.style.ReplacementSpan
 import kotlin.math.roundToInt
+import me.palmdevs.isocord.core.fitBounds
 import me.palmdevs.isocord.chat.rows.mentionIconWidth
 
 /**
@@ -85,12 +86,8 @@ class InlineImageSpan(val url: String, private val size: Int, var drawable: Draw
     val bottomEdge = y + paint.fontMetrics.descent
     val left = x.roundToInt()
     val topEdge = (bottomEdge - size).roundToInt()
-    // setBounds invalidates a changed drawable, and the animation callback then redraws the field.
-    // Without the check, every span would invalidate on every draw.
-    val bounds = image.bounds
-    if (bounds.left != left || bounds.top != topEdge || bounds.right != left + size || bounds.bottom != topEdge + size) {
-      image.setBounds(left, topEdge, left + size, topEdge + size)
-    }
+    // fitBounds skips unchanged bounds, or every span would invalidate the field on every draw.
+    image.fitBounds(left, topEdge, size)
     image.draw(canvas)
   }
 }

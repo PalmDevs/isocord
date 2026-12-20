@@ -36,6 +36,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import me.palmdevs.isocord.chat.ChatFonts
 import me.palmdevs.isocord.chat.media.resourceBitmap
+import me.palmdevs.isocord.core.fitBounds
 
 /**
  * [SpanText] drawn onto a plain view, for list rows that rebind on every scroll (the DM list preview).
@@ -114,7 +115,7 @@ internal class SpanLine(private val view: View) {
     layout.placeholderRects.forEachIndexed { index, rect ->
       val drawable = emoji[placeholderIds[index]] ?: return@forEachIndexed
       if (rect == null) return@forEachIndexed
-      drawable.setBounds(rect.left.roundToInt(), (rect.top + top).roundToInt(), rect.right.roundToInt(), (rect.bottom + top).roundToInt())
+      drawable.fitBounds(rect.left.roundToInt(), (rect.top + top).roundToInt(), (rect.bottom - rect.top).roundToInt())
       drawable.draw(canvas)
     }
   }
@@ -227,7 +228,7 @@ internal class SpanLine(private val view: View) {
     /** Returns the measurer every line shares, so its cache serves rows that rebind to text seen before. */
     fun measurer(context: Context): TextMeasurer = measurer ?: TextMeasurer(
       createFontFamilyResolver(context.applicationContext),
-      LocaleList.current,
+      LocaleList(context.resources.configuration.locales.toLanguageTags()),
       Density(context),
       LayoutDirection.Ltr,
       MEASURE_CACHE,
