@@ -13,6 +13,7 @@ import { AddServerItem } from './AddServerItem'
 import { buildGuildList, buildRows } from './guildList'
 import { DragPreview, DragSlot, FolderGroup } from './guildsBarDrag'
 import { useDrag } from './guildsBarDragState'
+import { GuildItem } from './guildsBarRows'
 import { styles } from './guildsBarStyles'
 import { RowsContext } from './rowsContext'
 import { serversUiStore } from './store'
@@ -35,6 +36,33 @@ function GuildsBarSkeleton() {
                 </View>
             ))}
         </SkeletonPulse>
+    )
+}
+
+/**
+ * Ours: the servers being previewed, at the top over a GuildsBarSeparator. They aren't dragged or put in folders.
+ * Reports its height, where the draggable rows start.
+ */
+function PreviewedGuilds({ onHeight }: { onHeight: (height: number) => void }) {
+    // Joined order, so a new preview goes last. A string keeps the selector's result stable.
+    const ids = useSessionStore(guildsStore, state =>
+        Object.values(state.guilds)
+            .filter(guild => guild.lurking)
+            .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt))
+            .map(guild => guild.id)
+            .join(','),
+    )
+    return (
+        <View onLayout={event => onHeight(event.nativeEvent.layout.height)}>
+            {ids !== '' && (
+                <>
+                    {ids.split(',').map(id => (
+                        <GuildItem key={id} guildId={id} />
+                    ))}
+                    <View style={styles.separator} />
+                </>
+            )}
+        </View>
     )
 }
 
@@ -91,7 +119,7 @@ export function GuildsBar() {
         theme.modules.mobile.GUILD_BAR_ITEM_SIZE +
         2 * theme.modules.mobile.GUILD_BAR_ITEM_MARGIN
     const shown = (id: string) => expanded.includes(id) || closing.includes(id)
-    const { scrollRef, pan, previewY, viewport } = useGuildsBarDrag({
+    const { scrollRef, pan, previewY, viewport, rowsTop } = useGuildsBarDrag({
         items,
         rows,
         shown,
@@ -115,6 +143,7 @@ export function GuildsBar() {
                     showsVerticalScrollIndicator={false}
                     scrollEnabled={dragRows === null}
                 >
+                    <PreviewedGuilds onHeight={height => rowsTop.set(height)} />
                     <GestureDetector gesture={pan}>
                         <View>
                             {groups.map(group => {

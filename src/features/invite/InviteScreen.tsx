@@ -1,5 +1,5 @@
 import { useNavigation, useRoute } from '@react-navigation/native'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { InviteErrorCode } from '../../core/discord/invite'
 import { openLink } from '../../core/openLink'
 import { useSession, useSessionStore } from '../../core/react'
@@ -11,6 +11,8 @@ import { waitForGuild } from '../../stores/guildActions'
 import { guildsStore } from '../../stores/guilds'
 import { acceptInvite, invitesStore, resolveInvite } from '../../stores/invites'
 import { usersStore } from '../../stores/users'
+import { previewInvite } from '../chat/links/inviteActions'
+import { openChannel } from '../chat/links/openChannel'
 import { describeInviteError } from '../chat/rows/inviteEmbed'
 import { PremiumType } from '../expressions/data/availability'
 import { openOnboarding } from '../onboarding/flow'
@@ -86,6 +88,24 @@ function useAccept(code: string) {
     }
 }
 
+/** Ours: previews the server as a lurker (lurkGuildFromRoute) and opens the invite's channel. */
+function usePreview(code: string) {
+    const session = useSession()
+    const navigation = useNavigation()
+    const [previewing, setPreviewing] = useState(false)
+    const [failed, setFailed] = useState(false)
+    const preview = async () => {
+        setPreviewing(true)
+        setFailed(false)
+        const target = await previewInvite(session, code)
+        setPreviewing(false)
+        if (!target) setFailed(true)
+        // Left meanwhile: the server is previewed, but its channel must not come up.
+        else if (navigation.isFocused()) openChannel(target.channelId)
+    }
+    return { preview, previewing, failed }
+}
+
 /** The page of an invite link. Invites to group DMs and friends have no card yet and open in the browser. */
 export function InviteScreen() {
     const session = useSession()
@@ -103,6 +123,7 @@ export function InviteScreen() {
             PremiumType.NONE,
     )
     const accept = useAccept(code)
+    const { preview, previewing, failed } = usePreview(code)
     useEffect(() => void resolveInvite(session, code, true), [session, code])
 
     if (!entry || entry.state === 'resolving')
@@ -128,8 +149,10 @@ export function InviteScreen() {
                 }
             />
         )
+    // A lurker is not a member: the card still offers to join.
     const member =
         held !== undefined &&
+        !held.lurking &&
         !invite.roles?.some(role => !held.myRoles.includes(role.id))
     return (
         <PageScaffold centered>
@@ -137,17 +160,19 @@ export function InviteScreen() {
                 invite={invite}
                 guild={guild}
                 member={member}
-                accepting={entry.state === 'accepting'}
+                accepting={entry.state === 'accepting' || previewing}
                 error={
                     entry.state === 'error'
                         ? failureText(entry.error, premium)
-                        : undefined
+                        : failed
+                          ? t('invite.somethingWrong')
+                          : undefined
                 }
-                onAccept={
-                    member
-                        ? () => showServer(session, navigation, guild.id)
-                        : () => void accept()
-                }
+                onAccept={lurk => {
+                    if (member) showServer(session, navigation, guild.id)
+                    else if (lurk) void preview()
+                    else void accept()
+                }}
                 onDecline={() => navigation.goBack()}
             />
         </PageScaffold>

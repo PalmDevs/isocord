@@ -1,12 +1,14 @@
-import { GuildFeature } from '../../core/discord/guild'
+import { canPreviewGuild, GuildFeature } from '../../core/discord/guild'
 import { useSession, useSessionStore } from '../../core/react'
 import { navigateRoot } from '../../core/rootNavigation'
 import { Button } from '../../design/components/buttons/Button'
 import { hideAllActionSheets } from '../../design/components/sheets/sheetStore'
 import { t } from '../../i18n'
+import { lurkGuild } from '../../stores/guildActions'
 import { guildsStore } from '../../stores/guilds'
 import { invitesStore } from '../../stores/invites'
 import { usersStore } from '../../stores/users'
+import { toast } from '../chat/composer/toast'
 import { closePanels } from '../chat/links/openChannel'
 import { openEditProfile } from '../profileEditor/routes'
 import { selectGuild } from '../servers/store'
@@ -19,11 +21,8 @@ export interface ProfileInvite {
     join: () => void
 }
 
-/**
- * useGuildProfileCTA's CTATypes. Not done: HAS_APPLICATION and APPLY_TO_JOIN (no join requests here) and
- * LURK_DISCOVERABLE (no lurking).
- */
-type ProfileCta = 'goToServer' | 'adoptTag' | 'join' | 'acceptRoles'
+/** useGuildProfileCTA's CTATypes. Not done: HAS_APPLICATION and APPLY_TO_JOIN (no join requests here). */
+type ProfileCta = 'goToServer' | 'adoptTag' | 'join' | 'acceptRoles' | 'lurk'
 
 /** transitionToGuild: shows the server in the Servers tab, closing what is over it. */
 export function goToServer(session: Session, guildId: string): void {
@@ -56,7 +55,14 @@ function useProfileCta(
             : undefined
     })
     const validInvite = inviteRoles !== undefined
-    if (!guild) return validInvite ? 'join' : undefined
+    // getGuildProfileCTAType: a lurker is no member. Without an invite, LURK_DISCOVERABLE previews the server; it
+    // asks for DISCOVERABLE, ours for PREVIEW_ENABLED.
+    if (!guild || guild.lurking) {
+        if (validInvite) return 'join'
+        return canPreviewGuild({ features: profile.features ?? undefined })
+            ? 'lurk'
+            : undefined
+    }
     if (invite) {
         const missingRoles = inviteRoles?.some(
             role => !guild.myRoles.includes(role.id),
@@ -66,6 +72,14 @@ function useProfileCta(
     // GuildTagUtils.guildSupportsTags.
     const supportsTags = guild.features?.includes(GuildFeature.GUILD_TAGS)
     return profile.tag && !wearsTag && supportsTags ? 'adoptTag' : 'goToServer'
+}
+
+/** GuildDiscoveryUtils.startLurking: previews the server, then shows it. */
+async function previewServer(session: Session, guildId: string) {
+    hideAllActionSheets()
+    const held = await lurkGuild(session, guildId).catch(() => false)
+    if (held) goToServer(session, guildId)
+    else toast(t('chat.actions.failed'))
 }
 
 /** GuildProfileCTA: the large button under the profile. */
@@ -100,6 +114,10 @@ export function GuildProfileCTA({
         },
         join: { text: t('chat.invite.join'), onPress: join },
         acceptRoles: { text: t('chat.invite.accept'), onPress: join },
+        lurk: {
+            text: t('chat.invite.join'),
+            onPress: () => void previewServer(session, guildId),
+        },
     }[cta]
     return (
         <Button size="lg" variant="active" grow text={text} onPress={onPress} />

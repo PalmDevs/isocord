@@ -45,6 +45,8 @@ export interface Guild {
     ownerId: string
     memberCount: number
     joinedAt: string
+    /** LurkingStore.isLurking: joined as a lurker, to preview the server. Kept until left. */
+    lurking?: boolean
     roles: Record<string, Role>
     /** Role ids of the current user, without @everyone. */
     myRoles: string[]
@@ -174,7 +176,8 @@ export interface RawGuild extends Partial<RawGuildProperties> {
     properties?: RawGuildProperties
     roles?: Role[]
     member_count?: number
-    joined_at?: string
+    /** Null for a server joined as a lurker. */
+    joined_at?: string | null
     version?: number
     data_mode?: DataMode
     partial_updates?: PartialUpdates
@@ -211,6 +214,10 @@ declare module '../core/gateway/events' {
         GUILD_CREATE: RawGuild
         GUILD_UPDATE: RawGuild
         GUILD_DELETE: { id: string; unavailable?: boolean }
+        GUILD_MEMBER_ADD: RawMember & {
+            guild_id: string
+            joined_at?: string | null
+        }
         GUILD_ROLE_CREATE: { guild_id: string; role: Role }
         GUILD_ROLE_UPDATE: { guild_id: string; role: Role }
         GUILD_ROLE_DELETE: {
@@ -315,6 +322,8 @@ export const guildsStore = defineStore(
                     raw.joined_at ??
                     previous?.joinedAt ??
                     new Date().toISOString(),
+                // READY holds no lurked server. GUILD_CREATE sets it (`upsert`).
+                lurking: sync ? undefined : previous?.lurking,
                 roles,
                 myRoles: self?.roles ?? previous?.myRoles ?? [],
                 myMemberFlags: self?.flags ?? previous?.myMemberFlags,
@@ -414,9 +423,12 @@ export const guildsStore = defineStore(
         const applyStart = (guildIds?: string[]) => {
             if (!guildIds) return
             const keep = new Set(guildIds)
+            // Lurked servers stay until previewed again (restoreLurkedGuilds) or refused.
             store.setState(state => ({
                 guilds: Object.fromEntries(
-                    Object.entries(state.guilds).filter(([id]) => keep.has(id)),
+                    Object.entries(state.guilds).filter(
+                        ([id, guild]) => keep.has(id) || guild.lurking,
+                    ),
                 ),
             }))
         }
@@ -449,18 +461,37 @@ export const guildsStore = defineStore(
             applyBatch(ready)
         })
         const upsert = (raw: RawGuild, sync: boolean) => {
-            const guild = parse(
+            const parsed = parse(
                 raw,
                 raw.members,
                 store.getState().guilds[raw.id],
                 sync,
             )
+            // GuildRecord.isGuildLurker: a full GUILD_CREATE without joined_at is a lurked server. READY holds none.
+            const guild =
+                parsed && sync && dataModeOf(raw) === 'full'
+                    ? { ...parsed, lurking: raw.joined_at == null }
+                    : parsed
             if (guild)
                 store.setState(state => ({
                     guilds: { ...state.guilds, [guild.id]: guild },
                 }))
         }
         dispatch.on('GUILD_CREATE', raw => upsert(raw, true))
+        // LurkingStore handleGuildMemberAdd: a lurker who joins becomes a member.
+        dispatch.on('GUILD_MEMBER_ADD', member => {
+            if (!isSelf(member) || !member.joined_at) return
+            const joinedAt = member.joined_at
+            update(member.guild_id, guild => ({
+                ...guild,
+                joinedAt,
+                lurking: false,
+                myRoles: member.roles,
+                myMemberFlags: member.flags,
+                myPending: member.pending,
+                myTimeoutUntil: member.communication_disabled_until,
+            }))
+        })
         dispatch.on('GUILD_UPDATE', raw => upsert(raw, false))
         dispatch.on('GUILD_DELETE', ({ id }) =>
             store.setState(state => {

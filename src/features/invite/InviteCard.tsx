@@ -1,11 +1,14 @@
 import { Image } from 'expo-image'
+import { useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
+import { canPreviewGuild } from '../../core/discord/guild'
 import { inviteBannerUrl } from '../../core/discord/invite'
 import { cdnSize } from '../../design/components/avatars/avatarUrl'
 import { GuildIcon } from '../../design/components/avatars/GuildIcon'
 import { Button } from '../../design/components/buttons/Button'
 import { ErrorText } from '../../design/components/ErrorText'
+import { Checkbox } from '../../design/components/inputs/Checkbox'
 import { Card } from '../../design/components/layout/Card'
 import { Text } from '../../design/components/Text'
 import { t } from '../../i18n'
@@ -21,7 +24,10 @@ const DEFAULT_BANNER_POSITION = { top: '14%', left: '50%' } as const
 /** Wide windows keep the card readable. */
 const MAX_WIDTH = 480
 
-/** InviteDetails, our own layout: the invitation, the server's identity, then the buttons, under the banner. */
+/**
+ * InviteDetails, our own layout: the invitation, the server's identity, then the buttons, under the banner. Ours: a
+ * server that can be previewed offers to join it as a lurker instead.
+ */
 export function InviteCard({
     invite,
     guild,
@@ -37,10 +43,14 @@ export function InviteCard({
     member: boolean
     accepting: boolean
     error: string | undefined
-    onAccept: () => void
+    /** `preview`: the user only wants to preview the server. */
+    onAccept: (preview: boolean) => void
     onDecline: () => void
 }) {
     const { width } = useWindowDimensions()
+    const [previewOnly, setPreviewOnly] = useState(false)
+    const previewable = !member && canPreviewGuild(guild)
+    const preview = previewable && previewOnly
     const banner = inviteBannerUrl(invite, cdnSize(Math.min(width, MAX_WIDTH)))
     const online = invite.approximate_presence_count
     const members = invite.approximate_member_count
@@ -86,6 +96,13 @@ export function InviteCard({
                     </View>
                 </View>
                 {error !== undefined && <ErrorText>{error}</ErrorText>}
+                {previewable && (
+                    <Checkbox
+                        checked={previewOnly}
+                        onToggle={setPreviewOnly}
+                        label={t('invite.previewOnly')}
+                    />
+                )}
                 <View style={styles.buttons}>
                     <Button
                         size="lg"
@@ -93,10 +110,12 @@ export function InviteCard({
                         text={t(
                             member
                                 ? 'chat.invite.goToServer'
-                                : 'invite.acceptInvite',
+                                : preview
+                                  ? 'chat.invite.preview'
+                                  : 'invite.acceptInvite',
                         )}
                         loading={accepting}
-                        onPress={onAccept}
+                        onPress={() => onAccept(preview)}
                     />
                     <Button
                         size="lg"

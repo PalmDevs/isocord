@@ -55,3 +55,41 @@ test('a resolving invite draws nothing', () => {
         inviteEmbedRows(message, parseMarkdown(message.content ?? ''), sources),
     ).toBeUndefined()
 })
+
+const profileOf = (features: string[], held?: { lurking?: boolean }) => {
+    const sources = {
+        invite: () => ({
+            state: 'resolved',
+            invite: {
+                code: 'abc',
+                guild: { id: '1', name: 'Server', features },
+                channel: { id: '2', type: 0 },
+            },
+        }),
+        request() {},
+        guild: () => held && { id: '1', myRoles: [], lurking: held.lurking },
+        name: () => '',
+        userId: 'me',
+        premium: () => false,
+    } as unknown as InviteEmbedSources
+    const message = {
+        content: 'https://discord.gg/abc',
+        author: { id: 'other' },
+    } as Message
+    return inviteEmbedRows(
+        message,
+        parseMarkdown(message.content ?? ''),
+        sources,
+    )?.[0]?.profile
+}
+
+test('a server that can be previewed offers to, until the user joins', () => {
+    expect(profileOf([])?.previewUrl).toBeUndefined()
+    expect(profileOf(['PREVIEW_ENABLED'])?.previewUrl).toEndWith(
+        'invite-preview/abc',
+    )
+    expect(
+        profileOf(['PREVIEW_ENABLED'], { lurking: true })?.previewUrl,
+    ).toEndWith('invite-preview/abc')
+    expect(profileOf(['PREVIEW_ENABLED'], {})?.previewUrl).toBeUndefined()
+})

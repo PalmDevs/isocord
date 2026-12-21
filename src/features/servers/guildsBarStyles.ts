@@ -40,6 +40,14 @@ export const styles = StyleSheet.create(theme => {
             backgroundColor:
                 theme.colors.MOBILE_GUILDBAR_ICON_BACKGROUND_DEFAULT,
         },
+        // GuildsBarSeparator: 1 tall, as wide as an icon, 12 from each side.
+        separator: {
+            height: 1,
+            width: size,
+            marginVertical: margin,
+            marginHorizontal: 12,
+            backgroundColor: theme.colors.BORDER_SUBTLE,
+        },
         hidden: { opacity: 0 },
         preview: { position: 'absolute', top: 0, left: 0 },
         // A row's own part of its slot, clipped while picked up as it closes.

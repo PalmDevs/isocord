@@ -287,6 +287,10 @@ data class InviteProfile(
   val button: String = "",
   /** Reported when the button is tapped. */
   val url: String = "",
+  /** The secondary button under it ("Preview Server"), for a server that can be previewed. */
+  val preview: String? = null,
+  /** Reported when the preview button is tapped. */
+  val previewUrl: String = "",
   /** Reported when the rest of the card is tapped. */
   val profileUrl: String = "",
 )

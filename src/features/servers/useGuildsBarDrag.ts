@@ -61,6 +61,8 @@ export function useGuildsBarDrag({
     const scroll = useScrollOffset(scrollRef)
     /** The bar's height, the finger and where the drag started (bar coordinates), and the preview's top. */
     const viewport = useSharedValue(0)
+    /** Where the draggable rows start in the scrolled content, under the previewed servers. */
+    const rowsTop = useSharedValue(0)
     const finger = useSharedValue(0)
     const start = useSharedValue(0)
     const previewY = useSharedValue(0)
@@ -159,7 +161,9 @@ export function useGuildsBarDrag({
         const state = useDrag.getState()
         if (!state || state.dropping) return
         const at =
-            dropTop(state.rows, state.from, state.over, full) - scroll.get()
+            dropTop(state.rows, state.from, state.over, full) +
+            rowsTop.get() -
+            scroll.get()
         if (combines(state.over)) changedAt.current = Date.now()
         useDrag.setState({ ...state, dropping: true }, true)
         dropAt.set(at)
@@ -195,7 +199,7 @@ export function useGuildsBarDrag({
                 (timeSincePreviousFrame / 1000) * PUSH_SCROLL_SPEED * push,
         )
         scrollTo(scrollRef, 0, offset, false)
-        scheduleOnRN(move, y + offset)
+        scheduleOnRN(move, y + offset - rowsTop.get())
     }, false)
 
     const pan = usePanGesture({
@@ -203,7 +207,7 @@ export function useGuildsBarDrag({
         onActivate: event => {
             'worklet'
             dropAt.set(null)
-            const y = event.y - scroll.get()
+            const y = event.y + rowsTop.get() - scroll.get()
             start.set(y)
             finger.set(y)
             previewY.set(y - (event.y % full))
@@ -213,7 +217,7 @@ export function useGuildsBarDrag({
         onUpdate: event => {
             'worklet'
             if (!active.get()) return
-            const y = event.y - scroll.get()
+            const y = event.y + rowsTop.get() - scroll.get()
             previewY.set(previewY.get() + (y - finger.get()))
             finger.set(y)
             scheduleOnRN(move, event.y)
@@ -225,5 +229,5 @@ export function useGuildsBarDrag({
             scheduleOnRN(end)
         },
     })
-    return { scrollRef, pan, previewY, viewport }
+    return { scrollRef, pan, previewY, viewport, rowsTop }
 }

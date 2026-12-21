@@ -51,6 +51,21 @@ describe('computePermissions', () => {
         )
     })
 
+    test('a lurker or pending member only reads', () => {
+        const all = VIEW | SEND | Permission.READ_MESSAGE_HISTORY
+        const read = VIEW | Permission.READ_MESSAGE_HISTORY
+        expect(
+            computePermissions({ ...guild(all), lurking: true }, undefined, ME),
+        ).toBe(read)
+        expect(
+            computePermissions(
+                { ...guild(all), myPending: true },
+                undefined,
+                ME,
+            ),
+        ).toBe(read)
+    })
+
     test('owner and administrator hold every bit', () => {
         expect(computePermissions(guild(0n), undefined, 'owner')).toBe(~0n)
         const admin = guild(0n, ['a'], {

@@ -37,7 +37,7 @@ function SelectionBar({ selected }: { selected: boolean }) {
     return <Animated.View style={[styles.pill, style]} />
 }
 
-function GuildItem({
+export function GuildItem({
     guildId,
     hidden = false,
     ring = 'BACKGROUND_BASE_LOWEST',

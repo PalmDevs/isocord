@@ -1,4 +1,5 @@
 import { Endpoint } from '../core/api/paths'
+import { ApiError } from '../core/api/rest'
 import { DEFAULT_GUILD_TEMPLATE } from '../core/discord/guild'
 import { logger } from '../core/log'
 import { guildsStore } from './guilds'
@@ -66,14 +67,81 @@ export function waitForGuild(
     })
 }
 
-/** Leaves a server (`DELETE /users/@me/guilds/{id}`). The gateway's GUILD_DELETE removes it from the store. */
+/** What `PUT /guilds/{id}/members/@me` returns. */
+interface JoinedGuild {
+    /** The user must pass the server's membership screening. */
+    show_verification_form?: boolean
+}
+
+/**
+ * GuildActionCreators.joinGuild (an account write): joins a server, or with `lurker` only previews it. The
+ * gateway's GUILD_CREATE or GUILD_MEMBER_ADD brings the result to the store.
+ */
+export function joinGuild(
+    session: Session,
+    guildId: string,
+    lurker = false,
+): Promise<JoinedGuild> {
+    return session.rest.put<JoinedGuild>(Endpoint.myGuildMember(guildId), {
+        query: {
+            lurker,
+            session_id: lurker
+                ? (session.gateway.currentSessionId ?? undefined)
+                : undefined,
+        },
+        body: {},
+    })
+}
+
+/** lurkGuildFromRoute: previews a server, and resolves once it is held. False when it never came. */
+export async function lurkGuild(
+    session: Session,
+    guildId: string,
+): Promise<boolean> {
+    if (session.get(guildsStore).getState().guilds[guildId]) return true
+    const joined = await joinGuild(session, guildId, true)
+    // A server with membership screening sends nothing until its rules are accepted.
+    return joined.show_verification_form !== true
+        ? waitForGuild(session, guildId)
+        : false
+}
+
+/**
+ * Ours: a preview ends with its gateway session, and the reference lets it go. Previews again each held server READY
+ * left out (`memberIds` are READY's), so it stays until left. One the server refuses is dropped.
+ */
+export function restoreLurkedGuilds(
+    session: Session,
+    memberIds: readonly string[],
+): void {
+    const members = new Set(memberIds)
+    const { guilds } = session.get(guildsStore).getState()
+    for (const guild of Object.values(guilds)) {
+        if (!guild.lurking || members.has(guild.id)) continue
+        joinGuild(session, guild.id, true).catch(error => {
+            log.warn('Could not preview a server again', error)
+            // No answer (no network) keeps it for the next READY.
+            if (error instanceof ApiError)
+                session.gateway.dispatch.emit('GUILD_DELETE', { id: guild.id })
+        })
+    }
+}
+
+/**
+ * Leaves a server (`DELETE /users/@me/guilds/{id}`), or stops previewing it (LurkerActionCreators.stopLurking). The
+ * gateway's GUILD_DELETE removes a left server from the store.
+ */
 export async function leaveGuild(
     session: Session,
     guildId: string,
 ): Promise<void> {
+    const lurking =
+        session.get(guildsStore).getState().guilds[guildId]?.lurking === true
     await session.rest.delete(Endpoint.myGuild(guildId), {
-        body: { lurking: false },
+        body: { lurking },
     })
+    // A stopped preview may get no GUILD_DELETE; without one it would be previewed again at the next READY.
+    if (lurking) session.gateway.dispatch.emit('GUILD_DELETE', { id: guildId })
 }
 
 /** Adopts or clears a server tag (`PUT /users/@me/clan`). */

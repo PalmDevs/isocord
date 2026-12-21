@@ -32,7 +32,14 @@ export const GuildFeature = {
     NON_COMMUNITY_RAID_ALERTS: 'NON_COMMUNITY_RAID_ALERTS',
     /** Only administrators may prune members (canPruneGuildMembers). */
     PRUNE_REQUIRES_ADMIN: 'PRUNE_REQUIRES_ADMIN',
+    /** Anyone may look at the server before joining it (lurking). */
+    PREVIEW_ENABLED: 'PREVIEW_ENABLED',
 } as const
+
+/** Whether a server can be joined as a lurker, to preview it. */
+export const canPreviewGuild = (guild: {
+    features?: readonly string[]
+}): boolean => guild.features?.includes(GuildFeature.PREVIEW_ENABLED) === true
 
 /** shouldShowMembershipVerificationGate: the user has yet to pass the server's verification gate. */
 export const hasVerificationGate = (guild: {

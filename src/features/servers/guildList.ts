@@ -12,7 +12,10 @@ export type GuildListItem =
           guildIds: string[]
       }
 
-/** The server list in the user's order. Servers missing from the synced order (just joined) come first. */
+/**
+ * The server list in the user's order. Servers missing from the synced order (just joined) come first. Previewed
+ * servers are left out: the bar shows them apart, above the rest.
+ */
 export function buildGuildList(
     folders: GuildFolder[],
     guilds: Record<string, Guild>,
@@ -39,7 +42,7 @@ export function buildGuildList(
         }
     }
     const unplaced = Object.values(guilds)
-        .filter(guild => !placed.has(guild.id))
+        .filter(guild => !placed.has(guild.id) && !guild.lurking)
         .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt))
         .map(
             (guild): GuildListItem => ({

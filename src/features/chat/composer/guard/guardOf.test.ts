@@ -126,6 +126,27 @@ describe('read-only channels', () => {
         expect(guard({ canSend: false, guild: undefined })).toBeUndefined())
 })
 
+describe('lurking', () => {
+    test('a previewed server asks to join, before any other guard', () =>
+        expect(
+            guard({
+                guild: guild({ lurking: true, myPending: true }),
+                canSend: false,
+            }),
+        ).toEqual({ kind: 'lurking', announcement: false }))
+    test('an announcement channel offers to follow it too', () =>
+        expect(
+            guard({
+                channel: {
+                    id: 'a',
+                    type: ChannelType.GUILD_ANNOUNCEMENT,
+                    guild_id: 'g',
+                },
+                guild: guild({ lurking: true }),
+            }),
+        ).toEqual({ kind: 'lurking', announcement: true }))
+})
+
 describe('members', () => {
     test('a timeout, in threads too, until it ends', () => {
         const timedOut = guild({ myTimeoutUntil: at(MINUTE) })

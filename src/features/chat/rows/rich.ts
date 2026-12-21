@@ -158,7 +158,11 @@ export function richParts(
     }
     const components = componentRows(m.components, {
         ...componentContext,
-        interactive: interactions !== undefined && !message.state,
+        // useShouldDisableInteractiveComponents: a lurker can't use them.
+        interactive:
+            interactions !== undefined &&
+            !message.state &&
+            !helpers.chatGuild?.lurking,
         interaction: interactions?.byMessage[message.id],
         selections: interactions?.selections[message.id],
     })

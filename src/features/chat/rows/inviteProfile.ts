@@ -1,4 +1,5 @@
 import { guildBannerUrl, guildIconUrl } from '../../../core/discord/cdn'
+import { canPreviewGuild } from '../../../core/discord/guild'
 import {
     guildBadgeCategory,
     isPremiumGuild,
@@ -149,7 +150,7 @@ function buttonOf(invite: Invite, member: Guild | undefined): string {
     return t(missingRoles ? 'chat.invite.accept' : 'chat.invite.goToServer')
 }
 
-/** createGuildProfileInvite: the card of an invite to a server, from its profile. */
+/** createGuildProfileInvite: the card of an invite to a server, from its profile. `member` is undefined for a lurker. */
 export function inviteProfileRow(
     code: string,
     invite: Invite & { guild: NonNullable<Invite['guild']> },
@@ -161,6 +162,8 @@ export function inviteProfileRow(
         (memberCount != null && memberCount >= MIN_MEMBERS_SHOWN) ||
         (onlineCount != null && onlineCount > 0)
     const roles = [...(invite.roles ?? [])].sort(byPosition)
+    // Ours: the reference's invite card has no way to preview the server.
+    const preview = !member && canPreviewGuild(invite.guild)
     return {
         title: profile.name,
         thumbnailUrl: profile.icon
@@ -201,6 +204,8 @@ export function inviteProfileRow(
             roles.length > 0 ? t('chat.invite.rolesGranted') : undefined,
         roles: roles.length > 0 ? roles.map(roleRow) : undefined,
         button: buttonOf(invite, member),
+        preview: preview ? t('chat.invite.preview') : undefined,
+        previewUrl: preview ? chatLink.invitePreview(code) : undefined,
         url: chatLink.inviteEmbed(code),
         profileUrl: chatLink.inviteProfile(code),
     }

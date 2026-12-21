@@ -42,6 +42,7 @@ const jsKind = {
     welcome: 'welcome',
     inviteEmbed: 'invite-embed',
     inviteProfile: 'invite-profile',
+    invitePreview: 'invite-preview',
     executedCommand: 'executed-command',
 } as const
 
@@ -144,6 +145,8 @@ export type ChatLink =
     | { kind: 'inviteEmbed'; code: string }
     /** An invite card's body: the server's profile sheet (handleTapInviteEmbed). */
     | { kind: 'inviteProfile'; code: string }
+    /** An invite card's Preview Server button: lurks the server. */
+    | { kind: 'invitePreview'; code: string }
     /** A button or select of a message, by its component id (handleTapButtonActionComponent, handleTapSelectActionComponent). */
     | {
           kind: 'component'
@@ -166,6 +169,8 @@ export type ChatLink =
     /** Channel mentions, message links, reply previews and forward footers. */
     | {
           kind: 'channel'
+          /** Absent outside a server. */
+          guildId?: string
           channelId: string
           messageId?: string
           accountId?: string
@@ -286,6 +291,9 @@ export const chatLink = {
     /** An invite card's body, by its invite code. */
     inviteProfile: (code: string) =>
         `${linkScheme}${jsKind.inviteProfile}/${code}`,
+    /** An invite card's Preview Server button, by its invite code. */
+    invitePreview: (code: string) =>
+        `${linkScheme}${jsKind.invitePreview}/${code}`,
     /** A message's button or select, by its component id (`childPath`). */
     component: (messageId: string, componentId: string) =>
         `${linkScheme}${jsKind.component}/${messageId}/${encodeURIComponent(componentId)}`,
@@ -364,6 +372,10 @@ function mediaOf(
     }
 }
 
+/** A link's server part, undefined for `@me` (outside a server). */
+const guildOf = (part: string | undefined) =>
+    part && part !== dmGuild ? part : undefined
+
 /**
  * Decodes a tapped link. Web links come back as `web`; an in-app link that is malformed or has no action yet is
  * undefined.
@@ -374,6 +386,7 @@ export function parseChatLink(url: string): ChatLink | undefined {
         if (channel?.channelId)
             return {
                 kind: 'channel',
+                guildId: guildOf(channel.guildId),
                 channelId: channel.channelId,
                 messageId: channel.messageId,
             }
@@ -410,6 +423,7 @@ export function parseChatLink(url: string): ChatLink | undefined {
             return second
                 ? {
                       kind: 'channel',
+                      guildId: guildOf(first),
                       channelId: second,
                       messageId: third,
                       accountId: queryParam(query, accountParam),
@@ -417,7 +431,12 @@ export function parseChatLink(url: string): ChatLink | undefined {
                 : undefined
         case jsKind.forward:
             return second && third
-                ? { kind: 'channel', channelId: second, messageId: third }
+                ? {
+                      kind: 'channel',
+                      guildId: guildOf(first),
+                      channelId: second,
+                      messageId: third,
+                  }
                 : undefined
         case jsKind.emoji: {
             const emoji = emojiOf(parts)
@@ -545,6 +564,8 @@ export function parseChatLink(url: string): ChatLink | undefined {
             return first ? { kind: 'inviteEmbed', code: first } : undefined
         case jsKind.inviteProfile:
             return first ? { kind: 'inviteProfile', code: first } : undefined
+        case jsKind.invitePreview:
+            return first ? { kind: 'invitePreview', code: first } : undefined
         case jsKind.component:
             // <messageId>/<component id>
             return first && second

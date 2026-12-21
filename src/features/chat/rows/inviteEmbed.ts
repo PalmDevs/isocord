@@ -178,6 +178,7 @@ function inviteEmbedRow(
                 : erroredRow(entry, own, sources)
     }
     const { invite } = entry
+    const held = invite?.guild && sources.guild(invite.guild.id)
     // Group DM and friend invites have no card yet. Every server invite gets the profile card (the reference falls back
     // to the older GuildInvite card for hubs and voice, stage and thread channels).
     return invite?.guild
@@ -185,7 +186,8 @@ function inviteEmbedRow(
               profile: inviteProfileRow(
                   code,
                   { ...invite, guild: invite.guild },
-                  sources.guild(invite.guild.id),
+                  // A lurker is not a member: the card still offers to join.
+                  held && !held.lurking ? held : undefined,
               ),
           }
         : undefined

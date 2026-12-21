@@ -4,6 +4,7 @@ import { t } from '../../../i18n'
 import { findMessage, messagesStore } from '../../../stores/messages/messages'
 import { toast } from '../composer/toast'
 import { PollLinkAction } from '../links/chatLink'
+import { joinPreviewedGuild, lurkedGuildId } from '../links/inviteActions'
 import { openPollVoters } from './PollVotersSheet'
 import { getPollState, updatePollState } from './pollState'
 import { isPollExpired } from './pollTime'
@@ -104,6 +105,58 @@ async function sendVote(session: Session, message: Message, answers: number[]) {
     }))
 }
 
+/** PollsActionCreators.showLurkingAlert: polls need a member, and the alert offers to join. */
+function showLurkingAlert(
+    session: Session,
+    guildId: string,
+    title: string,
+    body: string,
+) {
+    showConfirmModal({
+        key: 'poll-lurking',
+        title,
+        content: body,
+        confirmText: t('chat.poll.lurking.join'),
+        cancelText: t('chat.poll.lurking.notReady'),
+        variant: 'primary',
+        onConfirm: () => void joinPreviewedGuild(session, guildId),
+    })
+}
+
+/** The lurker's alert for a poll action, undefined for the ones a lurker may use. */
+function lurkingAlert(
+    session: Session,
+    message: Message,
+    action: PollLinkAction,
+): { title: string; body: string } | undefined {
+    switch (action) {
+        case PollLinkAction.submit:
+            return {
+                title: t('chat.poll.lurking.vote'),
+                body: t('chat.poll.lurking.join.body'),
+            }
+        case PollLinkAction.remove:
+            return {
+                title: t('chat.poll.lurking.remove'),
+                body: t('chat.poll.lurking.rejoin.body'),
+            }
+        case PollLinkAction.voters:
+            return {
+                title: t('chat.poll.lurking.votes'),
+                body: t('chat.poll.lurking.join.body'),
+            }
+        case PollLinkAction.answer:
+            return tapOpensVoters(session, message)
+                ? {
+                      title: t('chat.poll.lurking.votes'),
+                      body: t('chat.poll.lurking.join.body'),
+                  }
+                : undefined
+        default:
+            return undefined
+    }
+}
+
 /** handlePollActionTapped and handlePollAnswerTapped: a poll's answer or action button. */
 export function handlePollLink(
     session: Session,
@@ -118,6 +171,12 @@ export function handlePollLink(
         messageId,
     )
     if (!message?.poll) return
+    const lurked = lurkedGuildId(session, channelId)
+    const alert = lurked && lurkingAlert(session, message, action)
+    if (lurked && alert) {
+        showLurkingAlert(session, lurked, alert.title, alert.body)
+        return
+    }
     switch (action) {
         case PollLinkAction.answer:
             if (answerId !== undefined) tapAnswer(session, message, answerId)

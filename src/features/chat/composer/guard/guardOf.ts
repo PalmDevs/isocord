@@ -22,6 +22,8 @@ export type Guard =
               | 'followAnnouncement'
       }
     | { kind: 'blocked'; userId: string }
+    /** ChatInputGuardLurking: a previewed server. `announcement`: Follow comes first, Join after it. */
+    | { kind: 'lurking'; announcement: boolean }
     | { kind: 'timedOut'; deadline: number }
     /** `tag`: the server tag is at fault, not the per-server profile. */
     | { kind: 'quarantined'; tag: boolean }
@@ -56,6 +58,11 @@ function guildGuard(
     flags: number,
 ): Guard | undefined {
     if (!guild || !me) return undefined
+    if (guild.lurking)
+        return {
+            kind: 'lurking',
+            announcement: channel.type === ChannelType.GUILD_ANNOUNCEMENT,
+        }
     if (hasVerificationGate(guild)) return { kind: 'pendingMember' }
     const deadline = timeoutEnd(guild, now)
     if (deadline !== undefined) return { kind: 'timedOut', deadline }
@@ -82,7 +89,7 @@ function guildGuard(
 
 /**
  * ChatInputGuardWrapper: what stands in for the chat input, in its order. Left out, as their features are missing:
- * message requests, lurking, lobbies, quarantined accounts, verification roles.
+ * message requests, lobbies, quarantined accounts, verification roles, lurking from a hub or a game profile.
  */
 export function guardOf(input: GuardInput): Guard | undefined {
     const { channel, recipient, recipientBlocked, guild } = input

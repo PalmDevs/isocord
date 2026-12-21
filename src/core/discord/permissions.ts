@@ -21,6 +21,9 @@ interface Guild {
     roles: Record<string, { permissions: string }>
     /** Role ids of the user, without @everyone. */
     myRoles: string[]
+    /** The user is lurking, or has yet to pass membership screening. */
+    lurking?: boolean
+    myPending?: boolean
 }
 
 /** The channel fields permissions come from. The `channelsStore` channel has them. */
@@ -108,6 +111,10 @@ export const INCIDENT_MODERATOR_PERMISSIONS =
 
 const ALL = ~0n
 
+/** PermissionUtils' default lurkerPermissionsMask: a lurker or a pending member only reads. */
+const LURKER_PERMISSIONS =
+    Permission.VIEW_CHANNEL | Permission.READ_MESSAGE_HISTORY
+
 /** Cache key for a call without a channel. */
 const NO_CHANNEL = {}
 
@@ -135,7 +142,19 @@ export function computePermissions(
     return permissions
 }
 
+/** computePermissionsForMember: a lurker's or pending member's bits are masked to reading. */
 function compute(
+    guild: Guild,
+    channel: Channel | undefined,
+    userId: string,
+): bigint {
+    const permissions = memberPermissions(guild, channel, userId)
+    return guild.lurking || guild.myPending
+        ? permissions & LURKER_PERMISSIONS
+        : permissions
+}
+
+function memberPermissions(
     guild: Guild,
     channel: Channel | undefined,
     userId: string,

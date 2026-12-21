@@ -430,6 +430,10 @@ export interface InviteProfileRow {
     roles?: InviteRoleRow[]
     /** "Join", "Go to Server" or "Accept". */
     button: string
+    /** "Preview Server", under the button, for a server that can be previewed and that the user is not in. */
+    preview?: string
+    /** Reported when the preview button is tapped (`isocord://invite-preview/<code>`). */
+    previewUrl?: string
     /** Reported when the button is tapped (`isocord://invite-embed/<code>`). */
     url: string
     /** Reported when the rest of the card is tapped (`isocord://invite-profile/<code>`). */

@@ -73,6 +73,7 @@ private const val BODY_FADE_ALPHA = 0.9f
 /** DCDButton as the card sets it up: 8dp padding, a 20dp corner radius. */
 private val BUTTON_SHAPE = RoundedCornerShape(20.dp)
 private val BUTTON_PADDING = 8.dp
+private val PREVIEW_GAP = 8.dp
 
 /** GuildProfileInviteRoleView: 6dp padding, 8dp corners, a 12dp dot, a 16dp icon, 12sp name. */
 private val ROLE_SHAPE = RoundedCornerShape(8.dp)
@@ -107,6 +108,7 @@ fun InviteProfileCard(profile: InviteProfile, modifier: Modifier = Modifier) {
       profile.body?.takeIf { it.isNotEmpty() }?.let { Body(it, profile.overflow) }
       if (profile.roles.isNotEmpty()) Roles(profile)
       AcceptButton(profile)
+      profile.preview?.let { PreviewButton(it, profile.previewUrl) }
     }
   }
 }
@@ -313,24 +315,44 @@ private fun RolePill(role: InviteRole) {
 @Composable
 private fun AcceptButton(profile: InviteProfile) {
   val theme = LocalChatTheme.current
+  // The preview button under it takes the bottom margin.
+  val margin = if (profile.preview != null) Modifier.padding(start = SIDE, end = SIDE, top = SIDE) else Modifier.padding(SIDE)
+  CardButton(profile.button, profile.url, theme.controlConnected, theme.inviteButtonText, margin)
+}
+
+/** Ours: the secondary button that previews the server, 8dp under the accept button. */
+@Composable
+private fun PreviewButton(text: String, url: String) {
+  val theme = LocalChatTheme.current
+  CardButton(
+    text,
+    url,
+    theme.controlSecondary,
+    theme.controlSecondaryText,
+    Modifier.padding(start = SIDE, end = SIDE, top = PREVIEW_GAP, bottom = SIDE),
+  )
+}
+
+/** A rounded full-width button that reports [url] when tapped. */
+@Composable
+private fun CardButton(text: String, url: String, background: Color, textColor: Color, margin: Modifier) {
   val fonts = LocalChatFonts.current
   val actions = LocalChatActions.current
   Box(
     contentAlignment = Alignment.Center,
-    modifier = Modifier
-      .padding(SIDE)
+    modifier = margin
       .fillMaxWidth()
       .clip(BUTTON_SHAPE)
-      .background(theme.controlConnected)
-      .chatPress(onClick = { actions.onLinkPress(profile.url) })
+      .background(background)
+      .chatPress(onClick = { actions.onLinkPress(url) })
       .padding(BUTTON_PADDING),
   ) {
     BasicText(
-      profile.button,
+      text,
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
       style = TextStyle(
-        color = theme.inviteButtonText,
+        color = textColor,
         fontFamily = fonts.sans,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,

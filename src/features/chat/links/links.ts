@@ -11,6 +11,7 @@ import {
     joinThread,
     leaveThread,
 } from '../../../stores/channels/threadMemberActions'
+import { lurkGuild } from '../../../stores/guildActions'
 import { guildsStore } from '../../../stores/guilds'
 import {
     findMessage,
@@ -37,7 +38,12 @@ import { showReactionsSheet } from '../sheets/reactionsSheet'
 import { openRoleMembers } from '../sheets/roleMembersSheet'
 import { chatLink, PostLinkAction, parseChatLink } from './chatLink'
 import { handleDmLink } from './dmActions'
-import { openInviteProfile, tapInviteEmbed } from './inviteActions'
+import {
+    lurkedGuildId,
+    openInviteProfile,
+    previewInvite,
+    tapInviteEmbed,
+} from './inviteActions'
 import { openMaskedLink } from './maskedLink'
 import {
     closePanels,
@@ -113,7 +119,8 @@ export function handleChatLink(url: string, context: LinkContext): void {
 
     switch (link.kind) {
         case 'react':
-            if (channelId)
+            // parseReactionPermissions: a lurker's reactions are read only.
+            if (channelId && !lurkedGuildId(session, channelId))
                 toggleReactionByKey(
                     session,
                     channelId,
@@ -161,6 +168,16 @@ export function handleChatLink(url: string, context: LinkContext): void {
                         chatLink.channel(target.guildId, target.channelId),
                         context,
                     )
+            })
+            return
+        case 'invitePreview':
+            void previewInvite(session, link.code).then(target => {
+                if (target)
+                    handleChatLink(
+                        chatLink.channel(target.guildId, target.channelId),
+                        context,
+                    )
+                else toast(t('chat.actions.failed'))
             })
             return
         case 'inviteProfile':
@@ -334,6 +351,21 @@ const messageOf = (
             )
           : undefined
 
+/** startLurking from a link (handleMessagesTapChannel, handleForwardBreadcrumb): false when it can't be previewed. */
+async function lurkLinkedGuild(
+    session: Session,
+    guildId: string | undefined,
+): Promise<boolean> {
+    if (!guildId || session.get(guildsStore).getState().guilds[guildId])
+        return false
+    try {
+        return await lurkGuild(session, guildId)
+    } catch (error) {
+        log.debug(`Could not preview a linked server: ${error}`)
+        return false
+    }
+}
+
 /**
  * Opens a channel from a mention, message link, reply preview or forward footer.
  * The reference pushes another channel screen (navigationReplace: false, navigateToChannel) that swipes back.
@@ -350,10 +382,13 @@ async function openLinkedChannel(
     }: LinkContext,
 ): Promise<void> {
     const { channelId: target, messageId } = link
-    // An active or archived thread the client does not hold yet is held first, as the Threads tab does.
-    if (!(await holdLinkedChannel(session, target))) {
-        // Another server's channel we are not in, or one we cannot see. The reference lurks the server; here the
-        // channel cannot be shown.
+    // An active or archived thread the client does not hold yet is held first, as the Threads tab does. A server the
+    // user is not in is previewed first (startLurking), when it allows that.
+    const held =
+        (await holdLinkedChannel(session, target)) ||
+        ((await lurkLinkedGuild(session, link.guildId)) &&
+            (await holdLinkedChannel(session, target)))
+    if (!held) {
         toast(t('chat.mention.noAccess'), 'no-access')
         return
     }

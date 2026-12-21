@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { VerificationCriteria } from '../../../../core/discord/guildVerification'
@@ -21,6 +22,7 @@ import { guildsStore } from '../../../../stores/guilds'
 import { unblockUser } from '../../../../stores/relationships'
 import { openFollowChannel } from '../../../channelFollowing'
 import { hasPendingRules } from '../../../onboarding/steps'
+import { joinPreviewedGuild } from '../../links/inviteActions'
 import {
     closePanels,
     openChannel,
@@ -74,23 +76,58 @@ function ActionGuard({
     )
 }
 
-/** ChatInputGuard's `button-action`: a centred message over a button. */
+interface GuardButton {
+    text: string
+    onPress: () => void
+    loading?: boolean
+}
+
+/** ChatInputGuard's `button-action`: a centred message over a button, or two side by side (TwinButtons). */
 function ButtonGuard({
     message,
     button,
     onPress,
+    loading,
+    secondary,
 }: {
     message: string
     button: string
     onPress: () => void
+    loading?: boolean
+    secondary?: GuardButton
 }) {
+    const primary = (
+        <Button
+            size="sm"
+            grow
+            text={button}
+            loading={loading}
+            onPress={onPress}
+        />
+    )
     return (
         <View style={styles.card}>
             <Text variant="body-sm/semibold" style={styles.message}>
                 {message}
             </Text>
             <ButtonGroup>
-                <Button size="sm" grow text={button} onPress={onPress} />
+                {secondary ? (
+                    <View style={styles.twin}>
+                        <View style={styles.twinButton}>{primary}</View>
+                        <View style={styles.twinButton}>
+                            <Button
+                                size="sm"
+                                grow
+                                variant="secondary"
+                                text={secondary.text}
+                                loading={secondary.loading}
+                                onPress={secondary.onPress}
+                            />
+                        </View>
+                    </View>
+                ) : (
+                    primary
+                )}
             </ButtonGroup>
         </View>
     )
@@ -159,6 +196,48 @@ function PendingMemberGuard({ channelId }: { channelId: string }) {
     )
 }
 
+/** ChatInputGuardLurking: joins the previewed server. An announcement channel offers to follow it first. */
+function LurkingGuard({
+    channelId,
+    announcement,
+}: {
+    channelId: string
+    announcement: boolean
+}) {
+    const session = useSession()
+    const guildId = useSessionStore(
+        channelsStore,
+        state => state.channels[channelId]?.guild_id ?? '',
+    )
+    const [joining, setJoining] = useState(false)
+    // The gateway's GUILD_CREATE then lifts the guard.
+    const join = () => {
+        setJoining(true)
+        void joinPreviewedGuild(session, guildId).finally(() =>
+            setJoining(false),
+        )
+    }
+    return announcement ? (
+        <ButtonGuard
+            message={t('followChannel.guard')}
+            button={t('followChannel.follow')}
+            onPress={() => openFollowChannel(channelId)}
+            secondary={{
+                text: t('composer.guard.join'),
+                onPress: join,
+                loading: joining,
+            }}
+        />
+    ) : (
+        <ButtonGuard
+            message={t('composer.guard.lurking')}
+            button={t('composer.guard.joinServer')}
+            loading={joining}
+            onPress={join}
+        />
+    )
+}
+
 function BlockedGuard({ userId }: { userId: string }) {
     const session = useSession()
     return (
@@ -196,6 +275,13 @@ export function ChatInputGuard({
             )
         case 'blocked':
             return <BlockedGuard userId={guard.userId} />
+        case 'lurking':
+            return (
+                <LurkingGuard
+                    channelId={channelId}
+                    announcement={guard.announcement}
+                />
+            )
         case 'timedOut':
             return (
                 <ActionGuard
@@ -284,4 +370,6 @@ const styles = StyleSheet.create(theme => ({
         backgroundColor: theme.colors.BACKGROUND_SURFACE_HIGH,
     },
     message: { textAlign: 'center' },
+    twin: { flexDirection: 'row', gap: theme.space.PX_12 },
+    twinButton: { flex: 1 },
 }))
