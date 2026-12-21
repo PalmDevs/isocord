@@ -75,7 +75,7 @@ export function DMHeader({
                 <View style={styles.label}>
                     <View style={styles.nameRow}>
                         <Text
-                            variant="heading-sm/semibold"
+                            variant="heading-md/semibold"
                             color="MOBILE_TEXT_HEADING_PRIMARY"
                             lineClamp={1}
                             style={styles.name}

@@ -633,7 +633,7 @@ export function BottomSheetTitleHeader({
                 {typeof title === 'string' ? (
                     <Text
                         accessibilityRole="header"
-                        variant="heading-sm/semibold"
+                        variant="heading-md/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                         lineClamp={2}
                         style={styles.centered}
@@ -689,7 +689,7 @@ export function ActionSheetIconHeader({
             <View style={styles.iconHeaderTitles}>
                 <Text
                     accessibilityRole="header"
-                    variant="heading-sm/semibold"
+                    variant="heading-md/semibold"
                     color="MOBILE_TEXT_HEADING_PRIMARY"
                     lineClamp={2}
                 >

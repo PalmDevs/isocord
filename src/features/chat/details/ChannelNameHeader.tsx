@@ -88,7 +88,7 @@ export function ChannelNameHeader({
                 </View>
                 <View style={styles.data}>
                     <Text
-                        variant="heading-sm/semibold"
+                        variant="heading-md/semibold"
                         color="MOBILE_TEXT_HEADING_PRIMARY"
                         lineClamp={1}
                     >
@@ -182,7 +182,7 @@ export function ChannelNameHeader({
             </View>
             <View style={styles.data}>
                 <Text
-                    variant="heading-sm/semibold"
+                    variant="heading-md/semibold"
                     color="MOBILE_TEXT_HEADING_PRIMARY"
                     lineClamp={1}
                 >
