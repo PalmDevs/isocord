@@ -53,6 +53,7 @@ import { guildWelcomeRow } from './guildWelcome'
 import { isPendingCommand } from './interaction'
 import { inviteEmbedRows } from './inviteEmbed'
 import {
+    childNodes,
     isJumbo,
     LINK_TYPES,
     parseEmbedTitle,
@@ -190,14 +191,12 @@ export function parse(message: Message): MarkdownNode[] {
     return nodes
 }
 
-const children = (node: MarkdownNode): MarkdownNode[] =>
-    Array.isArray(node.content) ? node.content : []
 const findNode = (
     nodes: MarkdownNode[],
     test: (node: MarkdownNode) => boolean,
-): boolean => nodes.some(node => test(node) || findNode(children(node), test))
+): boolean => nodes.some(node => test(node) || findNode(childNodes(node), test))
 const hasLink = (node: MarkdownNode) =>
-    findNode(children(node), child => LINK_TYPES.has(child.type))
+    findNode(childNodes(node), child => LINK_TYPES.has(child.type))
 
 /** checkSpoilerEmbeds: a link written inside a spoiler hides the media it embeds. */
 export const hasSpoilerLink = (nodes: MarkdownNode[]) =>

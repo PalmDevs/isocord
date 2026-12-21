@@ -244,6 +244,12 @@ export type MarkdownNode = SingleASTNode
 // The reference's link nodes (the parser calls bare urls, <urls> and masked links all "link").
 export const LINK_TYPES = new Set(['link', 'autolink', 'url'])
 
+/** Returns a node's children: its content, or a list's items one after another. */
+export function childNodes(node: MarkdownNode): MarkdownNode[] {
+    if (node.type === 'list') return (node.items as MarkdownNode[][]).flat()
+    return Array.isArray(node.content) ? node.content : []
+}
+
 export function parseMarkdown(content: string): MarkdownNode[] {
     return parser(content, { inline: true })
 }

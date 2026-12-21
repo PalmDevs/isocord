@@ -7,7 +7,7 @@ import { parseDiscordInviteUrl } from '../../../core/discord/inviteUrl'
 import { t } from '../../../i18n'
 import { codeRanges, inRanges } from '../composer/parsing/shortcode'
 import { inviteProfileRow } from './inviteProfile'
-import { LINK_TYPES } from './markdown'
+import { childNodes, LINK_TYPES } from './markdown'
 import type { Invite } from '../../../core/discord/invite'
 import type { Guild } from '../../../stores/guilds'
 import type { InviteEntry } from '../../../stores/invites'
@@ -34,9 +34,6 @@ export interface InviteEmbedSources {
 const BARE_INVITE =
     /(?<=^|\s)(?:www\.)?(?:discord\.gg|(?:(?:canary\.|ptb\.)?discord(?:app)?\.com)\/invite)\/([a-z0-9-]+)/gi
 
-const children = (node: MarkdownNode): MarkdownNode[] =>
-    Array.isArray(node.content) ? node.content : []
-
 /** findCodedLinks: the invite codes of the links in a message, once each, in order. */
 function inviteCodes(content: string, nodes: MarkdownNode[]): string[] {
     const codes = new Set<string>()
@@ -48,7 +45,7 @@ function inviteCodes(content: string, nodes: MarkdownNode[]): string[] {
                     ? parseDiscordInviteUrl(target)?.code
                     : undefined
             if (code) codes.add(code)
-            visit(children(node))
+            visit(childNodes(node))
         }
     }
     visit(nodes)

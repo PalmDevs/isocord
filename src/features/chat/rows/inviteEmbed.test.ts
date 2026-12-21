@@ -33,6 +33,14 @@ test('invites of every form are found once each', () => {
     ])
 })
 
+test('invites in list items are found too', () => {
+    expect(
+        requested(
+            'https://discord.gg/abc\n- https://discord.gg/def\n  1. https://discord.gg/ghi',
+        ),
+    ).toEqual(['abc', 'def', 'ghi'])
+})
+
 test('not inside code or a longer link', () => {
     expect(requested('`discord.gg/abc`')).toEqual([])
     expect(requested('xdiscord.gg/abc')).toEqual([])
