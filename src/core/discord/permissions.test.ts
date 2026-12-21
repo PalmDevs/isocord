@@ -4,6 +4,7 @@ import {
     applyThreadPermissions,
     computePermissions,
     isRoleRequired,
+    memberCanView,
     Permission,
 } from './permissions'
 
@@ -64,6 +65,53 @@ describe('computePermissions', () => {
                 ME,
             ),
         ).toBe(read)
+    })
+
+    test('a timeout or an AutoMod quarantine spares administrators', () => {
+        const all = VIEW | SEND | Permission.READ_MESSAGE_HISTORY
+        const read = VIEW | Permission.READ_MESSAGE_HISTORY
+        const later = new Date(Date.now() + 60_000).toISOString()
+        const earlier = new Date(Date.now() - 60_000).toISOString()
+        expect(
+            computePermissions(
+                { ...guild(all), myTimeoutUntil: later },
+                undefined,
+                ME,
+            ),
+        ).toBe(read)
+        expect(
+            computePermissions(
+                { ...guild(all), myTimeoutUntil: earlier },
+                undefined,
+                ME,
+            ),
+        ).toBe(all)
+        expect(
+            computePermissions(
+                { ...guild(all), myMemberFlags: 256 },
+                undefined,
+                ME,
+            ),
+        ).toBe(read)
+        const admin = Permission.ADMINISTRATOR
+        expect(
+            computePermissions(
+                { ...guild(admin), myTimeoutUntil: later, myMemberFlags: 256 },
+                undefined,
+                ME,
+            ),
+        ).toBe(~0n)
+    })
+
+    test('another member is not masked by the current user state', () => {
+        expect(
+            memberCanView(
+                { ...guild(VIEW), lurking: true, myPending: true },
+                undefined,
+                'other',
+                [],
+            ),
+        ).toBe(true)
     })
 
     test('owner and administrator hold every bit', () => {

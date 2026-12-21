@@ -124,6 +124,8 @@ export interface RowContext {
     threadMessages?: Record<string, Message>
     /** The user's poll states, by message id. Absent where polls cannot be used (search, previews). */
     polls?: Record<string, PollState>
+    /** The chat's buttons and selects can't be used now (useShouldDisableInteractiveComponents). */
+    componentsDisabled?: boolean
     /** The session's component interactions. Absent where buttons and selects cannot be used (search, previews). */
     interactions?: ComponentInteractions
     /** A forum post's first message from the post list's fetch, for its action bar while history lacks it. */
@@ -784,6 +786,7 @@ function messageRow(
                 ),
             chatGuild: guild,
             interactions: context.interactions,
+            componentsDisabled: context.componentsDisabled === true,
         }),
     }
     // A command being sent shows it in its interaction status, neither dimmed nor offered for a retry.

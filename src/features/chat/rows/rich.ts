@@ -74,6 +74,8 @@ interface RichHelpers {
     chatGuild: Guild | undefined
     /** The session's component interactions; undefined where components cannot be used. */
     interactions: ComponentInteractions | undefined
+    /** The chat's components can't be used now (useShouldDisableInteractiveComponents). */
+    componentsDisabled: boolean
 }
 
 /** DateUtils.calendarFormatCompact: the time today, "Yesterday at" the time, the weekday within a week, else the date. */
@@ -158,11 +160,10 @@ export function richParts(
     }
     const components = componentRows(m.components, {
         ...componentContext,
-        // useShouldDisableInteractiveComponents: a lurker can't use them.
         interactive:
             interactions !== undefined &&
             !message.state &&
-            !helpers.chatGuild?.lurking,
+            !helpers.componentsDisabled,
         interaction: interactions?.byMessage[message.id],
         selections: interactions?.selections[message.id],
     })

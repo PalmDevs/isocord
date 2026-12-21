@@ -28,10 +28,23 @@ class RawUser(
   val discriminator: String? = null,
   /** Discord's own account, which sends the system messages. */
   val system: Boolean = false,
+  /** An application's account: a DM with one is an app DM. */
+  val bot: Boolean = false,
 )
 
 @Serializable
-class RawMember(val user_id: String? = null, val user: RawUser? = null, val nick: String? = null, val roles: List<String> = emptyList())
+class RawMember(
+  val user_id: String? = null,
+  val user: RawUser? = null,
+  val nick: String? = null,
+  val roles: List<String> = emptyList(),
+  /** GuildMemberFlags. */
+  val flags: Int = 0,
+  /** Membership screening is not completed. */
+  val pending: Boolean = false,
+  /** When a timeout ends (ISO). */
+  val communication_disabled_until: String? = null,
+)
 
 @Serializable
 class RawChannel(
@@ -248,7 +261,14 @@ class ChannelRef(val id: String, val guild_id: String? = null)
 class ThreadListSync(val guild_id: String, val threads: List<RawChannel> = emptyList())
 
 @Serializable
-class MemberUpdate(val guild_id: String, val user: RawUser, val roles: List<String> = emptyList())
+class MemberUpdate(
+  val guild_id: String,
+  val user: RawUser,
+  val roles: List<String> = emptyList(),
+  val flags: Int = 0,
+  val pending: Boolean = false,
+  val communication_disabled_until: String? = null,
+)
 
 @Serializable
 class RawVoiceState(val user_id: String)

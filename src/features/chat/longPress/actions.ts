@@ -1,5 +1,6 @@
 import { ChannelType } from '../../../core/discord/channelType'
 import { CommandType } from '../../../core/discord/commands'
+import { timeoutEnd } from '../../../core/discord/guild'
 import {
     MESSAGE_REFERENCE_FORWARD,
     MessageFlag,
@@ -22,7 +23,6 @@ import {
 } from '../../mediaViewer/actions'
 import { canForwardMessage } from '../../share/canForward'
 import { openContextCommands } from '../composer/commands/AppsSheet'
-import { timeoutEnd } from '../composer/guard/guardOf'
 import { isUploading } from '../composer/outbox/outbox'
 import { allTextDisplayContent } from '../messageComponents/apiComponent'
 import { canEndPollEarly, endPollAction } from '../polls/pollActions'

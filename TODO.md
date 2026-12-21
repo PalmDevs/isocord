@@ -143,7 +143,7 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
   - [ ] Voters sheet lists only the first 100 voters per answer; image polls and their long press; vote editing (nothing in mobile turns it on).
   - [ ] Vote `answer_ids` are sent as strings, as the reference does; docs.discord.food says integers.
 - [x] Bot components: buttons (all styles), selects (string, user, role, mentionable, channel) with pick sheets, interactions (`isocord://component/...`, POST /interactions, INTERACTION_* events, loading and failure texts), components v2 (container, section, text display, media gallery, file, separator). `src/features/chat/messageComponents/`, `chat/rows/components/`. Built 2026-11-18, untested on device.
-  - [ ] `shouldDisableInteractiveComponents` (pending member, locked or archived thread, timeout); `unarchiveThreadIfNecessary`; `sendClydeError`; INVALID_FORM_BODY / UNKNOWN_INTEGRATION handling. An interaction whose POST succeeded but got no gateway event stays waiting until the chat reopens (the reference has no rule either).
+  - [x] `shouldDisableInteractiveComponents` (pending member, locked or archived thread, timeout); `unarchiveThreadIfNecessary`; `sendClydeError`; INVALID_FORM_BODY / UNKNOWN_INTEGRATION handling. An interaction whose POST succeeded but got no gateway event stays waiting until the chat reopens (the reference has no rule either).
   - [ ] Application name in the timeout text (needs an application store); wide layout (400dp selects, 85dp thumbnails); spoilered or obscured file components.
 - [x] Forwarded messages (message snapshots) in the chat: rounded 4 dp bar with content at 20 dp, footer "#channel • date >" (forward_breadcrumb_view, `MessageForward.getForwardInfo`; origin channel or server with icon, compact timestamp, accessibility label), the whole footer row a chatPress with a ripple. Built 2026-11-15, untested on device.
   - [ ] Bar colour (reference `k0.a().l()`, `theme.spine` for now); the "Forwarded" header per forward_header_view (16 dp icon + 14 sp label); search results handling `isocord://forward`.
@@ -566,7 +566,7 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
   - [x] Lurker permissions: `computePermissions` masks a lurker's and a pending member's bits to VIEW_CHANNEL and READ_MESSAGE_HISTORY (lurkerPermissionsMask). Poll votes, removals and voters show showLurkingAlert with Join. Reaction taps do nothing (parseReactionPermissions). Components are not interactive (useShouldDisableInteractiveComponents). Built, untested on device.
   - [x] Other ways in: channel links and forward footers to a server the user isn't in preview it (startLurking), else "no access". The server profile sheet's Join previews a server with `PREVIEW_ENABLED` and no invite (LURK_DISCOVERABLE, which asks for DISCOVERABLE). Built, untested on device.
   - [ ] Stage channels (StageLurkingManager) and Discovery: no way in yet (stage invites aren't drawn, no Discovery screen).
-  - [ ] Notifications compute permissions natively (`ChannelPermissions.kt`) without the pending member mask, so a pending member still gets Reply.
+  - [x] Notifications compute permissions natively (`ChannelPermissions.kt`) without the pending member mask, so a pending member still gets Reply.
 - [ ] Guest invites: `canAcceptInvite` and `IS_GUEST_INVITE`.
 - [ ] Verify the invite Join button size and Joined colours against the official app.
 - [ ] DM list preview of discovery system messages doesn't name the server.

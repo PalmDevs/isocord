@@ -69,6 +69,7 @@ const scalarsOf = (context: RowContext): unknown[] => [
     context.guild,
     context.channel,
     context.interactions,
+    context.componentsDisabled,
     new Date().toDateString(),
     ...MAPS.map(source => context[source] === undefined),
 ]

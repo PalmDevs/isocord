@@ -1,4 +1,5 @@
 import { ChannelType, VOCAL_CHANNEL_TYPES } from './channelType'
+import { AUTOMOD_QUARANTINED_PROFILE, timeoutEnd } from './guild'
 
 /** Permission overwrite types (docs.discord.food, Channel Permission Overwrite). */
 export const OverwriteType = {
@@ -24,6 +25,9 @@ interface Guild {
     /** The user is lurking, or has yet to pass membership screening. */
     lurking?: boolean
     myPending?: boolean
+    /** The user's GuildMemberFlags, for an AutoMod quarantine, and when their timeout ends (ISO). */
+    myMemberFlags?: number
+    myTimeoutUntil?: string | null
 }
 
 /** The channel fields permissions come from. The `channelsStore` channel has them. */
@@ -111,9 +115,12 @@ export const INCIDENT_MODERATOR_PERMISSIONS =
 
 const ALL = ~0n
 
-/** PermissionUtils' default lurkerPermissionsMask: a lurker or a pending member only reads. */
-const LURKER_PERMISSIONS =
+/** PermissionUtils: a lurker, a pending member or a timed out one only reads (lurkerPermissionsMask). */
+const READ_ONLY_PERMISSIONS =
     Permission.VIEW_CHANNEL | Permission.READ_MESSAGE_HISTORY
+/** PermissionUtils: what an AutoMod quarantined member keeps. */
+const QUARANTINED_PERMISSIONS =
+    READ_ONLY_PERMISSIONS | Permission.CHANGE_NICKNAME
 
 /** Cache key for a call without a channel. */
 const NO_CHANNEL = {}
@@ -133,25 +140,38 @@ export function computePermissions(
 ): bigint {
     let byUser = cache.get(guild)
     if (!byUser) cache.set(guild, (byUser = new Map()))
-    let byChannel = byUser.get(userId)
-    if (!byChannel) byUser.set(userId, (byChannel = new WeakMap()))
+    // A timeout ends without the guild changing: its state is part of the key.
+    const timedOut = timeoutEnd(guild, Date.now()) !== undefined
+    const userKey = timedOut ? `${userId}:timed-out` : userId
+    let byChannel = byUser.get(userKey)
+    if (!byChannel) byUser.set(userKey, (byChannel = new WeakMap()))
     const key = channel ?? NO_CHANNEL
     let permissions = byChannel.get(key)
     if (permissions === undefined)
-        byChannel.set(key, (permissions = compute(guild, channel, userId)))
+        byChannel.set(
+            key,
+            (permissions = compute(guild, channel, userId, timedOut)),
+        )
     return permissions
 }
 
-/** computePermissionsForMember: a lurker's or pending member's bits are masked to reading. */
+/**
+ * applyOverwrites and computePermissionsForMember: an AutoMod quarantine and a timeout mask a non-administrator's
+ * bits, and lurking or a pending membership anyone's.
+ */
 function compute(
     guild: Guild,
     channel: Channel | undefined,
     userId: string,
+    timedOut: boolean,
 ): bigint {
-    const permissions = memberPermissions(guild, channel, userId)
-    return guild.lurking || guild.myPending
-        ? permissions & LURKER_PERMISSIONS
-        : permissions
+    let permissions = memberPermissions(guild, channel, userId)
+    const admin = (permissions & Permission.ADMINISTRATOR) !== 0n
+    if (!admin && (guild.myMemberFlags ?? 0) & AUTOMOD_QUARANTINED_PROFILE)
+        permissions &= QUARANTINED_PERMISSIONS
+    if (!admin && timedOut) permissions &= READ_ONLY_PERMISSIONS
+    if (guild.lurking || guild.myPending) permissions &= READ_ONLY_PERMISSIONS
+    return permissions
 }
 
 function memberPermissions(
@@ -263,7 +283,8 @@ export function memberCanView(
     roleIds: string[],
 ): boolean {
     return (
-        (compute({ ...guild, myRoles: roleIds }, channel, userId) &
+        // Their roles alone: the masks follow the current user's own state.
+        (memberPermissions({ ...guild, myRoles: roleIds }, channel, userId) &
             Permission.VIEW_CHANNEL) !==
         0n
     )

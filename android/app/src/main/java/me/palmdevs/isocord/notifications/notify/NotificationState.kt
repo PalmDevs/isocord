@@ -76,9 +76,16 @@ data class GuildInfo(
   val ownerId: String? = null,
   /** Each role's permission bits, as decimal strings. */
   val rolePermissions: Map<String, String> = emptyMap(),
+  /** The account's GuildMemberFlags: an AutoMod quarantine masks its permissions. */
+  val memberFlags: Int = 0,
+  /** The account has yet to pass membership screening, or only previews the server: it only reads. */
+  val pending: Boolean = false,
+  val lurking: Boolean = false,
+  /** When the account's timeout ends (ISO), null without one. */
+  val timeoutUntil: String? = null,
 )
 
-class UserInfo(val id: String, val name: String, val avatar: String?, val discriminator: String?)
+class UserInfo(val id: String, val name: String, val avatar: String?, val discriminator: String?, val bot: Boolean = false)
 
 /**
  * What the background session knows of the account: enough to decide whether a message notifies and to name its
@@ -280,7 +287,7 @@ class NotificationState(selfId: String = "") {
     // One without a timestamp keeps the one known, to order the next presences by.
     statuses[id] = SeenStatus(status, timestamp ?: previous?.timestamp, settlesAt)
     val settled = previous != null && timestamp != null && now >= previous.settlesAt
-    val result = status.takeIf { settled && it.isNotEmpty() && it != previous?.value }
+    val result = status.takeIf { settled && it.isNotEmpty() && it != previous.value }
     Log.d(TAG, "$trace: ${if (result != null) "NOTIFY" else "stored"}")
     return result
   }
@@ -305,17 +312,20 @@ class NotificationState(selfId: String = "") {
     if (raw.unavailable) return
     val previous = guilds[raw.id]
     val name = raw.properties?.name ?: raw.name ?: previous?.name ?: return
-    val myRoles = members?.firstOrNull { (it.user_id ?: it.user?.id) == selfId }?.roles?.toSet()
+    val self = members?.firstOrNull { (it.user_id ?: it.user?.id) == selfId }
     guilds[raw.id] =
       GuildInfo(
         name = name,
         defaultNotifications =
           raw.properties?.default_message_notifications ?: raw.default_message_notifications ?: previous?.defaultNotifications,
-        myRoles = myRoles ?: previous?.myRoles ?: emptySet(),
+        myRoles = self?.roles?.toSet() ?: previous?.myRoles ?: emptySet(),
         roleNames = raw.roles?.associate { it.id to it.name } ?: previous?.roleNames ?: emptyMap(),
         icon = if (raw.properties != null) raw.properties.icon else raw.icon,
         ownerId = raw.properties?.owner_id ?: raw.owner_id ?: previous?.ownerId,
         rolePermissions = raw.roles?.associate { it.id to it.permissions } ?: previous?.rolePermissions ?: emptyMap(),
+        memberFlags = self?.flags ?: previous?.memberFlags ?: 0,
+        pending = self?.pending ?: previous?.pending ?: false,
+        timeoutUntil = if (self != null) self.communication_disabled_until else previous?.timeoutUntil,
       )
     for (channel in raw.channels.orEmpty()) onChannel(channel, raw.id)
     for (thread in raw.threads.orEmpty()) onChannel(thread, raw.id)
@@ -349,7 +359,13 @@ class NotificationState(selfId: String = "") {
   fun onMemberUpdate(update: MemberUpdate) {
     if (update.user.id != selfId) return
     val guild = guilds[update.guild_id] ?: return
-    guilds[update.guild_id] = guild.copy(myRoles = update.roles.toSet())
+    guilds[update.guild_id] =
+      guild.copy(
+        myRoles = update.roles.toSet(),
+        memberFlags = update.flags,
+        pending = update.pending,
+        timeoutUntil = update.communication_disabled_until,
+      )
   }
 
   /** GUILD_ROLE_CREATE, GUILD_ROLE_UPDATE and GUILD_ROLE_DELETE. */
@@ -426,7 +442,7 @@ class NotificationState(selfId: String = "") {
     nick ?: nicknames[userId]?.takeIf { guildId == null || friendNicknamesInServers } ?: name
 
   fun user(raw: RawUser) =
-    UserInfo(raw.id, raw.global_name ?: raw.username ?: "", raw.avatar, raw.discriminator)
+    UserInfo(raw.id, raw.global_name ?: raw.username ?: "", raw.avatar, raw.discriminator, raw.bot)
 
   private fun mute(muted: Boolean, config: RawMuteConfig?): Mute? {
     if (!muted) return null
@@ -434,13 +450,14 @@ class NotificationState(selfId: String = "") {
     return Mute(parseTime(end) ?: return Mute(null))
   }
 
-  private fun parseTime(iso: String): Long? =
+  /** Parses one of Discord's ISO times, to the second. */
+  fun parseTime(iso: String): Long? =
     try {
-      // Discord's times carry up to microseconds, which SimpleDateFormat can't read; the mute ends to the second.
+      // Discord's times carry up to microseconds, which SimpleDateFormat can't read.
       val trimmed = iso.replace(Regex("\\.\\d+"), "")
       SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).parse(trimmed)?.time
     } catch (e: ParseException) {
-      Log.w(TAG, "bad mute end time: ${e.javaClass.simpleName}")
+      Log.w(TAG, "bad time: ${e.javaClass.simpleName}")
       null
     }
 }

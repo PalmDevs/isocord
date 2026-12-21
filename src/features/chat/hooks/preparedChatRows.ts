@@ -50,6 +50,7 @@ export interface ChatRowInputs
         | 'polls'
         | 'invites'
         | 'interactions'
+        | 'componentsDisabled'
         | 'forumPostStarter'
         | 'dmProfile'
     > {

@@ -30,6 +30,7 @@ import {
     clearFailedInteractions,
     componentInteractionsStore,
 } from '../messageComponents/interactionStore'
+import { useComponentsDisabled } from '../messageComponents/useComponentsDisabled'
 import { pollStateStore, refreshPollsAt } from '../polls/pollState'
 import { callParticipantIds, isInDmCall } from '../system/callInputs'
 import { chatRowsFor, dmRecipientId, prepareChatRows } from './preparedChatRows'
@@ -153,6 +154,7 @@ export function useChatRows({
         componentInteractionsStore,
         state => state,
     )
+    const componentsDisabled = useComponentsDisabled(channel?.id ?? '')
     // A call row shows who is in the call and offers to join while we are in none.
     const callParticipants = useSessionStore(voiceStatesStore, state =>
         channel ? callParticipantIds(state, channel.id) : '',
@@ -181,6 +183,7 @@ export function useChatRows({
                 invites,
                 pollClock,
                 interactions,
+                componentsDisabled,
                 forumPostStarter,
                 relationships,
                 friendNicknamesInServers,
@@ -204,6 +207,7 @@ export function useChatRows({
             invites,
             pollClock,
             interactions,
+            componentsDisabled,
             forumPostStarter,
             relationships,
             friendNicknamesInServers,

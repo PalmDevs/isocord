@@ -70,6 +70,10 @@ function guildOf(guild: Guild | undefined) {
         rolePermissions: Object.fromEntries(
             Object.values(guild.roles).map(role => [role.id, role.permissions]),
         ),
+        memberFlags: guild.myMemberFlags ?? 0,
+        pending: guild.myPending === true,
+        lurking: guild.lurking === true,
+        timeoutUntil: guild.myTimeoutUntil ?? null,
     }
 }
 

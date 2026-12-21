@@ -1,5 +1,7 @@
 package me.palmdevs.isocord.notifications.notify
 
+import me.palmdevs.isocord.network.ChannelType
+import me.palmdevs.isocord.network.GuildMemberFlags
 import me.palmdevs.isocord.network.Permission
 import me.palmdevs.isocord.notifications.gateway.RawOverwrite
 
@@ -24,8 +26,27 @@ fun NotificationState.canSend(channel: ChannelInfo): Boolean {
   return permissions and Permission.SEND_MESSAGES != 0L
 }
 
-/** Returns computePermissions: the roles' bits, then @everyone's, the roles' and the member's overwrites. */
-private fun permissions(guildId: String, guild: GuildInfo, channel: ChannelInfo, userId: String): Long {
+/** PermissionUtils: a lurker, a pending member or a timed out one only reads. */
+private const val READ_ONLY = Permission.VIEW_CHANNEL or Permission.READ_MESSAGE_HISTORY
+/** PermissionUtils: what an AutoMod quarantined member keeps. */
+private const val QUARANTINED = READ_ONLY or Permission.CHANGE_NICKNAME
+
+/**
+ * Returns computePermissions, then what the account's own state leaves of them (applyOverwrites,
+ * computePermissionsForMember): a quarantine and a timeout spare administrators, lurking and screening don't.
+ */
+private fun NotificationState.permissions(guildId: String, guild: GuildInfo, channel: ChannelInfo, userId: String): Long {
+  var permissions = memberPermissions(guildId, guild, channel, userId)
+  val admin = permissions and Permission.ADMINISTRATOR != 0L
+  if (!admin && guild.memberFlags and GuildMemberFlags.AUTOMOD_QUARANTINED_PROFILE != 0) permissions = permissions and QUARANTINED
+  val timeoutEnd = guild.timeoutUntil?.let { parseTime(it) }
+  if (!admin && timeoutEnd != null && timeoutEnd > System.currentTimeMillis()) permissions = permissions and READ_ONLY
+  if (guild.lurking || guild.pending) permissions = permissions and READ_ONLY
+  return permissions
+}
+
+/** The roles' bits, then @everyone's, the roles' and the member's overwrites. */
+private fun memberPermissions(guildId: String, guild: GuildInfo, channel: ChannelInfo, userId: String): Long {
   if (guild.ownerId == userId) return Permission.ALL
   fun role(id: String) = bits(guild.rolePermissions[id])
   var permissions = guild.myRoles.fold(role(guildId)) { all, id -> all or role(id) }
@@ -48,6 +69,10 @@ private fun permissions(guildId: String, guild: GuildInfo, channel: ChannelInfo,
   member?.let { permissions = (permissions and bits(it.deny).inv()) or bits(it.allow) }
   return permissions
 }
+
+/** getDirectReplyAction's appDm: a DM with one application, which takes no reply (useIsAppDM). */
+fun NotificationState.isAppDm(channel: ChannelInfo): Boolean =
+  channel.type == ChannelType.DM && channel.recipientIds.size == 1 && users[channel.recipientIds[0]]?.bot == true
 
 /** Permission bits from their decimal string. Unsigned, so bit 63 parses too. */
 private fun bits(value: String?): Long = value?.toULongOrNull()?.toLong() ?: 0L

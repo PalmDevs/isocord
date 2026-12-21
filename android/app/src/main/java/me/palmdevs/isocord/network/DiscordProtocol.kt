@@ -48,6 +48,7 @@ object Status {
 
 /** Channel types. */
 object ChannelType {
+  const val GUILD_TEXT = 0
   const val DM = 1
   const val GROUP_DM = 3
   const val ANNOUNCEMENT_THREAD = 10
@@ -106,10 +107,22 @@ object Permission {
   const val ADMINISTRATOR = 1L shl 3
   const val VIEW_CHANNEL = 1L shl 10
   const val SEND_MESSAGES = 1L shl 11
+  const val READ_MESSAGE_HISTORY = 1L shl 16
+  const val CHANGE_NICKNAME = 1L shl 26
   const val MANAGE_THREADS = 1L shl 34
   const val SEND_MESSAGES_IN_THREADS = 1L shl 38
   /** Every bit: the owner's and an administrator's. */
   const val ALL = -1L
+}
+
+/** GuildMemberFlags the notifications read. */
+object GuildMemberFlags {
+  const val AUTOMOD_QUARANTINED_USERNAME_OR_GUILD_NICKNAME = 1 shl 7
+  const val AUTOMOD_QUARANTINED_BIO = 1 shl 8
+  const val AUTOMOD_QUARANTINED_SERVER_TAG = 1 shl 10
+  /** AutomodPermissionUtils AUTOMOD_QUARANTINED_PROFILE_FLAGS, as one mask. */
+  const val AUTOMOD_QUARANTINED_PROFILE =
+    AUTOMOD_QUARANTINED_USERNAME_OR_GUILD_NICKNAME or AUTOMOD_QUARANTINED_BIO or AUTOMOD_QUARANTINED_SERVER_TAG
 }
 
 /** RelationshipType. */

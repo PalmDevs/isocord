@@ -101,7 +101,7 @@ fun describe(message: RawMessage, channel: ChannelInfo, state: NotificationState
     isSystem = message.author.system,
     image = imagePreview(message),
     iconUrl = conversationIconUrl(channel, guild, message.author),
-    canReply = state.canSend(channel),
+    canReply = state.canSend(channel) && !state.isAppDm(channel),
   )
 }
 

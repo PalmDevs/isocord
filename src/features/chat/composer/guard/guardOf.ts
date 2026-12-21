@@ -3,6 +3,7 @@ import {
     AUTOMOD_QUARANTINED_PROFILE,
     GuildMemberFlags,
     hasVerificationGate,
+    timeoutEnd,
 } from '../../../../core/discord/guild'
 import { verificationFailure } from '../../../../core/discord/guildVerification'
 import { canStartThread } from '../../../../core/discord/permissions'
@@ -41,16 +42,6 @@ export interface GuardInput {
     canSend: boolean
     thread: boolean
     now: number
-}
-
-/** CommunicationDisabledUtils.isCommunicationDisabled: when the user's timeout ends, undefined without one. */
-export function timeoutEnd(
-    guild: Pick<Guild, 'myTimeoutUntil'> | undefined,
-    now: number,
-): number | undefined {
-    const until = guild?.myTimeoutUntil
-    const end = until ? Date.parse(until) : 0
-    return end > now ? end : undefined
 }
 
 function guildGuard(
