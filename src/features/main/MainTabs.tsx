@@ -35,6 +35,7 @@ import { guildsStore } from '../../stores/guilds'
 import { presencesStore } from '../../stores/presences'
 import { readStatesStore } from '../../stores/readStates'
 import { usePendingRequestCount } from '../../stores/relationships'
+import { dismissComposers } from '../chat/composer'
 import { parseChatLink } from '../chat/links/chatLink'
 import { openChannel, openInvite, setOpener } from '../chat/links/openChannel'
 import { MessagesPanels } from '../messages/MessagesPanels'
@@ -294,6 +295,8 @@ function ChannelOpener() {
             diag.debug(
                 `open channel ${channelId} known=${channel !== undefined}`,
             )
+            // The composer of the chat left behind keeps its focus across a tab switch otherwise.
+            dismissComposers()
             // Not held yet: a first DM from a notification, before its CHANNEL_CREATE or READY.
             if (!channel || isPrivate(channel)) {
                 navigate('main', { screen: 'messages' })
