@@ -20,6 +20,8 @@ import type { MessageKey } from '../../../i18n'
 
 /** SPRING_STANDARD, but with the physics the native list follows the indicator's room with. */
 const TYPING_SPRING = { ...typingInsetSpring, overshootClamping: true } as const
+/** CustomTypingIndicatorDisplay's maxFontSizeMultiplier: the text grows with the font scale up to twice its size. */
+const MAX_FONT_SCALE = 2
 
 /**
  * TypingIndicator (chat/native): who is typing, above the composer on a short inline scrim.
@@ -102,7 +104,7 @@ export function TypingIndicator({
                     fade,
                 ]}
             />
-            {/* Only the slowmode indicator takes touches; the rest passes them to the chat. */}
+            {/* Only the names and the slowmode indicator take touches; the rest passes them to the chat. */}
             <View pointerEvents="box-none" style={styles.accessories}>
                 <ChatInputScrim
                     inline
@@ -125,7 +127,7 @@ export function TypingIndicator({
                     pointerEvents="box-none"
                     style={[styles.wrapper, slide]}
                 >
-                    <View pointerEvents="none" style={styles.row}>
+                    <View pointerEvents="box-none" style={styles.row}>
                         {shownIds.length > 0 && (
                             <TypingContent
                                 channelId={channelId}
@@ -165,6 +167,8 @@ function TypingContent({
                 boldVariant="body-xs/semibold"
                 color="INTERACTIVE_TEXT_DEFAULT"
                 suggestion={style?.typingSuggestion}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                pressable
             />
         </>
     )
