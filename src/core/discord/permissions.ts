@@ -275,19 +275,30 @@ export function canEveryone(
     )
 }
 
-/** Whether another member, with these roles, may see a channel (the reference's PermissionUtils.can with `user`). */
+/** Returns whether another member, with these roles, holds `permission` in a channel (PermissionUtils.can with `user`). */
+export function memberCan(
+    guild: Guild,
+    channel: Channel | undefined,
+    userId: string,
+    roleIds: string[],
+    permission: bigint,
+): boolean {
+    return (
+        // Their roles alone: the masks follow the current user's own state.
+        (memberPermissions({ ...guild, myRoles: roleIds }, channel, userId) &
+            permission) ===
+        permission
+    )
+}
+
+/** Returns whether another member, with these roles, may see a channel. */
 export function memberCanView(
     guild: Guild,
     channel: Channel | undefined,
     userId: string,
     roleIds: string[],
 ): boolean {
-    return (
-        // Their roles alone: the masks follow the current user's own state.
-        (memberPermissions({ ...guild, myRoles: roleIds }, channel, userId) &
-            Permission.VIEW_CHANNEL) !==
-        0n
-    )
+    return memberCan(guild, channel, userId, roleIds, Permission.VIEW_CHANNEL)
 }
 
 /**

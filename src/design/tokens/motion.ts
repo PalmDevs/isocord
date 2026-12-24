@@ -279,6 +279,10 @@ export const ELLIPSIS_STAGGER_MS = ELLIPSIS_TIMING.duration / 3
 export const TYPING_ELLIPSIS_MS = 350
 export const TYPING_ELLIPSIS_STAGGER_MS = (TYPING_ELLIPSIS_MS * 2) / 3
 export const TYPING_ELLIPSIS_START_DELAY_MS = TYPING_ELLIPSIS_MS / 3
+/** CustomTypingIndicatorAnimatedEmoji: one pulse or wave step, and each emoji's turn after the one before. */
+export const TYPING_EMOJI_STEP_MS = 320
+/** CustomTypingIndicatorAnimatedEmoji: one lap of the ring animation, linear. */
+export const TYPING_EMOJI_RING = { duration: 1600, easing: Easing.linear }
 
 /** Android predictive back. */
 export const ANDROID_PREDICTIVE_BACK_INPUT_TIMING = {

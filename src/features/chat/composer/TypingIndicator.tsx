@@ -13,6 +13,8 @@ import { TypingText } from '../typing'
 import { ChatInputScrim, PressableOpacity } from './floating'
 import { useCanBypassSlowmode, useSlowmodeRate } from './state/status'
 import { useComposerInternals, useComposerState } from './state/useComposer'
+import { TypingIndicatorGlyph } from './typingStyle/TypingIndicatorGlyph'
+import { useTypingIndicatorStyle } from './typingStyle/useTypingIndicatorStyle'
 import type { SharedValue } from 'react-native-reanimated'
 import type { MessageKey } from '../../../i18n'
 
@@ -21,7 +23,8 @@ const TYPING_SPRING = { ...typingInsetSpring, overshootClamping: true } as const
 
 /**
  * TypingIndicator (chat/native): who is typing, above the composer on a short inline scrim.
- * Laid out like CustomTypingIndicatorDisplay (dots and text 8 apart), without its emojis.
+ * Laid out like CustomTypingIndicatorDisplay (dots and text 8 apart).
+ * A lone typer with a typing indicator style shows its emojis and verb instead, without its announcement sheet.
  * The channel's slowmode (SlowModeIndicator) sits on the right.
  * It is up while either has content (hasTypingIndicatorContent).
  * It springs up from its own height once laid out, and springs back down when nobody types.
@@ -124,16 +127,10 @@ export function TypingIndicator({
                 >
                     <View pointerEvents="none" style={styles.row}>
                         {shownIds.length > 0 && (
-                            <>
-                                <Ellipsis />
-                                <TypingText
-                                    channelId={channelId}
-                                    userIds={shownIds}
-                                    variant="body-xs/medium"
-                                    boldVariant="body-xs/semibold"
-                                    color="INTERACTIVE_TEXT_DEFAULT"
-                                />
-                            </>
+                            <TypingContent
+                                channelId={channelId}
+                                userIds={shownIds}
+                            />
                         )}
                     </View>
                     <SlowmodeIndicator
@@ -142,6 +139,33 @@ export function TypingIndicator({
                     />
                 </Animated.View>
             </View>
+        </>
+    )
+}
+
+/** TypingIndicator's content: a lone typer's style (CustomTypingIndicatorDisplay), else the dots and names. */
+function TypingContent({
+    channelId,
+    userIds,
+}: {
+    channelId: string
+    userIds: readonly string[]
+}) {
+    const style = useTypingIndicatorStyle(
+        channelId,
+        userIds.length === 1 ? userIds[0] : undefined,
+    )
+    return (
+        <>
+            {style ? <TypingIndicatorGlyph style={style} /> : <Ellipsis />}
+            <TypingText
+                channelId={channelId}
+                userIds={userIds}
+                variant="body-xs/medium"
+                boldVariant="body-xs/semibold"
+                color="INTERACTIVE_TEXT_DEFAULT"
+                suggestion={style?.typingSuggestion}
+            />
         </>
     )
 }
