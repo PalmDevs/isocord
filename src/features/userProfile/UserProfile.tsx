@@ -171,6 +171,7 @@ function ProfileContent({
                     guildId={guildId}
                     userId={user.id}
                     name={view.name}
+                    roles={profile?.guild_member?.roles ?? roleIds ?? []}
                     // The guild profile fetch omits guild_member once they left.
                     isMember={!profile || !!profile.guild_member}
                 />

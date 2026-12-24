@@ -22,14 +22,17 @@ export function canManageMember(
     )
 }
 
+/** The guild's roles but @everyone, highest first. */
+export function guildRoles(guild: Guild) {
+    return Object.values(guild.roles)
+        .filter(role => role.id !== guild.id)
+        .sort((a, b) => (b.position ?? 0) - (a.position ?? 0))
+}
+
 /** The roles the user may give or take: all for the owner, otherwise those below their highest role. */
 export function assignableRoles(guild: Guild, userId: string) {
     const mine = highestPosition(guild, guild.myRoles)
-    return Object.values(guild.roles)
-        .filter(
-            role =>
-                role.id !== guild.id &&
-                (guild.ownerId === userId || (role.position ?? 0) < mine),
-        )
-        .sort((a, b) => (b.position ?? 0) - (a.position ?? 0))
+    return guildRoles(guild).filter(
+        role => guild.ownerId === userId || (role.position ?? 0) < mine,
+    )
 }

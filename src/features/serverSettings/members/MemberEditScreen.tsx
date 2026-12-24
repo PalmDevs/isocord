@@ -28,8 +28,8 @@ const log = logger('ServerSettings')
 const MAX_NICKNAME_LENGTH = 32
 
 /**
- * GuildSettingsModalMemberEdit: nickname, roles and the moderator actions of a member. Each part shows only when
- * the user may use it. Ours: Transfer Ownership is left out.
+ * GuildSettingsModalMemberEdit: nickname, roles and the moderator actions of a member. The nickname and roles
+ * always show, disabled where the user may not change them. Ours: Transfer Ownership is left out.
  */
 export function MemberEditScreen() {
     const session = useSession()
@@ -54,8 +54,9 @@ export function MemberEditScreen() {
         userId,
         member.roles,
     )
-    const can = (bit: bigint) => manageable && (permissions & bit) === bit
-    const canNick = can(Permission.MANAGE_NICKNAMES)
+    const can = (bit: bigint) => (permissions & bit) === bit
+    const canNick = manageable && can(Permission.MANAGE_NICKNAMES)
+    // Roles skip the member's hierarchy. Only roles below ours are assignable.
     const canRoles = can(Permission.MANAGE_ROLES)
     const nickChanged = canNick && nick !== (member.nick ?? '')
     const rolesChanged =
@@ -97,26 +98,26 @@ export function MemberEditScreen() {
                 )
             }
         >
-            {canNick && (
-                <TextInput
-                    label={t('serverSettings.members.nickname')}
-                    value={nick}
-                    maxLength={MAX_NICKNAME_LENGTH}
-                    placeholder={displayName(user)}
-                    onChangeText={setNick}
-                />
-            )}
-            {canRoles && (
-                <MemberRolesSection
-                    guild={guild}
-                    roles={roles}
-                    onChange={setRoles}
-                />
-            )}
+            <TextInput
+                label={t('serverSettings.members.nickname')}
+                value={nick}
+                maxLength={MAX_NICKNAME_LENGTH}
+                placeholder={displayName(user)}
+                editable={canNick}
+                onChangeText={setNick}
+            />
+            <MemberRolesSection
+                guild={guild}
+                roles={roles}
+                editable={canRoles}
+                onChange={setRoles}
+            />
             <ProfileModeration
                 guildId={guild.id}
                 userId={userId}
                 name={nameOf(user, member.nick)}
+                roles={member.roles}
+                showManage={false}
             />
         </SettingsScaffold>
     )

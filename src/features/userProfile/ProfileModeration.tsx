@@ -8,6 +8,7 @@ import { TableRowGroup } from '../../design/components/table/TableRowGroup'
 import { t } from '../../i18n'
 import { guildsStore } from '../../stores/guilds'
 import { banMember, kickMember, timeoutMember } from '../../stores/moderation'
+import { canManageMember } from '../serverSettings/members/hierarchy'
 import { openMemberEdit } from '../serverSettings/members/routes'
 import { TIMEOUT_DURATIONS } from './constants'
 import { ProfileSection } from './ProfileSection'
@@ -19,33 +20,51 @@ const MODERATION_ALERT_KEY = 'user-profile-moderation'
  * UserProfileModeratorActions: Move to, Timeout, the voice rows, Kick and Ban. Timeout, Kick and Ban each sit
  * behind a confirmation, the voice rows (useVoiceModeration) run at once as the reference's do.
  * Icons as the reference: ClockWarningIcon, UserMinusIcon, HammerIcon. Shown to a member with the
- * permission, never for oneself or the server's owner.
+ * permission, for a member below them in the role hierarchy (canManageUser, canKickMember, canBanMember).
  */
 export function ProfileModeration({
     guildId,
     userId,
     name,
+    roles,
     isMember = true,
+    showManage = true,
 }: {
     guildId: string
     userId: string
     name: string
+    /** The user's roles in the guild, for the role hierarchy. */
+    roles: string[]
     /** False once the user has left the guild. Ban still applies. */
     isMember?: boolean
+    /** False on the member edit screen, which the Manage row opens. */
+    showManage?: boolean
 }) {
     const session = useSession()
     const guild = useSessionStore(guildsStore, state => state.guilds[guildId])
     const { moveRows, stateRows } = useVoiceModeration(guildId, userId)
     if (!guild) return null
-    // Timeout, Kick and Ban never target ourselves or the owner. The voice rows do.
+    // Timeout, Kick and Ban follow the role hierarchy, which spares ourselves and the owner. The voice rows do not.
+    // A user who left has no roles to outrank.
     const isOther = userId !== session.userId && userId !== guild.ownerId
+    const manageable =
+        isOther &&
+        (!isMember || canManageMember(guild, session.userId, userId, roles))
     const permissions = computePermissions(guild, undefined, session.userId)
     const can = (bit: bigint) => (permissions & bit) === bit
-    const canManageRoles = isOther && isMember && can(Permission.MANAGE_ROLES)
-    const canTimeout = isOther && isMember && can(Permission.MODERATE_MEMBERS)
-    const canKick = isOther && isMember && can(Permission.KICK_MEMBERS)
-    const canBan = isOther && can(Permission.BAN_MEMBERS)
+    // The member edit screen: their roles, or their nickname below us in the hierarchy.
+    const canManage =
+        showManage &&
+        isOther &&
+        isMember &&
+        (can(Permission.MANAGE_ROLES) ||
+            (manageable && can(Permission.MANAGE_NICKNAMES)))
+    const canTimeout =
+        manageable && isMember && can(Permission.MODERATE_MEMBERS)
+    const canKick = manageable && isMember && can(Permission.KICK_MEMBERS)
+    const canBan = manageable && can(Permission.BAN_MEMBERS)
     if (
+        !canManage &&
         !canTimeout &&
         !canKick &&
         !canBan &&
@@ -71,7 +90,7 @@ export function ProfileModeration({
         <ProfileSection title={t('userProfile.moderatorActions')}>
             <TableRowGroup hasIcons>
                 {moveRows}
-                {canManageRoles && (
+                {canManage && (
                     <TableRow
                         label={t('userProfile.manage')}
                         icon={<TableRowIcon name="SettingsIcon" />}
