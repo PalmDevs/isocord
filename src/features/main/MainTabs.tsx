@@ -288,7 +288,10 @@ function ChannelOpener() {
     const servers = useServersPanels()
     const messages = useMessagesPanels()
     useEffect(() =>
-        setOpener('channel', (channelId, messageId) => {
+        setOpener('channel', async (channelId, messageId) => {
+            // A closed DM from search is fetched first (isAccessibleChannelOrThreadPath).
+            if (!session.get(channelsStore).getState().channels[channelId])
+                await holdLinkedChannel(session, channelId)
             const channel = session.get(channelsStore).getState().channels[
                 channelId
             ]

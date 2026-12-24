@@ -86,8 +86,16 @@ function makeSession({
     }
     const threadsMock = { getState: () => ({ active: activeThreads }) }
     const guildsMock = { getState: () => ({ guilds }) }
+    const created: Channel[] = []
     const session = {
         userId: ME,
+        gateway: {
+            dispatch: {
+                emit: (type: string, channel: Channel) => {
+                    if (type === 'CHANNEL_CREATE') created.push(channel)
+                },
+            },
+        },
         rest: {
             get: async (path: string) => {
                 if (!restGet) throw new ApiError(403, 'Missing Access', 50001)
@@ -101,7 +109,7 @@ function makeSession({
             throw new Error(`Unexpected store: ${String(def)}`)
         },
     } as unknown as Session
-    return { session, held }
+    return { session, held, created }
 }
 
 describe('holdLinkedChannel', () => {
@@ -246,6 +254,15 @@ describe('holdLinkedChannel', () => {
         })
         expect(await holdLinkedChannel(session, 't-archived')).toBe(false)
         expect(held).toHaveLength(0)
+    })
+
+    test('opens a fetched closed DM again', async () => {
+        const closedDm: Channel = { id: 'dm-closed', type: ChannelType.DM }
+        const { session, created } = makeSession({
+            restGet: async () => closedDm,
+        })
+        expect(await holdLinkedChannel(session, 'dm-closed')).toBe(true)
+        expect(created).toEqual([closedDm])
     })
 
     test('forwarded message jumps check permissions like channel links', async () => {

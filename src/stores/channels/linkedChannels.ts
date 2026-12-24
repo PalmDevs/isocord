@@ -3,7 +3,7 @@ import { ApiError } from '../../core/api/rest'
 import { logger } from '../../core/log'
 import { defineStore } from '../../core/session'
 import { canViewChannel } from '../permissions'
-import { channelsStore, holdThread, isThread } from './channels'
+import { channelsStore, holdThread, isPrivate, isThread } from './channels'
 import { threadsStore } from './threads'
 import type { Session } from '../../core/session'
 import type { Channel } from './channels'
@@ -21,18 +21,24 @@ export const linkedChannelsStore = defineStore('linkedChannels', session => {
     return asked
 })
 
-/** Fetches a channel and holds it when it is a viewable thread. Resolves whether it was held. */
-async function fetchThread(session: Session, id: string): Promise<boolean> {
-    const channel = await session.rest.get<Channel>(Endpoint.channel(id))
+/** Holds a fetched channel when it is a viewable thread. Returns whether it was held. */
+function holdFetchedThread(session: Session, channel: Channel): boolean {
     // The reference only adds threads (THREAD_CREATE). It would hold any other channel already.
     if (!isThread(channel) || !canViewChannel(session, channel)) return false
     holdThread(session, channel)
     return true
 }
 
+/** Fetches a channel and holds it when it is a viewable thread. Resolves whether it was held. */
+async function fetchThread(session: Session, id: string): Promise<boolean> {
+    const channel = await session.rest.get<Channel>(Endpoint.channel(id))
+    return holdFetchedThread(session, channel)
+}
+
 /**
  * Holds a tapped channel the client does not hold, from the active threads or the API. Resolves whether it can open.
  * The reference navigates to the channel route, which loads the thread (handleMessagesTapChannel).
+ * A closed DM is opened again (isAccessibleChannelOrThreadPath's ChannelActionCreators.openChannel).
  */
 export async function holdLinkedChannel(
     session: Session,
@@ -47,7 +53,10 @@ export async function holdLinkedChannel(
         return true
     }
     try {
-        return await fetchThread(session, id)
+        const channel = await session.rest.get<Channel>(Endpoint.channel(id))
+        if (!isPrivate(channel)) return holdFetchedThread(session, channel)
+        session.gateway.dispatch.emit('CHANNEL_CREATE', channel)
+        return true
     } catch (error) {
         // No access or no such channel.
         if (!(error instanceof ApiError))
