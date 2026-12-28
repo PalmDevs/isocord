@@ -163,7 +163,9 @@ export function useStackedChat(width: number, resetDetails: () => void) {
         )
     }
 
-    const close = (key = topOpenRef.current?.key) => {
+    // Not a default parameter: React Compiler skips the whole hook for one that reads a ref with `?.`.
+    const close = (entryKey?: number) => {
+        const key = entryKey ?? topOpenRef.current?.key
         if (key === undefined) return
         const current = entriesRef.current
         const entry = current.find(item => item.key === key)

@@ -16,6 +16,9 @@ const GIPHY_PAGE = /(https?:\/\/)(?!media(?:\d+)?\.)(?:[^.]+\.)*giphy\.com/
 const TENOR_PAGE = /tenor\.com/
 const GIPHY_ID = /-(?:.(?!-))+$/
 const STILL_PROXY = /\.(webp|avif|gif)$/i
+/** Media of an embed, proxied by Discord. */
+const EMBED_PROXY =
+    /^https:\/\/(?:media|images-ext-\d+)\.discordapp\.net\/external\//
 
 /**
  * What a favorite shows (transformFavoriteGifUrl): proxied media as animated WebP, Giphy and Tenor pages
@@ -51,6 +54,11 @@ export function favoriteGifs(favorites: FavoriteGif[], query: string): Gif[] {
             src: favoriteSrc(gif),
             width: gif.width,
             height: gif.height,
+            // Saved from a message: the size is its embed's. One saved from a picker has the picker rendition's.
+            ...(EMBED_PROXY.test(gif.src) && {
+                embedWidth: gif.width,
+                embedHeight: gif.height,
+            }),
         }))
 }
 

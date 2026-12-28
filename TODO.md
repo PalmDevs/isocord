@@ -536,7 +536,8 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 - [x] Picker-to-chat expression flight (`expressions/ExpressionFlight.kt`) and the pulsing "sending" opacity on pending rows (`chat/rows/MessageRow.kt`): our own, the reference has neither. The flight lands on the pulse's top opacity (`SENDING_ALPHA_MAX`) and only the row it lands on recomposes.
 - [x] Pending sticker and GIF messages: a GIF shows a local embed until the server's unfurl replaces it. If none arrives, the local embed is dropped 10 s after the confirm, and it is never cached.
 - [x] After sending a sticker or GIF, the system keyboard opens, as in `ExpressionPickerKeyboard` (`onPressSticker`, `onPressGIF`).
-- [x] Klipy's pending GIF preview uses the size Klipy returns. Checked with curl: every `media_format` and the klipy.com unfurl tags give the same size as the file (220x229).
+- [x] A sent GIF's preview has the embed's size (`gifPreviewSize.ts`): Tenor's and Giphy's full rendition, or a favorite saved from a message. Changed 2026-12-29, untested on device.
+  - Accepted: Klipy only gives the picker rendition's size, so its preview is scaled to 640 px, the longest side of most klipy.com unfurls (14 checked with curl: 220 to 640). A smaller GIF flies too large and shrinks once the server's embed arrives. The same goes for favorites saved from a picker.
 - [x] Invite screen (`features/invite`) for discord.gg and discord.com invite links (`core/discord/inviteUrl.ts`).
 - [x] Notification taps (`isocord://channel`) open the chat without the hold check, which now covers only https Discord links. An unknown channel opens as a DM (`MainTabs` `ChannelOpener`).
   - [ ] Verify on device: a first DM's notification, and a cold start before READY.

@@ -2,6 +2,7 @@ import { uploadsStore } from '../../../upload'
 import { serializeMessage } from '../parsing/parse'
 import { parseContext } from '../parsing/parseContext'
 import { composerStore, endEdit, setReply } from '../state/composerStore'
+import { gifPreviewSize } from './gifPreviewSize'
 import { fitsLength, saveEdit, send, sendSticker } from './outbox'
 import type { RefObject } from 'react'
 import type { Session } from '../../../../core/session'
@@ -15,14 +16,6 @@ import type {
     PendingGif,
     ThreadCreation,
 } from '../state/ComposerContext'
-
-/** The pending preview's size: the provider's full rendition, or the picker's own (Klipy gives only that one). */
-function previewSize(gif: PendingGif): { width: number; height: number } {
-    return {
-        width: gif.embedWidth ?? gif.width,
-        height: gif.embedHeight ?? gif.height,
-    }
-}
 
 interface Sender {
     session: Session
@@ -200,7 +193,7 @@ export function createSender(sender: Sender) {
             const reply = session.get(composerStore).getState().replies[
                 channelId
             ]
-            const size = previewSize(gif)
+            const size = gifPreviewSize(gif)
             const previewEmbeds = [
                 {
                     type: 'image',

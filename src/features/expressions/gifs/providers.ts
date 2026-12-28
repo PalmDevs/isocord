@@ -52,7 +52,7 @@ export interface Gif {
     src: string
     width: number
     height: number
-    /** Full rendition size used for the pending chat embed when the picker rendition is downscaled. */
+    /** Size of the embed the sent link gets, for its pending preview. Missing when only the picker rendition's is known. */
     embedWidth?: number
     embedHeight?: number
 }
