@@ -11,7 +11,6 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { logger } from '../../core/log'
 import { useSessionStore } from '../../core/react'
 import { useCoverBottomBar } from '../../design/components/layout/overlayInsets'
-import { useModalOpen } from '../../design/components/overlays/ModalStack'
 import { usePanelBackPreview } from '../../design/components/overlays/usePanelBackPreview'
 import {
     settingsStore,
@@ -25,7 +24,7 @@ import { useDetailsPanel } from './panels/useDetailsPanel'
 import { usePanelDrag } from './panels/usePanelDrag'
 import { usePanelStyles } from './panels/usePanelStyles'
 import {
-    usePanelsBackHandler,
+    usePanelsBackLayers,
     usePanelsLifecycle,
     usePanelsOpeners,
 } from './panels/usePanelsLifecycle'
@@ -102,27 +101,14 @@ export function ChatPanels({
         detailsOnSwipe,
     )
     const panels = { chat, details, stack, create }
-    const modalOpen = useModalOpen()
-    const topPanel = details.open
-        ? 'details'
-        : create.open
-          ? 'create'
-          : stack.open
-            ? 'stack'
-            : chat.open || chat.waitingForSwipe
-              ? 'chat'
-              : undefined
-    const backPreview = usePanelBackPreview(
-        active && !modalOpen ? topPanel : undefined,
-        width,
-    )
+    const backPreview = usePanelBackPreview()
     // The details are those of the chat on top: the topmost stacked one while it shows.
     const detailsChannelId = stack.topOpen?.channelId ?? chat.channelId
     // Another channel, or the chat going away, takes the details with it.
     // biome-ignore lint/correctness/useExhaustiveDependencies: reset on every channel change
     useEffect(details.reset, [detailsChannelId])
     usePanelsLifecycle(width, tabFocused, panels)
-    usePanelsBackHandler(active, panels, backPreview.takeOffset)
+    usePanelsBackLayers(active, width, panels, backPreview)
     usePanelsOpeners(active, panels)
     const { pan, closePan } = usePanelDrag({
         width,

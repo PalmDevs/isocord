@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { BackHandler, View } from 'react-native'
+import { View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import { SessionContext, useSession } from '../../../core/react'
+import { useBackLayer } from '../../../design/components/overlays/backStack'
 import { showToast } from '../../../design/components/overlays/toastStore'
 import ChatView from '../../../native/ChatViewNativeComponent'
 import { chatBottomInset } from '../../chat/ChatList'
@@ -80,19 +81,9 @@ function useLabModal(): [InteractionModal | null, () => void] {
         () => session.gateway.dispatch.on('INTERACTION_MODAL_CREATE', setModal),
         [session],
     )
-    const open = modal !== null
-    useEffect(() => {
-        if (!open) return
-        const subscription = BackHandler.addEventListener(
-            'hardwareBackPress',
-            () => {
-                setModal(null)
-                return true
-            },
-        )
-        return () => subscription.remove()
-    }, [open])
-    return [modal, () => setModal(null)]
+    const close = () => setModal(null)
+    useBackLayer(modal !== null, { onBack: close })
+    return [modal, close]
 }
 
 function LabContent() {

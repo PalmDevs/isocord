@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { BackHandler } from 'react-native'
+import { useRef, useState } from 'react'
 import { useSession } from '../../../core/react'
+import { useBackLayer } from '../../../design/components/overlays/backStack'
 import { FILTERS } from './catalog'
 import { filterKeys, findTokens, withoutTokens } from './parse'
 import { resolveFilter } from './resolve'
@@ -59,7 +59,11 @@ const editText = (filter: SearchFilter) =>
  * when the picker closes (the reference's saveDraftTextInputValue).
  * Back closes an open picker first. A `scope` is a removable tag the search starts with.
  */
-export function useSearchInput(context: SearchContext, scope?: ResolvedFilter) {
+export function useSearchInput(
+    context: SearchContext,
+    scope?: ResolvedFilter,
+    active = true,
+) {
     const session = useSession()
     // The scope tag comes back with every reset.
     const [initial] = useState<SearchFilter[]>(() =>
@@ -79,15 +83,14 @@ export function useSearchInput(context: SearchContext, scope?: ResolvedFilter) {
      */
     const converted = useRef<{ before: string; after: string } | null>(null)
 
-    // Keeps its identity: the host's back handler depends on it, and must stay registered before the picker's.
-    const reset = useCallback(() => {
+    const reset = () => {
         setDraft('')
         setText('')
         setFilters(initial)
         converted.current = null
         setPicking(null)
         setEditing(null)
-    }, [initial])
+    }
 
     const closePicker = () => {
         setPicking(null)
@@ -102,19 +105,7 @@ export function useSearchInput(context: SearchContext, scope?: ResolvedFilter) {
         setText(query)
     }
 
-    useEffect(() => {
-        if (picking === null) return
-        const subscription = BackHandler.addEventListener(
-            'hardwareBackPress',
-            () => {
-                setPicking(null)
-                setEditing(null)
-                setText(draft)
-                return true
-            },
-        )
-        return () => subscription.remove()
-    }, [picking, draft])
+    useBackLayer(picking !== null, { active, onBack: closePicker })
 
     /**
      * Turns the `key:value` tokens of the text into tags (getSearchQueryFromTokens). `all` converts every token

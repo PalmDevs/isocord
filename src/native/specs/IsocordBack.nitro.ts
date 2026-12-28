@@ -7,9 +7,10 @@ export interface BackPreviewFrame {
     committed: boolean
 }
 
-/** AndroidX Back progress for panels managed by JS (HybridIsocordBack.kt). */
+/** AndroidX Back progress for the layers of the Back stack (backStack.ts, HybridIsocordBack.kt). */
 export interface IsocordBack extends HybridObject<{ android: 'kotlin' }> {
-    watch(owner: string, enabled: boolean, overlay: boolean): void
+    /** Gives Back to `owner`, or to the navigator when there is none. */
+    setFrontLayer(owner: string | undefined): void
     setSheetScrollOverflow(reactTag: number, visible: boolean): void
     /** Gesture start and end frames, on the JS thread. */
     onBackPreview(listener: (frame: BackPreviewFrame) => void): () => void

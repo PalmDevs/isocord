@@ -1,6 +1,5 @@
-import { useIsFocused } from '@react-navigation/native'
-import { useEffect, useState } from 'react'
-import { BackHandler, Keyboard, useWindowDimensions, View } from 'react-native'
+import { useState } from 'react'
+import { Keyboard, useWindowDimensions, View } from 'react-native'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
 import Animated, {
     Extrapolation,
@@ -17,6 +16,7 @@ import {
 } from '../../design/components/overlays/ModalStack'
 import {
     panelBackStyle,
+    usePanelBackLayer,
     usePanelBackPreview,
 } from '../../design/components/overlays/usePanelBackPreview'
 import { ThemedGradient } from '../../design/components/ThemedGradient'
@@ -97,12 +97,15 @@ export function SearchPreviewHost({
     }
 
     const modalOpen = useModalOpen()
-    const focused = useIsFocused()
-    const { offset, takeOffset } = usePanelBackPreview(
-        open && active && focused && !modalOpen ? 'searchPreview' : undefined,
+    const backPreview = usePanelBackPreview()
+    const { offset } = backPreview
+    usePanelBackLayer('searchPreview', open, {
+        preview: backPreview,
         width,
-        true,
-    )
+        active,
+        x,
+        close,
+    })
     useNativeDismissGuard(
         stackPicker !== undefined && (open || stackPicker.open) && !modalOpen,
         () => {
@@ -146,21 +149,6 @@ export function SearchPreviewHost({
         }
         jumpFromDetails(channelId, messageId, onDismiss)
     }
-
-    // Back closes the preview before anything under it (the last listener added runs first).
-    // biome-ignore lint/correctness/useExhaustiveDependencies: close only uses refs, shared values and setters
-    useEffect(() => {
-        if (!open || !active || !focused) return
-        const subscription = BackHandler.addEventListener(
-            'hardwareBackPress',
-            () => {
-                takeOffset('searchPreview', x)
-                close()
-                return true
-            },
-        )
-        return () => subscription.remove()
-    }, [open, active, focused])
 
     const panelStyle = useAnimatedStyle(() =>
         panelBackStyle(x.get(), offset.get()),

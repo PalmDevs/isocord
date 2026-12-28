@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
-import { BackHandler, Keyboard } from 'react-native'
+import { Keyboard } from 'react-native'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 import { deviceStorage } from '../../../../core/storage'
 import { onDismissKeyboard } from '../../../../design/components/keyboard'
+import { useBackLayer } from '../../../../design/components/overlays/backStack'
 import type { LocalStore } from '../state/ComposerContext'
 import type { ComposerInput } from './nativeInput'
 
@@ -97,20 +98,18 @@ export function useDismissal(store: LocalStore, input: ComposerInput): void {
 }
 
 /** Back closes an open panel before it leaves the chat. */
-export function useBackClosesPanel(store: LocalStore, open: boolean): void {
-    useEffect(() => {
-        if (!open) return
-        const subscription = BackHandler.addEventListener(
-            'hardwareBackPress',
-            () => {
-                store.setState({
-                    panel: null,
-                    panelTyping: false,
-                    awaitingKeyboard: false,
-                })
-                return true
-            },
-        )
-        return () => subscription.remove()
-    }, [open, store])
+export function useBackClosesPanel(
+    store: LocalStore,
+    open: boolean,
+    active: boolean,
+): void {
+    useBackLayer(open, {
+        active,
+        onBack: () =>
+            store.setState({
+                panel: null,
+                panelTyping: false,
+                awaitingKeyboard: false,
+            }),
+    })
 }

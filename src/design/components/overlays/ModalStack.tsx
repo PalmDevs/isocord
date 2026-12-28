@@ -3,12 +3,12 @@ import {
     useNavigationState,
     usePreventRemove,
 } from '@react-navigation/native'
-import { useEffect, useEffectEvent } from 'react'
-import { BackHandler, StyleSheet as NativeStyleSheet, View } from 'react-native'
+import { StyleSheet as NativeStyleSheet, View } from 'react-native'
 import { AlertPile } from '../modals/AlertPile'
 import { dismissTopAlert, useAlertStore } from '../modals/alertStore'
 import { SheetLayer } from '../sheets/SheetLayer'
 import { hideActionSheet, useSheetStore } from '../sheets/sheetStore'
+import { useBackLayer } from './backStack'
 import { ContextMenuHost } from './ContextMenu'
 import {
     closeLayerPopover,
@@ -45,18 +45,17 @@ function stackLayers(sheets: SheetEntry[], alerts: AlertEntry[]): ModalLayer[] {
 }
 
 /**
- * Closes the front-most alert or sheet. Pinned alerts stay. Returns whether one was open. Back is swallowed while
- * the front sheet animates out.
+ * Closes the front-most alert or sheet. Pinned alerts stay. Does nothing while the front sheet animates out.
  */
-function closeFrontModal(): boolean {
-    if (closeLayerPopover()) return true
+function closeFrontModal(): void {
+    if (closeLayerPopover()) return
     const alert = useAlertStore.getState().alerts[0]
     const sheet = useSheetStore.getState().sheets.at(-1)
     if (sheet && (!alert || sheet.order > alert.order)) {
         if (!sheet.closing) hideActionSheet(sheet.key)
-        return true
+        return
     }
-    return dismissTopAlert()
+    dismissTopAlert()
 }
 
 export function useModalOpen() {
@@ -104,17 +103,7 @@ export function ModalStack() {
     // Closing sheets count, so a second back during an exit animation doesn't reach the navigator.
     const open = alerts.length > 0 || sheets.length > 0
 
-    // One listener per App. BackHandler drops a repeat, and a recreated activity's old App removes the original.
-    // The compiler hoists a function that captures nothing, so it goes through an effect event.
-    const onBack = useEffectEvent(closeFrontModal)
-    useEffect(() => {
-        if (!open) return
-        const subscription = BackHandler.addEventListener(
-            'hardwareBackPress',
-            () => onBack(),
-        )
-        return () => subscription.remove()
-    }, [open])
+    useBackLayer(open, { level: 'modal', onBack: closeFrontModal })
 
     return (
         <View pointerEvents="box-none" style={NativeStyleSheet.absoluteFill}>

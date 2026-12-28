@@ -24,8 +24,8 @@ import { logger } from '../core/log'
 import { startCurrentSession } from '../core/react'
 import { setRootNavigation } from '../core/rootNavigation'
 import { SessionProvider } from '../core/SessionProvider'
+import { useBackGestures } from '../design/components/overlays/backStack'
 import { ModalScreen } from '../design/components/overlays/ModalStack'
-import { usePanelBackEvents } from '../design/components/overlays/usePanelBackPreview'
 import { ThemedGradient } from '../design/components/ThemedGradient'
 import { AuthNavigator } from '../features/auth/AuthNavigator'
 import { MainTabs } from '../features/main/MainTabs'
@@ -108,7 +108,7 @@ export function App() {
         beginMainWait()
     }, [])
 
-    usePanelBackEvents()
+    useBackGestures()
 
     // One per App: a recreated activity mounts a new App before the old one unmounts and clears its ref.
     const navigation =

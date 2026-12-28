@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BackHandler, View } from 'react-native'
+import { View } from 'react-native'
 import Animated, {
     FadeIn,
     useAnimatedStyle,
@@ -10,6 +10,7 @@ import Animated, {
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import { VOCAL_CHANNEL_TYPES } from '../../../core/discord/channelType'
 import { useSessionStore } from '../../../core/react'
+import { useBackLayer } from '../../../design/components/overlays/backStack'
 import {
     CHANNEL_DETAILS_SEARCH_TIMING,
     SPRING_CHANNEL_HEADER,
@@ -137,27 +138,18 @@ export function ChannelDetails({
         channel && !isPrivate(channel) && !guildSearch
             ? { kind: 'in', value: channelId, label: channel.name ?? '' }
             : undefined,
+        active,
     )
-    const { reset } = search
 
     const stopSearching = () => {
         setSearching(false)
-        reset()
+        search.reset()
     }
-    // Back closes the search before the details, unless the details were opened for the search: ChatPanels' own
-    // handler then closes them.
-    useEffect(() => {
-        if (!searching || initialSearch) return
-        const subscription = BackHandler.addEventListener(
-            'hardwareBackPress',
-            () => {
-                setSearching(false)
-                reset()
-                return true
-            },
-        )
-        return () => subscription.remove()
-    }, [searching, initialSearch, reset])
+    // Back closes the search before the details, unless the details were opened for the search.
+    useBackLayer(searching && !initialSearch, {
+        active,
+        onBack: stopSearching,
+    })
 
     // The header folds away (height and opacity) while searching. Its natural height is measured on the contents,
     // which sit absolutely inside the folding box once measured: in flow they were laid out by the box as it

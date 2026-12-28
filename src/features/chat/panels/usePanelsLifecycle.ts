@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
-import { BackHandler } from 'react-native'
 import { logger } from '../../../core/log'
+import { usePanelBackLayer } from '../../../design/components/overlays/usePanelBackPreview'
 import { dismissComposers } from '../composer'
 import { openChannel, setOpener } from '../links/openChannel'
 import type { PanelBackPreview } from '../../../design/components/overlays/usePanelBackPreview'
@@ -62,55 +62,45 @@ export function usePanelsLifecycle(
     ])
 }
 
-/** The hardware back button closes the details, then the thread creation, the stacked chat and the chat. */
-export function usePanelsBackHandler(
+/** Puts the open panels on the Back stack: Back closes the front one. */
+export function usePanelsBackLayers(
     active: boolean,
-    panels: Panels,
-    takeOffset: PanelBackPreview['takeOffset'],
+    width: number,
+    { chat, details, stack, create }: Panels,
+    preview: PanelBackPreview,
 ) {
-    const { chat, details, stack, create } = panels
-    // biome-ignore lint/correctness/useExhaustiveDependencies: the handlers only use refs, shared values and setters
-    useEffect(() => {
-        // The details can also be open over the tab alone (the server header's search).
-        if (
-            !(
-                chat.open ||
-                chat.waitingForRows ||
-                details.open ||
-                stack.open ||
-                create.open
-            ) ||
-            !active
-        )
-            return
-        const subscription = BackHandler.addEventListener(
-            'hardwareBackPress',
-            () => {
-                const target = details.openRef.current
-                    ? 'details'
-                    : create.openRef.current
-                      ? 'create'
-                      : stack.openRef.current
-                        ? 'stack'
-                        : 'chat'
-                const x =
-                    target === 'stack'
-                        ? stack.topOpenRef.current?.x
-                        : panels[target].x
-                if (x) takeOffset(target, x)
-                panels[target].close()
-                return true
-            },
-        )
-        return () => subscription.remove()
-    }, [
-        chat.open,
-        chat.waitingForRows,
-        details.open,
-        stack.open,
-        create.open,
+    const shared = { width, preview }
+    // The panels draw in a fixed order, whichever opened last: a covered one leaves Back to the one over it.
+    const createOnTop = active && !details.open
+    const stackOnTop = createOnTop && !create.open
+    const chatOnTop = stackOnTop && !stack.open
+    usePanelBackLayer('chat', chat.open || chat.waitingForRows, {
+        ...shared,
+        active: chatOnTop,
+        // A tapped chat that waits for its rows isn't on screen yet.
+        previewed: chat.open || chat.waitingForSwipe,
+        x: chat.x,
+        close: chat.close,
+    })
+    usePanelBackLayer('stack', stack.open, {
+        ...shared,
+        active: stackOnTop,
+        x: stack.topOpen?.x,
+        close: () => stack.close(),
+    })
+    usePanelBackLayer('create', create.open, {
+        ...shared,
+        active: createOnTop,
+        x: create.x,
+        close: create.close,
+    })
+    // Can also be open over the tab alone (the server header's search).
+    usePanelBackLayer('details', details.open, {
+        ...shared,
         active,
-    ])
+        x: details.x,
+        close: details.close,
+    })
 }
 
 /** Registers what the chat on screen can open: stacked channels, thread creation, a channel from the details. */

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useReducer, useState } from 'react'
-import { BackHandler, Keyboard, Pressable, View } from 'react-native'
+import { useCallback, useReducer, useState } from 'react'
+import { Keyboard, Pressable, View } from 'react-native'
 import Animated, {
     Extrapolation,
     interpolate,
@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import { scheduleOnRN } from 'react-native-worklets'
 import { Backdrop } from '../../../../design/components/overlays/Backdrop'
+import { useBackLayer } from '../../../../design/components/overlays/backStack'
 import { SheetDrag } from '../../../../design/components/sheets/SheetDrag'
 import { t } from '../../../../i18n'
 import { useComposerSlots } from '../parsing/slots'
@@ -94,7 +95,7 @@ export function KeyboardArea({ channelId }: { channelId: string }) {
         Keyboard.dismiss()
     }, [closeCustomKeyboard])
     const sheet = useSheetController({ min, max, close })
-    const expanded = useExpanded(sheet, panel !== null)
+    const expanded = useExpanded(sheet, panel !== null, active)
 
     const room = useKeyboardAreaMotion({
         active,
@@ -142,7 +143,7 @@ export function KeyboardArea({ channelId }: { channelId: string }) {
 }
 
 /** Returns whether the sheet is open above its resting height. Back collapses it first. */
-function useExpanded(sheet: PanelSheet, open: boolean) {
+function useExpanded(sheet: PanelSheet, open: boolean, active: boolean) {
     const { height, min } = sheet
     const [expanded, setExpanded] = useState(false)
     useAnimatedReaction(
@@ -152,17 +153,7 @@ function useExpanded(sheet: PanelSheet, open: boolean) {
         },
         [min],
     )
-    useEffect(() => {
-        if (!expanded || !open) return
-        const subscription = BackHandler.addEventListener(
-            'hardwareBackPress',
-            () => {
-                sheet.collapse()
-                return true
-            },
-        )
-        return () => subscription.remove()
-    }, [expanded, open, sheet])
+    useBackLayer(expanded && open, { active, onBack: sheet.collapse })
     return expanded
 }
 

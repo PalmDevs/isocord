@@ -46,7 +46,7 @@ import { TableRowGroup } from '../table/TableRowGroup'
 import { SheetDrag } from './SheetDrag'
 import { SheetContext, useCloseSheet, useSheetExit } from './sheetContext'
 import { SheetDragContext } from './sheetDragContext'
-import { useSheetBackPreview } from './useSheetBackPreview'
+import { useSheetBackLayer } from './useSheetBackLayer'
 import type { ComponentRef, ReactNode, Ref } from 'react'
 import type {
     NativeScrollEvent,
@@ -201,7 +201,7 @@ export function BottomSheet({
         useContext(SheetContext)
     useSheetExit()
     const { height: windowHeight, width } = useWindowDimensions()
-    const backScale = useSheetBackPreview(backPreviewKey, width)
+    const backScale = useSheetBackLayer(backPreviewKey, width, close)
     const insets = useSafeAreaInsets()
     const reducedMotion = useReducedMotion()
     const keyboard = useReanimatedKeyboardAnimation()

@@ -4,7 +4,7 @@ import { GestureDetector } from 'react-native-gesture-handler'
 import { useDerivedValue, withSpring } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
-import { useSession, useSessionStore } from '../../../../core/react'
+import { useSession } from '../../../../core/react'
 import { NAV_BAR_HEIGHT } from '../../../../design/components/layout/navBarHeight'
 import {
     useBottomBarCovered,
@@ -12,14 +12,13 @@ import {
     useTabBarHeight,
 } from '../../../../design/components/layout/overlayInsets'
 import { MorphLayer } from '../../../../design/components/MorphLayer'
+import { useBackLayer } from '../../../../design/components/overlays/backStack'
 import { MODAL_SPRING } from '../../../../design/tokens/motion'
 import { t } from '../../../../i18n'
 import { PreJoinLayer } from '../../prejoin/PreJoinLayer'
 import { dismissPreJoin } from '../../prejoin/preJoinStore'
 import { useAutoDismissPreJoin } from '../../prejoin/useAutoDismissPreJoin'
-import { rtcStore } from '../../rtc'
 import { usePanelRequest } from '../panelRequest'
-import { useCollapseOnBack } from '../useCollapseOnBack'
 import { useEndedStreamWatch } from '../useEndedStreamWatch'
 import { useLocalVolumes } from '../useLocalVolumes'
 import { DockCard } from './DockCard'
@@ -175,24 +174,18 @@ export function VoiceDock({
         closing,
     )
     const dismiss = () => dismissPreJoin(session)
-    const focused = useSessionStore(rtcStore, state => state.focused !== null)
-    const markCollapsed = useDockBackPreview(!preJoin && motion.open, motion, {
-        minimized: mode.minimized,
-        focused,
-    })
-    const collapse = () => {
-        markCollapsed()
-        motion.collapse()
-    }
+    const backPreview = useDockBackPreview(motion, mode.minimized)
     useCardInset(
         channelId,
         preJoin ? morph.height : motion.geometry.collapsedHeight,
         { closing, hidden: !preJoin && (mode.userMinimized || behindPreJoin) },
     )
-    useCollapseOnBack(
-        preJoin ? !hidden : motion.open,
-        preJoin ? dismiss : collapse,
-    )
+    // A focused video in the panel is a layer over this one, and closes first.
+    useBackLayer(preJoin ? !hidden : motion.open, {
+        level: 'dock',
+        onBack: preJoin ? dismiss : motion.collapse,
+        preview: preJoin ? undefined : backPreview,
+    })
     useAutoDismissPreJoin(
         preJoin && !closing ? preJoinGuildId : null,
         barHeight === 0,

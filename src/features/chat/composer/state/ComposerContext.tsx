@@ -313,6 +313,7 @@ export function ComposerProvider({
     useBackClosesPanel(
         store,
         useStore(store, state => state.panel !== null),
+        active,
     )
 
     const nativeId = `composer${useId()}`

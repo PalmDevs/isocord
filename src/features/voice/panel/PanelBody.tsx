@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 import { useSessionStore } from '../../../core/react'
 import { NAV_BAR_HEIGHT } from '../../../design/components/layout/navBarHeight'
+import { useBackLayer } from '../../../design/components/overlays/backStack'
 import { rtcStore } from '../rtc'
 import { cardFrame, openness } from './dock/dockFrame'
 import { useDockPan } from './dock/useDockPan'
@@ -16,7 +17,6 @@ import { FocusedVideo } from './grid/FocusedVideo'
 import { ParticipantGrid } from './grid/ParticipantGrid'
 import { usePanelFocus } from './grid/usePanelFocus'
 import { PanelHeader } from './PanelHeader'
-import { useCollapseOnBack } from './useCollapseOnBack'
 import type { DockMotion } from './dock/useDockMotion'
 
 /** How close to its top (px) the grid counts as at its top. */
@@ -115,7 +115,11 @@ export function PanelBody({
         width: gridWidth,
         height: gridHeight,
     })
-    useCollapseOnBack(focus.target !== null, focus.close)
+    // Opens with the panel, so it goes over the dock's layer, and leaves Back alone once that collapses.
+    useBackLayer(motion.open && focus.target !== null, {
+        level: 'dock',
+        onBack: focus.close,
+    })
     return (
         <View style={styles.body}>
             <Animated.View style={[styles.header, parallax.header]}>

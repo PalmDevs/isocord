@@ -18,13 +18,14 @@ import com.margelo.nitro.NitroModules
 import java.util.concurrent.CopyOnWriteArrayList
 import me.palmdevs.isocord.MainActivity
 
-/** AndroidX Back progress for panels managed by JS. */
+/** AndroidX Back progress for the front layer of the Back stack in JS. */
 @DoNotStrip
 @Keep
 class HybridIsocordBack : HybridIsocordBackSpec(), LifecycleEventListener {
   private val context: ReactApplicationContext =
     NitroModules.applicationContext ?: error("NitroModules.applicationContext is null")
-  private val owners = linkedMapOf<String, Boolean>()
+  // Main thread only.
+  private var frontOwner: String? = null
   private val listeners = CopyOnWriteArrayList<(BackPreviewFrame) -> Unit>()
   // UI runtime worklet. Main thread only.
   private var progressListener: ((BackPreviewFrame) -> Unit)? = null
@@ -44,7 +45,7 @@ class HybridIsocordBack : HybridIsocordBackSpec(), LifecycleEventListener {
   }
   private val callback = object : OnBackPressedCallback(false) {
     override fun handleOnBackStarted(backEvent: BackEventCompat) {
-      gestureOwner = owners.entries.lastOrNull { it.value }?.key ?: owners.keys.lastOrNull()
+      gestureOwner = frontOwner
       startX = backEvent.touchX
       fromRight = backEvent.swipeEdge == BackEventCompat.EDGE_RIGHT
       val frame = frameOf(0f) ?: return
@@ -60,19 +61,10 @@ class HybridIsocordBack : HybridIsocordBackSpec(), LifecycleEventListener {
 
     override fun handleOnBackCancelled() = finish()
 
-    @Suppress("DEPRECATION")
     override fun handleOnBackPressed() {
-      if (gestureOwner != null) {
-        finish(committed = true)
-        return
-      }
-      // ReactActivity: hardware Back without a gesture preview.
-      isEnabled = false
-      try {
-        activity?.onBackPressed()
-      } finally {
-        isEnabled = owners.isNotEmpty()
-      }
+      // A Back button has no gesture. The front layer takes it too, before a pushed screen does.
+      gestureOwner = gestureOwner ?: frontOwner
+      finish(committed = true)
     }
   }
 
@@ -80,10 +72,10 @@ class HybridIsocordBack : HybridIsocordBackSpec(), LifecycleEventListener {
     context.addLifecycleEventListener(this)
   }
 
-  override fun watch(owner: String, enabled: Boolean, overlay: Boolean) {
+  override fun setFrontLayer(owner: String?) {
     UiThreadUtil.runOnUiThread {
-      if (enabled) owners[owner] = overlay else owners.remove(owner)
-      if (gestureOwner == owner && !enabled) finish()
+      frontOwner = owner
+      if (gestureOwner != owner) finish()
       syncCallback()
     }
   }
@@ -131,7 +123,7 @@ class HybridIsocordBack : HybridIsocordBackSpec(), LifecycleEventListener {
   }
 
   private fun syncCallback() {
-    val next = (context.currentActivity as? MainActivity).takeIf { owners.isNotEmpty() }
+    val next = (context.currentActivity as? MainActivity).takeIf { frontOwner != null }
     if (next === activity) return
     onHostDestroy()
     activity = next
@@ -167,7 +159,7 @@ class HybridIsocordBack : HybridIsocordBackSpec(), LifecycleEventListener {
     listeners.clear()
     UiThreadUtil.runOnUiThread {
       progressListener = null
-      owners.clear()
+      frontOwner = null
       gestureOwner = null
       onHostDestroy()
     }

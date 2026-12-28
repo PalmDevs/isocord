@@ -362,6 +362,7 @@ System rows live in `src/features/chat/system/`: `index.ts` dispatches by messag
 - [x] Check Compose views during a push and after tapping Back before enter finishes, including the chat list and You-tab bio.
 - [x] Check that chat panels and search previews close rightward from both Back gesture edges. The first 15% tracks finger travel, then interpolates to the 25% cap.
 - [x] Check that chat panels and search previews close from the gesture's release position and return to rest on cancellation.
+- [x] Back presses and previews share one stack (`backStack.ts`), so a layer without a preview keeps the ones under it still. Check on a device: details search, its filter picker, the expression keyboard (also expanded), stacked chats, thread creation, sheets with an alert over them, search previews, the voice dock with a focused video, and a Back button instead of the gesture.
 - Screens 5.0.0-beta.1 is patched to accept repeated Android `screenKey` assignments from Fabric. Re-check when upgrading Screens.
 - Unistyles 3.8.1 is patched (top inset in multi-window). Drop the patch when upstream fixes it; re-check on upgrade.
 - OkHttp is held at 4.11.0, the version in the official 353.11 APK (TLS handshake). Re-check when moving to a newer reference build, together with `CLIENT` and `IsocordNetwork.USER_AGENT`.
