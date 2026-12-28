@@ -194,6 +194,7 @@ export function SettingsNotificationsScreen() {
                     label: t('settings.systemNotifications.section'),
                     settings: [
                         'SYSTEM_NOTIFICATIONS',
+                        'PUSH_NOTIFICATIONS',
                         'ANDROID_MESSAGE_NOTIFICATIONS',
                     ],
                 },

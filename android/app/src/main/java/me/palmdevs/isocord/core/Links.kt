@@ -1,5 +1,7 @@
 package me.palmdevs.isocord.core
 
+import android.net.Uri
+
 /** In-app links: what native views report through onLinkPress and notifications open (`handleChatLink` in links.ts). */
 object Links {
   const val SCHEME = "isocord://"
@@ -28,6 +30,13 @@ object Links {
   /** `call/<channel>[?account=<userId>]`: the user answered this ringing DM or group call. The app joins it. */
   fun call(channelId: String, accountId: String? = null) =
     "$SCHEME${LinkKind.CALL}/$channelId" + (accountId?.let { "?$ACCOUNT_PARAM=$it" } ?: "")
+
+  /** `friend-requests?account=<userId>`: the account's pending friend requests. */
+  fun friendRequests(accountId: String) = "$SCHEME${LinkKind.FRIEND_REQUESTS}?$ACCOUNT_PARAM=$accountId"
+
+  /** `open[/<url>]?account=<userId>`: the account, and the Discord link in it when there is one. */
+  fun open(accountId: String, url: String? = null) =
+    "$SCHEME${LinkKind.OPEN}" + (url?.let { "/${Uri.encode(it)}" } ?: "") + "?$ACCOUNT_PARAM=$accountId"
 }
 
 /** The first part of the path of an in-app link built natively. */
@@ -50,6 +59,8 @@ object LinkKind {
   const val FORWARD_MEDIA = "forward-media"
   /** `inline-code/<text>`: a tapped inline code span, its text URL-encoded. */
   const val INLINE_CODE = "inline-code"
+  const val FRIEND_REQUESTS = "friend-requests"
+  const val OPEN = "open"
   const val MEDIA = "media"
   /** `sticker/<image url>`: a tapped sticker, its URL encoded. */
   const val STICKER = "sticker"

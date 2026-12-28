@@ -28,6 +28,7 @@ import { ThemedGradient } from '../../design/components/ThemedGradient'
 import { Icon } from '../../design/icons/Icon'
 import { t } from '../../i18n'
 import { dmGuild, linkScheme } from '../../native/IsocordConstants'
+import notifications from '../../native/IsocordNotifications'
 import IsocordScroll from '../../native/IsocordScroll'
 import { channelsStore, isPrivate } from '../../stores/channels/channels'
 import { holdLinkedChannel } from '../../stores/channels/linkedChannels'
@@ -269,11 +270,12 @@ const NOOP = () => {}
 // DIAG: stuck Servers chat panel. Remove once found.
 const diag = logger('PanelsDiag')
 
-let pendingNotificationChannel: {
-    userId: string
-    channelId: string
-    messageId?: string
-} | null = null
+/** A notification's link for another account, opened once the app has switched to it. */
+let pendingAccountLink: { userId: string; url: string } | null = null
+
+/** A push's deep link, `discord://<host>/<path>`, as the web link it stands for. */
+const webUrlOf = (url: string) =>
+    url.replace(/^discord:\/\/[^/]*\//, 'https://discord.com/')
 
 function ChannelOpener() {
     const session = useSession()
@@ -348,26 +350,33 @@ function ChannelOpener() {
         // The message is left out for a channel or a post (alerts in NotificationContent.kt).
         const link = parseChatLink(url)
         diag.debug(`app link kind=${link?.kind}`)
+        if (link) notifications.clearLaunchLink()
+        if (
+            link &&
+            'accountId' in link &&
+            link.accountId &&
+            link.accountId !== session.userId &&
+            accountsStore
+                .getState()
+                .accounts.some(account => account.id === link.accountId)
+        ) {
+            pendingAccountLink = { userId: link.accountId, url }
+            switchAccount(link.accountId)
+            return
+        }
+        if (link?.kind === 'friendRequests') {
+            navigate('friendRequests', {})
+            return
+        }
+        if (link?.kind === 'open') {
+            if (link.url) await open(webUrlOf(link.url))
+            return
+        }
         if (link?.kind === 'invite') {
             openInvite(link.code, link.url)
             return
         }
         if (link?.kind === 'channel') {
-            if (
-                link.accountId &&
-                link.accountId !== session.userId &&
-                accountsStore
-                    .getState()
-                    .accounts.some(account => account.id === link.accountId)
-            ) {
-                pendingNotificationChannel = {
-                    userId: link.accountId,
-                    channelId: link.channelId,
-                    messageId: link.messageId,
-                }
-                switchAccount(link.accountId)
-                return
-            }
             // Our own notification links open channels not held yet (a first DM, before READY).
             if (
                 !url.startsWith(linkScheme) &&
@@ -401,10 +410,10 @@ function ChannelOpener() {
         }
     })
     useEffect(() => {
-        if (pendingNotificationChannel?.userId === session.userId) {
-            const { channelId, messageId } = pendingNotificationChannel
-            pendingNotificationChannel = null
-            openChannel(channelId, messageId)
+        if (pendingAccountLink?.userId === session.userId) {
+            const { url } = pendingAccountLink
+            pendingAccountLink = null
+            void open(url)
         } else {
             void Linking.getInitialURL().then(open)
         }

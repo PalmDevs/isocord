@@ -22,6 +22,7 @@ import me.palmdevs.isocord.R
 import me.palmdevs.isocord.network.ChannelType
 import me.palmdevs.isocord.network.ReadStateType
 import me.palmdevs.isocord.notifications.Handover
+import me.palmdevs.isocord.notifications.NotificationDelivery
 import me.palmdevs.isocord.notifications.notify.AccountConfig
 import me.palmdevs.isocord.notifications.notify.MessageNotifier
 import me.palmdevs.isocord.notifications.notify.NotificationPrefs
@@ -81,9 +82,8 @@ object AppVisibility {
 }
 
 /**
- * Keeps background gateway sessions ([NotificationGateway]) open for every account with system notifications enabled.
- * Discord's push only reaches the official app, so messages arrive over the gateway and are filtered
- * ([NotificationState.shouldNotify]). Only the active account pauses in front so its foreground socket serves it.
+ * Keeps background gateway sessions ([NotificationGateway]) open for every account with system notifications enabled,
+ * while Discord's push is turned off or unavailable. Messages are filtered here ([NotificationState.shouldNotify]). Only the active account pauses in front so its foreground socket serves it.
  * A `remoteMessaging` foreground service: unlike `dataSync`, Android 15 sets no daily time limit.
  */
 class GatewayService : Service() {
@@ -118,7 +118,7 @@ class GatewayService : Service() {
     if (AppVisibility.activeUserId == null) {
       NotificationPrefs.activeUserId(this)?.let { AppVisibility.setActiveUser(it) }
     }
-    val enabled = NotificationPrefs.enabledAccounts(this)
+    val enabled = NotificationPrefs.gatewayAccounts(this)
     // A service started with startForegroundService must go to the foreground even if it stops right away.
     val channelSource = enabled.firstOrNull() ?: NotificationPrefs.accounts(this).firstOrNull()
     channelSource?.let { MessageNotifier.ensureChannels(this, it) }
@@ -312,10 +312,10 @@ class GatewayService : Service() {
   companion object {
     private const val STATUS_ID = 1001
 
-    /** Starts or stops the service to match the enabled accounts. */
+    /** Starts or stops the service to match the accounts that need it. */
     fun sync(context: Context) {
       val intent = Intent(context, GatewayService::class.java)
-      if (NotificationPrefs.enabledAccounts(context).isNotEmpty())
+      if (NotificationPrefs.gatewayAccounts(context).isNotEmpty())
         try {
           ContextCompat.startForegroundService(context, intent)
         } catch (e: IllegalStateException) {
@@ -328,10 +328,10 @@ class GatewayService : Service() {
   }
 }
 
-/** Starts the background connection again after a reboot or an app update. */
+/** Brings the notifications back after a reboot or an app update. */
 class BootReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED)
-      GatewayService.sync(context)
+      NotificationDelivery.sync(context)
   }
 }

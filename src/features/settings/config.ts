@@ -37,9 +37,11 @@ import {
     accountNotificationPrefs,
     enabledGatewayCount,
     MAX_NOTIFICATION_GATEWAYS,
+    pushAvailable,
     setNotificationKind,
     setNotifyEveryMessage,
     setSystemNotifications,
+    setUsesPush,
 } from '../systemNotifications'
 import { themeName } from './appearance/themeNames'
 import { FONT_SCALES, fontScaleStore } from './fontScale'
@@ -97,6 +99,7 @@ export type SettingKey =
     | 'IN_APP_NOTIFICATIONS'
     | 'NEW_UNREADS'
     | 'SYSTEM_NOTIFICATIONS'
+    | 'PUSH_NOTIFICATIONS'
     | 'ANDROID_MESSAGE_NOTIFICATIONS'
     | 'NOTIF_REALTIME'
     | 'NOTIF_CATEGORY_SOCIAL'
@@ -525,6 +528,21 @@ export const SETTING_RENDERER_CONFIG: Record<SettingKey, SettingNode> = {
         disabled: gatewayLimitReached,
         onValueChange: ({ notificationAccountId }, value) =>
             void setSystemNotifications(notificationAccountId, value),
+    },
+    // Isocord's own: the reference has nothing but push. Applies to every account, and asks before it links several.
+    PUSH_NOTIFICATIONS: {
+        type: 'toggle',
+        parent: 'NOTIFICATIONS',
+        title: () => t('settings.pushNotifications'),
+        description: () =>
+            t(
+                pushAvailable
+                    ? 'settings.pushNotifications.description'
+                    : 'settings.pushNotifications.unavailable',
+            ),
+        value: ({ systemNotifications }) => systemNotifications.usesPush,
+        disabled: () => !pushAvailable,
+        onValueChange: (_context, value) => setUsesPush(value),
     },
     // AndroidMessageNotificationsSetting
     ANDROID_MESSAGE_NOTIFICATIONS: {

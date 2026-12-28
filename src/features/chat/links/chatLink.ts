@@ -175,6 +175,10 @@ export type ChatLink =
           messageId?: string
           accountId?: string
       }
+    /** A friend request's notification. */
+    | { kind: 'friendRequests'; accountId?: string }
+    /** A notification of an account, with the web link it opens when there is one. */
+    | { kind: 'open'; url?: string; accountId?: string }
     | { kind: 'emoji'; emoji: EmojiInfo }
     | { kind: 'timestamp'; text: string }
     /**
@@ -429,6 +433,18 @@ export function parseChatLink(url: string): ChatLink | undefined {
                       accountId: queryParam(query, accountParam),
                   }
                 : undefined
+        case linkKind.friendRequests:
+            return {
+                kind: 'friendRequests',
+                accountId: queryParam(query, accountParam),
+            }
+        case linkKind.open:
+            // [<url>]?account=<userId>
+            return {
+                kind: 'open',
+                url: first && decodeURIComponent(first),
+                accountId: queryParam(query, accountParam),
+            }
         case jsKind.forward:
             return second && third
                 ? {

@@ -9,6 +9,7 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.encodeToString
 import me.palmdevs.isocord.core.AppJson
 import me.palmdevs.isocord.core.decodeOrNull
+import me.palmdevs.isocord.notifications.push.pushAvailable
 
 private const val TAG = "IsocordNotifyPrefs"
 
@@ -65,6 +66,17 @@ object NotificationKind {
   val ALL = listOf(CALLS, DIRECT_MESSAGES, FRIEND_REQUESTS, REACTIONS, MESSAGES, FORUM_POSTS, EVENTS, SYSTEM_MESSAGES)
 }
 
+/** The push token Discord knows, and the accounts registered with it by id, each with its auth token's hash. */
+@Serializable data class RegisteredDevice(val token: String, val accounts: Map<String, Int>)
+
+/**
+ * Returns whether push may serve the accounts in [enabledIds]. One push token for several tells Discord that they share
+ * a device, which the separate identities of accounts avoid (identity.ts). So several need the user's consent,
+ * [linkedIds].
+ */
+fun pushAllowed(wanted: Boolean, enabledIds: Collection<String>, linkedIds: Set<String>): Boolean =
+  wanted && (enabledIds.size <= 1 || linkedIds.containsAll(enabledIds))
+
 /** App-private storage of per-account background notification settings and account configs. */
 object NotificationPrefs {
   private const val FILE = "isocord.notifications"
@@ -78,6 +90,9 @@ object NotificationPrefs {
 
   private fun everyMessageKey(userId: String) = "account.$userId.everyMessage"
 
+  private const val USES_PUSH = "usesPush"
+  private const val LINKED_ACCOUNTS = "linkedAccounts"
+  private const val REGISTERED_DEVICE = "registeredDevice"
   private const val FRIEND_NICKNAMES_IN_SERVERS = "friendNicknamesInServers"
 
   private fun kindKey(userId: String, kind: String) = "account.$userId.kind.$kind"
@@ -93,6 +108,33 @@ object NotificationPrefs {
 
   fun setEveryMessage(context: Context, userId: String, value: Boolean) =
     prefs(context).edit().putBoolean(everyMessageKey(userId), value).apply()
+
+  /** Whether the user ever turned [enabled] on or off for `userId`. */
+  fun enabledChosen(context: Context, userId: String) = prefs(context).contains(enabledKey(userId))
+
+  /** "Push notifications": Discord's push serves the enabled accounts ([pushAllowed]), where the device has it. */
+  fun usesPush(context: Context): Boolean {
+    val linked = prefs(context).getStringSet(LINKED_ACCOUNTS, null).orEmpty()
+    val enabledIds = enabledAccounts(context).map { it.userId }
+    return pushAllowed(prefs(context).getBoolean(USES_PUSH, true), enabledIds, linked) && pushAvailable(context)
+  }
+
+  /** On, the accounts enabled now may be linked to each other from here on. JS warns before. */
+  fun setUsesPush(context: Context, value: Boolean) {
+    val linked = if (value) enabledAccounts(context).mapTo(HashSet()) { it.userId } else emptySet()
+    prefs(context).edit().putBoolean(USES_PUSH, value).putStringSet(LINKED_ACCOUNTS, linked).apply()
+  }
+
+  /** What Discord was last told, null when nothing is registered. */
+  fun registeredDevice(context: Context): RegisteredDevice? =
+    prefs(context).getString(REGISTERED_DEVICE, null)?.let { decodeOrNull(RegisteredDevice.serializer(), it) }
+
+  fun setRegisteredDevice(context: Context, device: RegisteredDevice?) {
+    val editor = prefs(context).edit()
+    if (device == null) editor.remove(REGISTERED_DEVICE)
+    else editor.putString(REGISTERED_DEVICE, AppJson.encodeToString(RegisteredDevice.serializer(), device))
+    editor.apply()
+  }
 
   /** "Show friend nicknames in servers" (Settings, Chat), for every account. Off by default. */
   fun friendNicknamesInServers(context: Context) = prefs(context).getBoolean(FRIEND_NICKNAMES_IN_SERVERS, false)
@@ -115,6 +157,12 @@ object NotificationPrefs {
   fun accounts(context: Context): List<AccountConfig> = accountMap(context).values.toList()
 
   fun enabledAccounts(context: Context): List<AccountConfig> = accounts(context).filter { enabled(context, it.userId) }
+
+  /** The enabled accounts that Discord's push serves: all of them, or none. */
+  fun pushAccounts(context: Context) = if (usesPush(context)) enabledAccounts(context) else emptyList()
+
+  /** The enabled accounts that need a background connection of their own. */
+  fun gatewayAccounts(context: Context) = if (usesPush(context)) emptyList() else enabledAccounts(context)
 
   fun activeUserId(context: Context): String? = prefs(context).getString(ACTIVE_ACCOUNT, null)
 
@@ -146,7 +194,7 @@ object NotificationPrefs {
 
   @Synchronized
   fun clearAccounts(context: Context) {
-    val editor = prefs(context).edit().remove(ACCOUNTS).remove(ACTIVE_ACCOUNT)
+    val editor = prefs(context).edit().remove(ACCOUNTS).remove(ACTIVE_ACCOUNT).remove(LINKED_ACCOUNTS)
     for (key in prefs(context).all.keys) {
       if (key.startsWith("account.")) editor.remove(key)
     }

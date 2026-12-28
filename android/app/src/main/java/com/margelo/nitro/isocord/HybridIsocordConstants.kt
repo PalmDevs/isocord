@@ -56,6 +56,8 @@ class HybridIsocordConstants : HybridIsocordConstantsSpec() {
       forwardFile = LinkKind.FORWARD_FILE,
       forwardMedia = LinkKind.FORWARD_MEDIA,
       inlineCode = LinkKind.INLINE_CODE,
+      friendRequests = LinkKind.FRIEND_REQUESTS,
+      open = LinkKind.OPEN,
       media = LinkKind.MEDIA,
       sticker = LinkKind.STICKER,
       react = LinkKind.REACT,

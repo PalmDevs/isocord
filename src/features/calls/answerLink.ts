@@ -6,6 +6,7 @@ import {
     linkKind,
     linkScheme,
 } from '../../native/IsocordConstants'
+import notifications from '../../native/IsocordNotifications'
 import { answerCall } from './actions'
 import type { Session } from '../../core/session'
 
@@ -32,6 +33,7 @@ export function listenForAnswers(session: Session): () => void {
             .slice(CALL_LINK.length)
             .split('?', 2)
         if (!channelId) return
+        notifications.clearLaunchLink()
         const prefix = `${accountParam}=`
         const accountId = query
             ?.split('&')

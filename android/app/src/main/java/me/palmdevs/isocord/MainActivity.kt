@@ -81,13 +81,17 @@ class MainActivity : ReactActivity() {
     }
     // Added first, so every other callback (React Native's, panels, screens) runs before it.
     onBackPressedDispatcher.addCallback(rootBackCallback)
+    // A restored activity or one reopened from recents gets its old intent, whose link or content was handled before.
+    val replayed = savedInstanceState != null || SharedContentInbox.isReplay(intent)
+    if (replayed) intent.data = null
     super.onCreate(null)
-    // A restored activity or one reopened from recents would share the same content again.
-    if (savedInstanceState == null && !SharedContentInbox.isReplay(intent)) SharedContentInbox.receive(intent, this)
+    if (!replayed) SharedContentInbox.receive(intent, this)
   }
 
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
+    // React Native drops a link that arrives while JS still starts. It asks for this one then (getInitialURL).
+    setIntent(intent)
     SharedContentInbox.receive(intent, this)
   }
 

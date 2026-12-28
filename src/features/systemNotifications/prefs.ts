@@ -10,6 +10,9 @@ export type NotificationKind = string
 export const NOTIFICATION_GATEWAY_WARNING_THRESHOLD = 3
 export const MAX_NOTIFICATION_GATEWAYS = 5
 
+/** Whether this device can receive Discord's push. Google Play Services come and go only with a system change. */
+export const pushAvailable = native.isPushAvailable()
+
 export interface AccountNotificationPrefs {
     enabled: boolean
     everyMessage: boolean
@@ -17,6 +20,8 @@ export interface AccountNotificationPrefs {
 }
 
 export interface SystemNotificationsState {
+    /** Discord's push serves the accounts with notifications on, else a background connection does for each. */
+    usesPush: boolean
     byAccount: Record<string, AccountNotificationPrefs>
 }
 
@@ -48,6 +53,7 @@ export function readAccountNotificationPrefs(
 /** The per-account system notification settings, kept natively so the service can read them without JS. */
 export const systemNotificationsStore = createStore<SystemNotificationsState>(
     () => ({
+        usesPush: native.usesPush(),
         byAccount: Object.fromEntries(
             accountsStore
                 .getState()
@@ -66,8 +72,14 @@ export function accountNotificationPrefs(
     return state.byAccount[userId] ?? DEFAULT_ACCOUNT_PREFS
 }
 
-export function enabledGatewayCount(state: SystemNotificationsState): number {
+/** The accounts with notifications on. */
+export function enabledAccountCount(state: SystemNotificationsState): number {
     return Object.values(state.byAccount).filter(prefs => prefs.enabled).length
+}
+
+/** The background connections open for notifications. Push needs none. */
+export function enabledGatewayCount(state: SystemNotificationsState): number {
+    return state.usesPush ? 0 : enabledAccountCount(state)
 }
 
 export function setNotificationKind(
@@ -99,6 +111,6 @@ export function syncNotificationPrefsForAccounts(accounts: Account[]): void {
                 state.byAccount[account.id] ??
                 readAccountNotificationPrefs(account.id)
         }
-        return { byAccount: next }
+        return { byAccount: next, usesPush: native.usesPush() }
     })
 }

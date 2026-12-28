@@ -196,6 +196,8 @@ dependencies {
     implementation("io.github.webrtc-sdk:android:150.7871.08")
     // Telecom calls for voice and video (me.palmdevs.isocord.voice.telecom). Its API needs 26, the app's minSdk is 24.
     implementation("androidx.core:core-telecom:1.1.0")
+    // Discord's push notifications (me.palmdevs.isocord.notifications.push). 25.1 deprecates the tokens Discord registers.
+    implementation("com.google.firebase:firebase-messaging:25.0.2")
     // The call bubble's drag springs (me.palmdevs.isocord.voice.overlay), as the reference's OverlayBubbleWrap.
     implementation("androidx.dynamicanimation:dynamicanimation:1.1.0")
     // Compresses videos that are over the upload limit (me.palmdevs.isocord.upload).

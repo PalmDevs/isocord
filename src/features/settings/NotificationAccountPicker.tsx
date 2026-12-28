@@ -20,8 +20,10 @@ import { Icon } from '../../design/icons/Icon'
 import { t } from '../../i18n'
 import {
     accountNotificationPrefs,
+    enabledAccountCount,
     enabledGatewayCount,
     NOTIFICATION_GATEWAY_WARNING_THRESHOLD,
+    pushAvailable,
     systemNotificationsStore,
 } from '../systemNotifications'
 
@@ -114,7 +116,22 @@ function NotificationAccountSheet() {
     )
 }
 
-/** Account picker and >3-connection battery/data warning for Notification settings. */
+function Warning({ children }: { children: string }) {
+    return (
+        <View style={styles.warning}>
+            <Icon name="CircleErrorIcon" color="TEXT_FEEDBACK_WARNING" />
+            <Text
+                variant="body-sm/medium"
+                color="INTERACTIVE_TEXT_ACTIVE"
+                style={styles.warningText}
+            >
+                {children}
+            </Text>
+        </View>
+    )
+}
+
+/** Account picker, >3-connection battery/data warning and account link warning for Notification settings. */
 export function NotificationAccountHeader() {
     const session = useSession()
     const selectedId = useNotificationAccountId()
@@ -144,7 +161,7 @@ export function NotificationAccountHeader() {
                         subText || !isActive ? (
                             <Text variant="body-xs/medium" color="TEXT_SUBTLE">
                                 {subText}
-                                {!isActive && SEPARATOR}
+                                {!isActive && subText && SEPARATOR}
                                 {!isActive && (
                                     // Nested Text link: a View inside Text sits off the baseline.
                                     <Text
@@ -173,21 +190,20 @@ export function NotificationAccountHeader() {
                 />
             </TableRowGroup>
             {enabledCount > NOTIFICATION_GATEWAY_WARNING_THRESHOLD && (
-                <View style={styles.warning}>
-                    <Icon
-                        name="CircleErrorIcon"
-                        color="TEXT_FEEDBACK_WARNING"
-                    />
-                    <Text
-                        variant="body-sm/medium"
-                        color="INTERACTIVE_TEXT_ACTIVE"
-                        style={styles.warningText}
-                    >
-                        {t('settings.systemNotifications.batteryDataWarning', {
-                            count: enabledCount,
-                        })}
-                    </Text>
-                </View>
+                <Warning>
+                    {t('settings.systemNotifications.batteryDataWarning', {
+                        count: enabledCount,
+                    })}
+                </Warning>
+            )}
+            {pushAvailable && enabledAccountCount(notificationsState) > 1 && (
+                <Warning>
+                    {t(
+                        notificationsState.usesPush
+                            ? 'settings.pushNotifications.linked'
+                            : 'settings.pushNotifications.wouldLink',
+                    )}
+                </Warning>
             )}
         </View>
     )

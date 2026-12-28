@@ -1,3 +1,4 @@
+import notifications from '../../native/IsocordNotifications'
 import { solveCaptcha } from '../captcha'
 import { accountStorage } from '../storage'
 import {
@@ -178,8 +179,8 @@ export function fieldErrors(error: unknown): Record<string, string> {
 }
 
 /**
- * AuthenticationActionCreators `logout`: ends the token's session on Discord's side. There is no push
- * registration, so no push token. Failure is ignored: the token is discarded locally either way.
+ * AuthenticationActionCreators `logout`: ends the token's session on Discord's side, and its push registration.
+ * Failure is ignored: the token is discarded locally either way.
  */
 export async function logout(account: {
     id: string
@@ -190,7 +191,7 @@ export async function logout(account: {
         .post(Endpoint.logout, {
             body: {
                 provider: 'gcm',
-                token: null,
+                token: notifications.pushToken(account.id) ?? null,
                 voip_provider: null,
                 voip_token: null,
             },

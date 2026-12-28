@@ -9,6 +9,7 @@ import android.util.Log
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
 import com.facebook.react.bridge.ReactApplicationContext
+import com.google.firebase.messaging.FirebaseMessaging
 import com.margelo.nitro.NitroModules
 import com.margelo.nitro.core.Promise
 import kotlinx.coroutines.CoroutineScope
@@ -20,13 +21,14 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
 import me.palmdevs.isocord.core.AppJson
 import me.palmdevs.isocord.notifications.Handover
+import me.palmdevs.isocord.notifications.NotificationDelivery
 import me.palmdevs.isocord.notifications.gateway.AppVisibility
-import me.palmdevs.isocord.notifications.gateway.GatewayService
 import me.palmdevs.isocord.notifications.notify.AccountConfig
 import me.palmdevs.isocord.notifications.notify.AppSession
 import me.palmdevs.isocord.notifications.notify.DispatchContext
 import me.palmdevs.isocord.notifications.notify.MessageNotifier
 import me.palmdevs.isocord.notifications.notify.NotificationPrefs
+import me.palmdevs.isocord.notifications.push.pushAvailable
 
 private const val TAG = "IsocordNotifications"
 
@@ -50,7 +52,7 @@ class HybridIsocordNotifications : HybridIsocordNotificationsSpec() {
     app?.takeIf { it.account.userId == next.userId }?.let { it.account = next }
     MessageNotifier.ensureChannels(context, next)
     // A running service reconnects only if this account is enabled and its token changed.
-    GatewayService.sync(context)
+    NotificationDelivery.sync(context)
   }
 
   override fun setActiveAccount(userId: String?) {
@@ -61,7 +63,7 @@ class HybridIsocordNotifications : HybridIsocordNotificationsSpec() {
       else
         app?.takeIf { it.account.userId == userId }
           ?: NotificationPrefs.account(context, userId)?.let { AppSession(context, it) }
-    GatewayService.sync(context)
+    NotificationDelivery.sync(context)
   }
 
   override fun removeAccount(userId: String) {
@@ -69,7 +71,7 @@ class HybridIsocordNotifications : HybridIsocordNotificationsSpec() {
     NotificationPrefs.removeAccount(context, userId)
     Handover.remove(userId)
     MessageNotifier.cancelAccount(context, userId)
-    GatewayService.sync(context)
+    NotificationDelivery.sync(context)
   }
 
   override fun clearAccount() {
@@ -77,7 +79,7 @@ class HybridIsocordNotifications : HybridIsocordNotificationsSpec() {
     AppVisibility.setActiveUser(null)
     NotificationPrefs.clearAccounts(context)
     MessageNotifier.cancelAll(context)
-    GatewayService.sync(context)
+    NotificationDelivery.sync(context)
   }
 
   override fun dispatch(userId: String, type: String, event: String, dispatchContext: String): Promise<Boolean> {
@@ -104,7 +106,36 @@ class HybridIsocordNotifications : HybridIsocordNotificationsSpec() {
 
   override fun setEnabled(userId: String, enabled: Boolean) {
     NotificationPrefs.setEnabled(context, userId, enabled)
-    GatewayService.sync(context)
+    if (!enabled) MessageNotifier.cancelAccount(context, userId)
+    NotificationDelivery.sync(context)
+  }
+
+  override fun isPushAvailable() = pushAvailable(context)
+
+  override fun usesPush() = NotificationPrefs.usesPush(context)
+
+  override fun setUsesPush(enabled: Boolean) {
+    NotificationPrefs.setUsesPush(context, enabled)
+    NotificationDelivery.sync(context)
+  }
+
+  override fun canReceivePush(): Promise<Boolean> {
+    val promise = Promise<Boolean>()
+    if (!NotificationPrefs.usesPush(context)) return promise.apply { resolve(false) }
+    FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+      if (!task.isSuccessful) Log.w(TAG, "no push token: ${task.exception?.message}")
+      promise.resolve(task.isSuccessful)
+    }
+    return promise
+  }
+
+  override fun pushToken(userId: String) =
+    NotificationPrefs.registeredDevice(context)?.takeIf { userId in it.accounts }?.token
+
+  override fun isEnabledChosen(userId: String) = NotificationPrefs.enabledChosen(context, userId)
+
+  override fun clearLaunchLink() {
+    context.currentActivity?.intent?.data = null
   }
 
   override fun notifyEveryMessage(userId: String) = NotificationPrefs.everyMessage(context, userId)

@@ -48,9 +48,14 @@ class Incoming(
   val iconUrl: String? = null,
   /** The account may send in the channel, so the notification offers Reply (NotificationData.canReply). */
   val canReply: Boolean = true,
+  /** Shown without a sound or a heads-up. */
+  val silent: Boolean = false,
 )
 
 fun snowflakeTime(id: String): Long = (id.toLongOrNull()?.ushr(SNOWFLAKE_TIME_SHIFT) ?: 0L) + DISCORD_EPOCH
+
+/** The first snowflake of a time (ms). */
+fun snowflakeAt(time: Long): String = ((time - DISCORD_EPOCH) shl SNOWFLAKE_TIME_SHIFT).toString()
 
 /** <0, 0, >0 like compareTo, for snowflakes of any length. */
 fun compareSnowflakes(a: String, b: String): Int = if (a.length != b.length) a.length - b.length else a.compareTo(b)
@@ -64,7 +69,7 @@ fun avatarUrl(id: String, avatar: String?, discriminator: String?): String {
 }
 
 /** IconUrlUtils.getForGuild: the server icon, none without one. */
-private fun guildIconUrl(id: String, icon: String?): String? = icon?.let { "${Discord.CDN_BASE}/icons/$id/$it.png?size=$AVATAR_PX" }
+fun guildIconUrl(id: String, icon: String?): String? = icon?.let { "${Discord.CDN_BASE}/icons/$id/$it.png?size=$AVATAR_PX" }
 
 /**
  * NotificationDataUtils.getIconUrl for MESSAGE_CREATE: the author's avatar in a DM, the group icon in a group DM,
@@ -81,7 +86,16 @@ private fun conversationIconUrl(channel: ChannelInfo, guild: GuildInfo?, author:
         ?: avatarUrl(author.id, author.avatar, author.discriminator)
   }
 
-fun describe(message: RawMessage, channel: ChannelInfo, state: NotificationState, account: AccountConfig): Incoming {
+fun describe(
+  message: RawMessage,
+  channel: ChannelInfo,
+  state: NotificationState,
+  account: AccountConfig,
+  text: String = previewText(message, state, channel.guildId?.let { state.guilds[it] }, account),
+  image: ImagePreview? = imagePreview(message),
+  canReply: Boolean = state.canSend(channel) && !state.isAppDm(channel),
+  silent: Boolean = false,
+): Incoming {
   val guild = channel.guildId?.let { state.guilds[it] }
   val author = message.author
   val authorName = state.nameOf(author.id, author.global_name ?: author.username ?: "", channel.guildId, message.member?.nick)
@@ -94,14 +108,15 @@ fun describe(message: RawMessage, channel: ChannelInfo, state: NotificationState
     authorId = message.author.id,
     authorName = authorName,
     avatarUrl = avatarUrl(message.author.id, message.author.avatar, message.author.discriminator),
-    text = previewText(message, state, guild, account),
+    text = text,
     isGroup = channel.type != ChannelType.DM,
     title = title(channel, state, guild, account),
     isPrivate = channel.isPrivate,
     isSystem = message.author.system,
-    image = imagePreview(message),
+    image = image,
     iconUrl = conversationIconUrl(channel, guild, message.author),
-    canReply = state.canSend(channel) && !state.isAppDm(channel),
+    canReply = canReply,
+    silent = silent,
   )
 }
 
@@ -201,6 +216,10 @@ object AlertKind {
   const val FORUM_POST = "forumPost"
   const val EVENT = "event"
   const val STATUS = "status"
+  /** About the account itself, such as a new login. */
+  const val SYSTEM = "system"
+  /** A push with no kind of its own here. */
+  const val OTHER = "other"
 }
 
 /** An alert's notification tag, by what it is about. One alert per tag, replaced in place. */
@@ -233,8 +252,8 @@ class Alert(
   val subText: String? = null,
   /** A round avatar beside the text. */
   val iconUrl: String? = null,
-  /** What a tap opens, an `isocord://channel/…` link; the app as it was when null. */
-  val link: String? = null,
+  /** What a tap opens: an `isocord://` link that names the account ([Links]). */
+  val link: String,
   /** Friend requests: whose request Accept and Ignore answer. */
   val userId: String? = null,
   /** Reactions: the message whose text is fetched and put after `text`. */
@@ -257,16 +276,18 @@ fun incomingRing(call: CallEvent, channel: ChannelInfo, state: NotificationState
     name = caller?.let { state.nameOf(it.id, it.name, channel.guildId) } ?: group ?: "",
     group = group,
     avatarUrl = caller?.let { avatarUrl(it.id, it.avatar, it.discriminator) },
-    strings =
-      RingStrings(
-        incoming = account.string("incomingCall"),
-        accept = account.string("accept"),
-        decline = account.string("decline"),
-        answerLabel = account.string("answerCall"),
-        declineLabel = account.string("declineCall"),
-      ),
+    strings = ringStrings(account),
   )
 }
+
+fun ringStrings(account: AccountConfig) =
+  RingStrings(
+    incoming = account.string("incomingCall"),
+    accept = account.string("accept"),
+    decline = account.string("decline"),
+    answerLabel = account.string("answerCall"),
+    declineLabel = account.string("declineCall"),
+  )
 
 /** RELATIONSHIP_ADD: an incoming request, or an outgoing one that became a friend. */
 fun friendAlert(user: UserInfo, accepted: Boolean, account: AccountConfig) =
@@ -277,6 +298,7 @@ fun friendAlert(user: UserInfo, accepted: Boolean, account: AccountConfig) =
     title = user.name,
     text = account.string(if (accepted) "friendAccepted" else "friendRequest").replace("{username}", user.name),
     iconUrl = avatarUrl(user.id, user.avatar, user.discriminator),
+    link = if (accepted) Links.open(account.userId) else Links.friendRequests(account.userId),
     userId = if (accepted) null else user.id,
   )
 
@@ -340,6 +362,7 @@ fun eventAlert(event: ScheduledEvent, state: NotificationState, account: Account
     text = account.string("happeningNow"),
     subText = state.guilds[event.guild_id]?.name,
     iconUrl = guildIconUrl(event.guild_id, state.guilds[event.guild_id]?.icon),
-    link = event.channel_id?.let { Links.channel(event.guild_id, it, accountId = account.userId) },
+    link =
+      event.channel_id?.let { Links.channel(event.guild_id, it, accountId = account.userId) } ?: Links.open(account.userId),
     interestIn = if (state.isInterestedInEvent(event.id)) null else EventRef(event.guild_id, event.id),
   )

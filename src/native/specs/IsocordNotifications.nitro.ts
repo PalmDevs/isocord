@@ -1,8 +1,8 @@
 import type { HybridObject } from 'react-native-nitro-modules'
 
 /**
- * System notifications from background gateway sessions (notifications/GatewayService.kt). Discord's push
- * notifications only reach the official app, so a foreground service keeps gateway connections of its own.
+ * System notifications in the background, from Discord's push (notifications/push) or from gateway connections that a
+ * foreground service keeps (notifications/gateway).
  */
 export interface IsocordNotifications
     extends HybridObject<{ android: 'kotlin' }> {
@@ -38,6 +38,23 @@ export interface IsocordNotifications
     /** "Get notifications outside of Discord." for `userId`, off by default. */
     isEnabled(userId: string): boolean
     setEnabled(userId: string, enabled: boolean): void
+    /** Whether Google Play Services can deliver Discord's push on this device. */
+    isPushAvailable(): boolean
+    /**
+     * "Push notifications": whether push serves the accounts with notifications on. On where available for a single
+     * account. Several need `setUsesPush(true)`, as push links them. Off, a gateway session serves each.
+     */
+    usesPush(): boolean
+    /** On, allows linking the accounts that have notifications on now. Another one turned on later ends push for all. */
+    setUsesPush(enabled: boolean): void
+    /** Resolves whether push is in use and Google issues this device a token. */
+    canReceivePush(): Promise<boolean>
+    /** The push token registered for `userId`, which its `logout` sends along. Undefined without one. */
+    pushToken(userId: string): string | undefined
+    /** Whether `setEnabled` was ever called for `userId`. */
+    isEnabledChosen(userId: string): boolean
+    /** Forgets the link that started the app once it is opened, so `Linking.getInitialURL` doesn't return it again. */
+    clearLaunchLink(): void
     /** "Notify on every new message in conversations" for `userId`, off by default. */
     notifyEveryMessage(userId: string): boolean
     setNotifyEveryMessage(userId: string, enabled: boolean): void

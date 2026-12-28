@@ -15,6 +15,8 @@ export interface LinkKindConstants {
     forwardFile: string
     forwardMedia: string
     inlineCode: string
+    friendRequests: string
+    open: string
     media: string
     sticker: string
     react: string

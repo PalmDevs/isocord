@@ -172,6 +172,13 @@ object ApiPath {
 
   fun relationship(userId: String) = "/users/@me/relationships/$userId"
 
+  /** Register Device (POST) and Unregister Device (DELETE). */
+  const val DEVICES = "/users/@me/devices"
+
+  const val DEVICES_SYNC = "/users/@me/devices/sync"
+
+  const val DEVICES_SYNC_TOKEN = "/users/@me/devices/sync-token"
+
   fun eventInterests(guildId: String) = "/users/@me/scheduled-events?guild_ids=$guildId"
 }
 
