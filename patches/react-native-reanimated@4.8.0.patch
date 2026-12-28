@@ -13,7 +13,7 @@ index ef1b65a408a37661b00d97170b6054bd071adabd..9854520fd86c2391075cffc02f8b95f9
      auto *value = updates.get_ptr(propName);
      if (value != nullptr && value->isNumber()) {
 diff --git a/Common/cpp/reanimated/Fabric/updates/PropsLayoutFilter.h b/Common/cpp/reanimated/Fabric/updates/PropsLayoutFilter.h
-index c427aff..51e5630 100644
+index c427affbbd697fbb36bfc3beac148ccd8bd0d188..51e5630e52c14000675867a80099dd501fb35b59 100644
 --- a/Common/cpp/reanimated/Fabric/updates/PropsLayoutFilter.h
 +++ b/Common/cpp/reanimated/Fabric/updates/PropsLayoutFilter.h
 @@ -6,8 +6,11 @@
@@ -102,7 +102,7 @@ index c427aff..51e5630 100644
      }
    }
 diff --git a/Common/cpp/reanimated/Fabric/updates/UpdatesRegistry.cpp b/Common/cpp/reanimated/Fabric/updates/UpdatesRegistry.cpp
-index 2ebc71e..a990c5b 100644
+index 2ebc71e687c196746a51d50571b6b5ef65c499b6..a990c5bb5f8af8c51c21eba1cbc20163ff481dff 100644
 --- a/Common/cpp/reanimated/Fabric/updates/UpdatesRegistry.cpp
 +++ b/Common/cpp/reanimated/Fabric/updates/UpdatesRegistry.cpp
 @@ -133,8 +133,7 @@ void UpdatesRegistry::flushNonLayoutUpdates(jsi::Runtime &rt, AnimationMutations
@@ -133,3 +133,210 @@ index 2ebc71e..a990c5b 100644
    animatedPropsBuilder_.storeJSI(rt, props);
    addAnimatedPropsToBatch(shadowNodeFamily, animatedPropsBuilder_.get(), hasLayoutUpdates);
  }
+diff --git a/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp b/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp
+index 7259f7e2137b8717a9cabf5a9960dc0238d4ce77..351c39053707259670357eaf6b4a41b6c2c3b99f 100644
+--- a/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp
++++ b/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp
+@@ -30,6 +30,7 @@
+ #include <algorithm>
+ #include <functional>
+ #include <memory>
++#include <optional>
+ #include <string>
+ #include <unordered_map>
+ #include <unordered_set>
+@@ -432,7 +433,8 @@ jsi::Value ReanimatedModuleProxy::registerEventHandler(
+     jsi::Runtime &rt,
+     const jsi::Value &worklet,
+     const jsi::Value &eventName,
+-    const jsi::Value &emitterReactTag) {
++    const jsi::Value &emitterReactTag,
++    const jsi::Value &replacedRegistrationId) {
+   static uint64_t NEXT_EVENT_HANDLER_ID = 1;
+ 
+   uint64_t newRegistrationId = NEXT_EVENT_HANDLER_ID++;
+@@ -440,6 +442,11 @@ jsi::Value ReanimatedModuleProxy::registerEventHandler(
+   auto handlerSerializable = extractSerializable(
+       rt, worklet, "[Reanimated] Event handler must be a serializable worklet.", Serializable::ValueType::WorkletType);
+   int emitterReactTagInt = emitterReactTag.asNumber();
++  // Swapped in one UI job. An event between two jobs would find no handler, and a gesture would never end.
++  std::optional<uint64_t> replacedId;
++  if (!replacedRegistrationId.isUndefined()) {
++    replacedId = replacedRegistrationId.asNumber();
++  }
+ 
+   scheduleOnUI(uiScheduler_, [=, weakThis = weak_from_this()]() {
+     auto strongThis = weakThis.lock();
+@@ -448,6 +455,9 @@ jsi::Value ReanimatedModuleProxy::registerEventHandler(
+     }
+     auto handler =
+         std::make_shared<UIEventHandler>(newRegistrationId, eventNameStr, emitterReactTagInt, handlerSerializable);
++    if (replacedId.has_value()) {
++      strongThis->eventHandlerRegistry_->unregisterEventHandler(*replacedId);
++    }
+     strongThis->eventHandlerRegistry_->registerEventHandler(handler);
+   });
+ 
+@@ -1520,16 +1530,16 @@ jsi::Object ReanimatedModuleProxy::toOptimizedObject(jsi::Runtime &rt) {
+ 
+   auto obj = jsi::Object(rt);
+ 
+-  addMethod<3>(
++  addMethod<4>(
+       rt,
+       obj,
+       "registerEventHandler",
+-      [weakThis = weak_from_this()](jsi::Runtime &rt, const jsi::Value &, const jsi::Value(&args)[3]) {
++      [weakThis = weak_from_this()](jsi::Runtime &rt, const jsi::Value &, const jsi::Value(&args)[4]) {
+         auto strongThis = weakThis.lock();
+         if (!strongThis) {
+           return jsi::Value::undefined();
+         }
+-        return strongThis->registerEventHandler(rt, at<0>(args), at<1>(args), at<2>(args));
++        return strongThis->registerEventHandler(rt, at<0>(args), at<1>(args), at<2>(args), at<3>(args));
+       });
+ 
+   addMethod<1>(
+diff --git a/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h b/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h
+index 377f52dafddd7dfbf57e3c2dbcee23400b77e0d7..cb947956aaecf1ccc0b492f44927664f9b5c40f3 100644
+--- a/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h
++++ b/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h
+@@ -85,7 +85,8 @@ class ReanimatedModuleProxy : public std::enable_shared_from_this<ReanimatedModu
+       jsi::Runtime &rt,
+       const jsi::Value &worklet,
+       const jsi::Value &eventName,
+-      const jsi::Value &emitterReactTag);
++      const jsi::Value &emitterReactTag,
++      const jsi::Value &replacedRegistrationId);
+   void unregisterEventHandler(jsi::Runtime &rt, const jsi::Value &registrationId);
+ 
+   jsi::Value getViewProp(
+diff --git a/src/ReanimatedModule/NativeReanimated.ts b/src/ReanimatedModule/NativeReanimated.ts
+index 52cec8f66489e42a65399becbd60f4a52b53a72a..24927441cfc73662ab1b5aa9b5a35fb88a9089f0 100644
+--- a/src/ReanimatedModule/NativeReanimated.ts
++++ b/src/ReanimatedModule/NativeReanimated.ts
+@@ -110,12 +110,14 @@ See https://docs.swmansion.com/react-native-reanimated/docs/guides/troubleshooti
+   registerEventHandler<T>(
+     eventHandler: SerializableRef<T>,
+     eventName: string,
+-    emitterReactTag: number
++    emitterReactTag: number,
++    replacedId: number | undefined
+   ) {
+     return this.#reanimatedModuleProxy.registerEventHandler(
+       eventHandler,
+       eventName,
+-      emitterReactTag
++      emitterReactTag,
++      replacedId
+     );
+   }
+ 
+diff --git a/src/ReanimatedModule/js-reanimated/JSReanimated.ts b/src/ReanimatedModule/js-reanimated/JSReanimated.ts
+index 5ed8ecda888f213ad664d860a32a24778a47f90b..3b0f5d664a14f7c3a242533b901424dea643883a 100644
+--- a/src/ReanimatedModule/js-reanimated/JSReanimated.ts
++++ b/src/ReanimatedModule/js-reanimated/JSReanimated.ts
+@@ -32,7 +32,8 @@ class JSReanimated implements IReanimatedModule {
+   registerEventHandler<T>(
+     _eventHandler: SerializableRef<T>,
+     _eventName: string,
+-    _emitterReactTag: number
++    _emitterReactTag: number,
++    _replacedId: number | undefined
+   ): number {
+     throw new Error(
+       '[Reanimated] registerEventHandler is not available in JSReanimated.'
+diff --git a/src/ReanimatedModule/reanimatedModuleProxy.ts b/src/ReanimatedModule/reanimatedModuleProxy.ts
+index f70ce6e454e1ee056f58208a93160c692004455e..410693f1d320d34c457993fd75ed8e7d3690402e 100644
+--- a/src/ReanimatedModule/reanimatedModuleProxy.ts
++++ b/src/ReanimatedModule/reanimatedModuleProxy.ts
+@@ -23,7 +23,8 @@ export interface ReanimatedModuleProxy {
+   registerEventHandler<T>(
+     eventHandler: SerializableRef<T>,
+     eventName: string,
+-    emitterReactTag: number
++    emitterReactTag: number,
++    replacedId: number | undefined
+   ): number;
+ 
+   unregisterEventHandler(id: number): void;
+diff --git a/src/WorkletEventHandler.native.ts b/src/WorkletEventHandler.native.ts
+index d89048ea114f135277fb806b490104b89d496f35..bc6c7a540d6b07c9f054803f30b6b76485a1d893 100644
+--- a/src/WorkletEventHandler.native.ts
++++ b/src/WorkletEventHandler.native.ts
+@@ -27,17 +27,20 @@ export class WorkletEventHandler<
+     this.worklet = newWorklet;
+     this.eventNames = newEvents;
+ 
+-    // Detach all events
+-    this.#registrations.forEach((registrationIDs) => {
+-      registrationIDs.forEach((id) => unregisterEventHandler(id));
+-      // No need to remove registrationIDs from map, since it gets overwritten when attaching
+-    });
+-
+-    // Attach new events with new worklet
++    // Swap each registration for the new worklet, so no event in between is lost
+     Array.from(this.#viewTags).forEach((tag) => {
+-      const newRegistrations = this.eventNames.map((eventName) =>
+-        registerEventHandler(this.worklet, eventName, tag)
++      const registrationIDs = this.#registrations.get(tag) ?? [];
++      const newRegistrations = this.eventNames.map((eventName, index) =>
++        registerEventHandler(
++          this.worklet,
++          eventName,
++          tag,
++          registrationIDs[index]
++        )
+       );
++      registrationIDs
++        .slice(newRegistrations.length)
++        .forEach((id) => unregisterEventHandler(id));
+       this.#registrations.set(tag, newRegistrations);
+     });
+   }
+diff --git a/src/core.native.ts b/src/core.native.ts
+index 7c7f6b2791bb44bd214f3ac64addbfd6a9138d76..dd5d93f2ccdaea7baee3d210af318ae6594dbaa0 100644
+--- a/src/core.native.ts
++++ b/src/core.native.ts
+@@ -37,14 +37,16 @@ export {
+ export function registerEventHandler<TEvent>(
+   eventHandler: (event: TEvent) => void,
+   eventName: string,
+-  emitterReactTag = -1
++  emitterReactTag = -1,
++  replacedId?: number
+ ): number {
+   return ReanimatedModule.registerEventHandler(
+     createSerializable(
+       createEventHandlerWorklet(eventHandler) as WorkletFunction
+     ),
+     eventName,
+-    emitterReactTag
++    emitterReactTag,
++    replacedId
+   );
+ }
+ 
+diff --git a/src/core.ts b/src/core.ts
+index 2b07c9afe53f393dd198e6ada1203dde88062003..78b20070b726c32e35eaf60497081cf7fa761aa5 100644
+--- a/src/core.ts
++++ b/src/core.ts
+@@ -37,14 +37,16 @@ export {
+ export function registerEventHandler<TEvent>(
+   eventHandler: (event: TEvent) => void,
+   eventName: string,
+-  emitterReactTag = -1
++  emitterReactTag = -1,
++  replacedId?: number
+ ): number {
+   return ReanimatedModule.registerEventHandler(
+     createEventHandlerWorklet(
+       eventHandler
+     ) as unknown as SerializableRef<WorkletFunction>,
+     eventName,
+-    emitterReactTag
++    emitterReactTag,
++    replacedId
+   );
+ }
+ 
