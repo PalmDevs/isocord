@@ -66,12 +66,11 @@ export const AUTOMOD_QUARANTINED_PROFILE =
     GuildMemberFlags.AUTOMOD_QUARANTINED_BIO |
     GuildMemberFlags.AUTOMOD_QUARANTINED_SERVER_TAG
 
-/** CommunicationDisabledUtils.isCommunicationDisabled: when the user's timeout ends, undefined without one. */
+/** CommunicationDisabledUtils.isCommunicationDisabled: when a member's timeout ends, undefined without one. */
 export function timeoutEnd(
-    guild: { myTimeoutUntil?: string | null } | undefined,
+    until: string | null | undefined,
     now: number,
 ): number | undefined {
-    const until = guild?.myTimeoutUntil
     const end = until ? Date.parse(until) : 0
     return end > now ? end : undefined
 }

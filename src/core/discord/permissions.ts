@@ -141,7 +141,7 @@ export function computePermissions(
     let byUser = cache.get(guild)
     if (!byUser) cache.set(guild, (byUser = new Map()))
     // A timeout ends without the guild changing: its state is part of the key.
-    const timedOut = timeoutEnd(guild, Date.now()) !== undefined
+    const timedOut = timeoutEnd(guild.myTimeoutUntil, Date.now()) !== undefined
     const userKey = timedOut ? `${userId}:timed-out` : userId
     let byChannel = byUser.get(userKey)
     if (!byChannel) byUser.set(userKey, (byChannel = new WeakMap()))

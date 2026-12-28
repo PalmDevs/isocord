@@ -1,3 +1,4 @@
+import { timeoutEnd } from '../../core/discord/guild'
 import { computePermissions, Permission } from '../../core/discord/permissions'
 import { useSession, useSessionStore } from '../../core/react'
 import { showConfirmModal } from '../../design/components/modals/showAlert'
@@ -7,6 +8,7 @@ import { TableRow, TableRowIcon } from '../../design/components/table/TableRow'
 import { TableRowGroup } from '../../design/components/table/TableRowGroup'
 import { t } from '../../i18n'
 import { guildsStore } from '../../stores/guilds'
+import { membersStore } from '../../stores/members'
 import { banMember, kickMember, timeoutMember } from '../../stores/moderation'
 import { canManageMember } from '../serverSettings/members/hierarchy'
 import { openMemberEdit } from '../serverSettings/members/routes'
@@ -17,7 +19,8 @@ import { useVoiceModeration } from './useVoiceModeration'
 const MODERATION_ALERT_KEY = 'user-profile-moderation'
 
 /**
- * UserProfileModeratorActions: Move to, Timeout, the voice rows, Kick and Ban. Timeout, Kick and Ban each sit
+ * UserProfileModeratorActions: Move to, Timeout, the voice rows, Kick and Ban. Timeout reads Remove Timeout for a
+ * member who is timed out (isMemberCommunicationDisabled). Timeout, Kick and Ban each sit
  * behind a confirmation, the voice rows (useVoiceModeration) run at once as the reference's do.
  * Icons as the reference: ClockWarningIcon, UserMinusIcon, HammerIcon. Shown to a member with the
  * permission, for a member below them in the role hierarchy (canManageUser, canKickMember, canBanMember).
@@ -42,6 +45,14 @@ export function ProfileModeration({
 }) {
     const session = useSession()
     const guild = useSessionStore(guildsStore, state => state.guilds[guildId])
+    const timedOut = useSessionStore(
+        membersStore,
+        state =>
+            timeoutEnd(
+                state.members[guildId]?.[userId]?.communication_disabled_until,
+                Date.now(),
+            ) !== undefined,
+    )
     const { moveRows, stateRows } = useVoiceModeration(guildId, userId)
     if (!guild) return null
     // Timeout, Kick and Ban follow the role hierarchy, which spares ourselves and the owner. The voice rows do not.
@@ -100,7 +111,30 @@ export function ProfileModeration({
                         }}
                     />
                 )}
-                {canTimeout && (
+                {canTimeout && timedOut && (
+                    <TableRow
+                        label={t('userProfile.removeTimeout')}
+                        icon={<TableRowIcon name="ClockWarningIcon" />}
+                        // GuildEnableCommunicationAlert, without its countdown and help link.
+                        onPress={() =>
+                            showConfirmModal({
+                                key: MODERATION_ALERT_KEY,
+                                title: t('userProfile.removeTimeout'),
+                                content: t('userProfile.removeTimeoutBody'),
+                                confirmText: t('userProfile.removeTimeout'),
+                                variant: 'primary',
+                                onConfirm: () =>
+                                    timeoutMember(
+                                        session,
+                                        guildId,
+                                        userId,
+                                        null,
+                                    ),
+                            })
+                        }
+                    />
+                )}
+                {canTimeout && !timedOut && (
                     <ContextMenu
                         triggerOnLongPress={false}
                         title={t('userProfile.timeoutDuration')}

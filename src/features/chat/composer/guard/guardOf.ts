@@ -55,7 +55,7 @@ function guildGuard(
             announcement: channel.type === ChannelType.GUILD_ANNOUNCEMENT,
         }
     if (hasVerificationGate(guild)) return { kind: 'pendingMember' }
-    const deadline = timeoutEnd(guild, now)
+    const deadline = timeoutEnd(guild.myTimeoutUntil, now)
     if (deadline !== undefined) return { kind: 'timedOut', deadline }
     if (flags & AUTOMOD_QUARANTINED_PROFILE)
         return {

@@ -147,7 +147,7 @@ function isTimedOut(session: Session, channel: Channel | undefined): boolean {
     const guild = channel?.guild_id
         ? session.get(guildsStore).getState().guilds[channel.guild_id]
         : undefined
-    return timeoutEnd(guild, Date.now()) !== undefined
+    return timeoutEnd(guild?.myTimeoutUntil, Date.now()) !== undefined
 }
 
 /** `canReplyToMessage`, for a sent message in an active channel. */

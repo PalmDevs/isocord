@@ -1602,6 +1602,7 @@
   "userProfile.manage": "Manage",
   "userProfile.timeout": "Timeout",
   "userProfile.removeTimeout": "Remove Timeout",
+  "userProfile.removeTimeoutBody": "Remove it now to let them post and react to messages, and join voice and stage channels.",
   "userProfile.timeoutTitle": "Timeout '{user}'",
   "userProfile.timeoutDuration": "How long they should be timed out for",
   "userProfile.duration.minute": "1 Minute",

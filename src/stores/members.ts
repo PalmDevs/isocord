@@ -79,6 +79,7 @@ export const membersStore = defineStore(
             a.banner === b.banner &&
             a.bio === b.bio &&
             a.pronouns === b.pronouns &&
+            a.communication_disabled_until === b.communication_disabled_until &&
             a.roles.join() === b.roles.join()
         const put = (guildId: string, all: Array<[string, Member]>) => {
             const old = stale.get(session)
@@ -176,6 +177,7 @@ export const membersStore = defineStore(
             }
             return { members }
         },
+        cacheVersion: 1,
         deferRestore: true,
         mergeCache: (live, cached) => {
             const members: Record<string, Record<string, Member>> = {
@@ -195,6 +197,7 @@ const FIELDS = [
     'banner',
     'bio',
     'pronouns',
+    'communication_disabled_until',
 ] as const
 
 /** The member fields of a gateway or REST member object; the ones it leaves out stay out, so they are not cleared. */

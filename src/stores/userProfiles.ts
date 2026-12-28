@@ -3,6 +3,7 @@ import { Endpoint } from '../core/api/paths'
 import { logger } from '../core/log'
 import { useSessionStore } from '../core/react'
 import { defineStore } from '../core/session'
+import { membersStore, toMember } from './members'
 import { usersStore } from './users'
 import type { Session } from '../core/session'
 import type { Member } from './members'
@@ -127,6 +128,12 @@ export async function fetchUserProfile(
             .get(usersStore)
             .getState()
             .upsert([profile.user, ...(profile.mutual_friends ?? [])])
+        // GuildMemberStore.handleGuildMemberProfileUpdate: the fetch refreshes the member too.
+        if (guildId && profile.guild_member)
+            session
+                .get(membersStore)
+                .getState()
+                .put(guildId, [[userId, toMember(profile.guild_member)]])
         const key = profileKey(userId, guildId)
         session.get(userProfilesStore).setState(state => {
             // Re-added last, so the cache keeps the most recently opened.
