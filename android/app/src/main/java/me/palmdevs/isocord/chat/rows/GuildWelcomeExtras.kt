@@ -34,65 +34,25 @@ import me.palmdevs.isocord.chat.list.LocalChatFonts
 import me.palmdevs.isocord.chat.list.LocalChatTheme
 import me.palmdevs.isocord.chat.media.cachedPainter
 
-/** ChatBeginningRow styles: ctaLabel's marginLeft, and ctaAddRoles' paddingRight after the first link. */
-private val LINK_LABEL_START = 8.dp
-private val LINK_GAP = 24.dp
-
 /** ChannelAccessInfo's section: radius sm (8), 8 above and below, 16 inside. */
 private val ACCESS_SHAPE = RoundedCornerShape(8.dp)
 
-/** The drawable of a LinkManageButtons icon: the members header icon, or the pencil. */
-private fun linkIcon(name: String): Int? = when (name) {
-  "members" -> R.drawable.welcome_members
-  "pencil" -> R.drawable.welcome_pencil
-  else -> null
-}
-
 /**
- * A server channel's LinkManageButtons and ChannelAccessInfo, under the welcome row's subtitle. Edit channel is a
- * secondary button here, after the links.
+ * A server channel's LinkManageButtons and ChannelAccessInfo, under the welcome row's subtitle. Secondary buttons
+ * here, links in the reference.
  */
 @Composable
 internal fun GuildWelcomeExtras(row: ChatRow.Welcome) {
-  if (row.links.isNotEmpty() || row.actions.isNotEmpty()) {
+  if (row.actions.isNotEmpty()) {
     FlowRow(
-      horizontalArrangement = Arrangement.spacedBy(LINK_GAP),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-      itemVerticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(ACTIONS_GAP),
+      verticalArrangement = Arrangement.spacedBy(ACTIONS_GAP),
       modifier = Modifier.padding(bottom = 16.dp),
     ) {
-      row.links.forEach { ManageLink(it) }
       row.actions.forEach { WelcomeButton(it) }
     }
   }
   row.access?.let { AccessInfo(it) }
-}
-
-/** A LinkManageButtons button: a 16dp icon and a body-sm/medium label in the link colour. */
-@Composable
-private fun ManageLink(link: WelcomeLink) {
-  val theme = LocalChatTheme.current
-  val actions = LocalChatActions.current
-  Row(
-    verticalAlignment = Alignment.CenterVertically,
-    modifier = Modifier
-      .chatPress(onClick = { actions.onLinkPress(link.url) })
-      .semantics { role = Role.Button },
-  ) {
-    linkIcon(link.icon)?.let {
-      Image(
-        painter = cachedPainter(it),
-        contentDescription = null,
-        colorFilter = ColorFilter.tint(theme.textLink),
-        modifier = Modifier.size(16.dp),
-      )
-    }
-    BasicText(
-      text = link.text,
-      style = welcomeTextStyle(theme.textLink, 14.sp, 18.sp, FontWeight.Medium),
-      modifier = Modifier.padding(start = LINK_LABEL_START),
-    )
-  }
 }
 
 /** ChannelAccessInfo: "Who can access:" over the card. A tap on the card opens who can access. */

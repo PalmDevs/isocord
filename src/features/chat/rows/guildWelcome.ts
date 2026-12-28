@@ -14,13 +14,7 @@ import type { Channel } from '../../../stores/channels/channels'
 import type { Guild } from '../../../stores/guilds'
 import type { GuildChannel } from '../../channelSettings/permissions/useOverwriteChannel'
 import type { RowContext } from './buildRows'
-import type {
-    Span,
-    WelcomeAccess,
-    WelcomeAction,
-    WelcomeLink,
-    WelcomeRow,
-} from './rows'
+import type { Span, WelcomeAccess, WelcomeAction, WelcomeRow } from './rows'
 
 /** ChannelAccessInfo: counts above this read "100+". */
 const ACCESS_COUNT_MAX = 100
@@ -83,36 +77,28 @@ function accessInfo(
     }
 }
 
-/** LinkManageButtons' "Add members or roles", for a private channel under Manage Roles. */
-function manageLinks(
-    channelId: string,
-    isPrivate: boolean,
-    permissions: bigint,
-): WelcomeLink[] {
-    return isPrivate && permissions & Permission.MANAGE_ROLES
-        ? [
-              {
-                  icon: 'members',
-                  text: t('channelPermissions.addMembersOrRoles'),
-                  url: chatLink.welcome(channelId, WelcomeLinkAction.addAccess),
-              },
-          ]
-        : []
-}
-
-/** LinkManageButtons' "Edit channel" under Manage Channels: a secondary button here, a link in the reference. */
+/**
+ * LinkManageButtons: "Add members or roles" for a private channel under Manage Roles, "Edit channel" under Manage
+ * Channels. Secondary buttons here, links in the reference.
+ */
 function manageActions(
     channelId: string,
     permissions: bigint,
+    isPrivate: boolean,
 ): WelcomeAction[] {
-    return permissions & Permission.MANAGE_CHANNELS
-        ? [
-              {
-                  text: t('chat.beginning.editChannel'),
-                  url: chatLink.welcome(channelId, WelcomeLinkAction.edit),
-              },
-          ]
-        : []
+    return [
+        isPrivate &&
+            permissions & Permission.MANAGE_ROLES && {
+                icon: 'members',
+                text: t('channelPermissions.addMembersOrRoles'),
+                url: chatLink.welcome(channelId, WelcomeLinkAction.addAccess),
+            },
+        permissions & Permission.MANAGE_CHANNELS && {
+            icon: 'edit',
+            text: t('chat.beginning.editChannel'),
+            url: chatLink.welcome(channelId, WelcomeLinkAction.edit),
+        },
+    ].filter(x => !!x)
 }
 
 /** The subtitle: the private line with the topic, the start line, or the missing history permission. */
@@ -140,7 +126,7 @@ function subtitleSpans(
 
 /**
  * ChatBeginningRowGuildNonDefaultChannel: "Welcome to #channel!", the private lock and line with the topic, the
- * manage links and, for a private channel under Manage Channels, who can access it.
+ * manage buttons and, for a private channel under Manage Channels, who can access it.
  */
 export function guildWelcomeRow(
     channel: Channel,
@@ -153,8 +139,7 @@ export function guildWelcomeRow(
     // isPrivateGuildChannel: @everyone's overwrite denies its access permissions.
     const isPrivate = guildChannel !== undefined && isPrivateChannel(channel)
     const permissions = channelPermissions(context.session, channel.id)
-    const links = manageLinks(channel.id, isPrivate, permissions)
-    const actions = manageActions(channel.id, permissions)
+    const actions = manageActions(channel.id, permissions, isPrivate)
     return {
         type: 'welcome',
         key: 'welcome',
@@ -167,7 +152,6 @@ export function guildWelcomeRow(
             (permissions & Permission.READ_MESSAGE_HISTORY) !== 0n,
             topicSpans,
         ),
-        links: links.length > 0 ? links : undefined,
         actions: actions.length > 0 ? actions : undefined,
         access:
             guild &&

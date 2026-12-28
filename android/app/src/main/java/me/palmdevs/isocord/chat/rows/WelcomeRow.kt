@@ -63,6 +63,13 @@ internal fun welcomeIcon(name: String?): Int? = when (name) {
   else -> null
 }
 
+/** The drawable of a [WelcomeAction]'s icon: the members header icon, or the pencil. */
+private fun actionIcon(name: String?): Int? = when (name) {
+  "members" -> R.drawable.welcome_members
+  "edit" -> R.drawable.welcome_pencil
+  else -> null
+}
+
 /**
  * The start of a channel's history (ChatBeginningRow): a 64dp icon (the other user's avatar in a DM), title, subtitle.
  * DMs are centred, channels left-aligned. A DM adds the mutual servers and the relationship buttons.
@@ -216,11 +223,13 @@ private val MUTUALS_TOP = 6.dp
 private val MUTUALS_LABEL_START = 8.dp
 private val MUTUALS_LABEL_HEIGHT = 26.dp
 private val ACTIONS_TOP = 16.dp
-private val ACTIONS_GAP = 8.dp
+internal val ACTIONS_GAP = 8.dp
 
-/** Button size sm: 32dp tall, 12dp side padding, button.BORDER_RADIUS corners. */
+/** Button size sm: 32dp tall, 12dp side padding, an 18dp icon 4dp before the label, button.BORDER_RADIUS corners. */
 private val BUTTON_HEIGHT = 32.dp
 private val BUTTON_PADDING = 12.dp
+private val BUTTON_ICON_SIZE = 18.dp
+private val BUTTON_ICON_GAP = 4.dp
 private val BUTTON_SHAPE = RoundedCornerShape(8.dp)
 private const val DISABLED_ALPHA = 0.5f
 
@@ -406,8 +415,9 @@ internal fun WelcomeButton(action: WelcomeAction) {
     action.primary -> theme.controlPrimaryText
     else -> theme.controlSecondaryText
   }
-  Box(
-    contentAlignment = Alignment.Center,
+  Row(
+    horizontalArrangement = Arrangement.spacedBy(BUTTON_ICON_GAP, Alignment.CenterHorizontally),
+    verticalAlignment = Alignment.CenterVertically,
     modifier = Modifier
       .height(BUTTON_HEIGHT)
       .alpha(if (action.disabled) DISABLED_ALPHA else 1f)
@@ -419,8 +429,17 @@ internal fun WelcomeButton(action: WelcomeAction) {
         contentDescription = action.text
         role = Role.Button
         if (action.disabled) disabled()
-      },
+      }
+      .padding(horizontal = BUTTON_PADDING),
   ) {
+    actionIcon(action.icon)?.let {
+      Image(
+        painter = cachedPainter(it),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(textColor),
+        modifier = Modifier.size(BUTTON_ICON_SIZE),
+      )
+    }
     BasicText(
       text = action.text,
       maxLines = 1,
@@ -431,7 +450,6 @@ internal fun WelcomeButton(action: WelcomeAction) {
         fontSize = 14.sp,
         lineHeight = 18.sp,
       ),
-      modifier = Modifier.padding(horizontal = BUTTON_PADDING),
     )
   }
 }

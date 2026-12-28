@@ -458,8 +458,6 @@ sealed interface ChatRow {
     val subtitle: String? = null,
     /** A server channel's subtitle as spans, drawn instead of [subtitle]. */
     val subtitleSpans: List<Span> = emptyList(),
-    /** A server channel: LinkManageButtons. */
-    val links: List<WelcomeLink> = emptyList(),
     /** A private channel under Manage Channels: ChannelAccessInfo. */
     val access: WelcomeAccess? = null,
     /** A forum post's applied tags. */
@@ -469,7 +467,7 @@ sealed interface ChatRow {
     val mutualMore: Int = 0,
     val mutualLabel: String? = null,
     val mutualUrl: String? = null,
-    /** DM: the other user's friend request ([requestName] in bold), and RelationshipButtons. A server channel: Edit channel. */
+    /** DM: the other user's friend request ([requestName] in bold), and RelationshipButtons. A server channel: LinkManageButtons. */
     val request: String? = null,
     val requestName: String? = null,
     val actions: List<WelcomeAction> = emptyList(),
@@ -512,11 +510,6 @@ data class PostActionButton(val label: String = "", val url: String = "", val te
 @Serializable
 data class WelcomeTag(val id: String = "", val name: String = "", val emojiUrl: String? = null)
 
-/** A link of LinkManageButtons: its icon (`members` or `pencil`), text and link. */
-@Immutable
-@Serializable
-data class WelcomeLink(val icon: String = "", val text: String = "", val url: String = "")
-
 /** ChannelAccessInfo's owner alone: their avatar, tag and note. */
 @Immutable
 @Serializable
@@ -538,10 +531,12 @@ data class WelcomeAccess(
 @Serializable
 data class WelcomeGuild(val name: String = "", val iconUrl: String? = null, val acronym: String = "")
 
-/** A Button (size sm) of the welcome row: the DM's relationship buttons, a server channel's Edit channel. */
+/** A Button (size sm) of the welcome row: the DM's relationship buttons, a server channel's LinkManageButtons. */
 @Immutable
 @Serializable
 data class WelcomeAction(
+  /** `members` or `edit`, drawn before the text. */
+  val icon: String? = null,
   val text: String = "",
   val url: String = "",
   val primary: Boolean = false,

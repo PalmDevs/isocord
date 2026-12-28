@@ -641,8 +641,6 @@ export interface WelcomeRow {
     subtitle?: string
     /** A server channel's subtitle, with bold parts and the topic's markdown. Drawn instead of `subtitle`. */
     subtitleSpans?: Span[]
-    /** A server channel: LinkManageButtons, in order. */
-    links?: WelcomeLink[]
     /** A private channel under Manage Channels: ChannelAccessInfo. */
     access?: WelcomeAccess
     /** A forum post's applied tags. */
@@ -657,17 +655,10 @@ export interface WelcomeRow {
     /** DM: the other user's pending friend request ("{name} sent you a friend request."), `requestName` in bold. */
     request?: string
     requestName?: string
-    /** DM: RelationshipButtons, in order. A server channel: its Edit channel button. */
+    /** DM: RelationshipButtons, in order. A server channel: LinkManageButtons. */
     actions?: WelcomeAction[]
     /** DM: opens the other user's profile. */
     profileUrl?: string
-}
-
-/** A link of LinkManageButtons: its icon (`members` or `pencil`), text and link. */
-export interface WelcomeLink {
-    icon: string
-    text: string
-    url: string
 }
 
 /** ChannelAccessInfo: the label over a card that opens who can access the channel. */
@@ -689,8 +680,9 @@ interface WelcomeGuild {
     acronym: string
 }
 
-/** A Button of the welcome row (size sm): the DM's relationship buttons, a server channel's Edit channel. */
+/** A Button of the welcome row (size sm): the DM's relationship buttons, a server channel's LinkManageButtons. */
 export interface WelcomeAction {
+    icon?: string
     text: string
     url: string
     /** The primary variant (brand fill), else secondary. */
